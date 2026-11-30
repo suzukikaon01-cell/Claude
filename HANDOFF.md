@@ -8468,3 +8468,318 @@ EJU 为日本语含记述至少 280 分，数学2＋理科两科至少 240 分�
 5217,考试内容,第1次書類選考＋第2次オンライン個人面接（日本語・英語）,https://www.icu.ac.jp/admissions/undergraduate/images/AY2027_ICU_EJU.pdf,"3,5–6",第一阶段2027年2月12日通知，面试2月20日，最终2月26日
 5218,考试内容,第1次書類選考＋第2次オンライン個人面接（日本語・英語）,https://www.icu.ac.jp/admissions/undergraduate/images/AY2027_ICU_EJU.pdf,"3,5–6",第一阶段2027年2月12日通知，面试2月20日，最终2月26日
 ```
+
+## 2027 年度募集要项复核｜第 33 批（P2，2026-11-30）
+
+覆盖 7 所院校。出愿涉及网上登记和材料寄送的，分别在备注列明。
+
+### 三重大学
+
+人文与工学的网上开始日维持现有值，材料开始收件日分别为 12 月 1 日及 12 月 9 日。生物资源可用的最早 EJU 为 2025 年 11 月。
+
+```csv
+系统ID,字段,正确值,来源URL,页码,备注
+4864,考试内容,小論文＋面接,https://www.mie-u.ac.jp/exam/2027_zinbun_itinenzitokubetusenbatu.pdf,9,1月20日小论文及面试；志愿者较多时面试可安排至1月21日
+4865,考试内容,小論文＋面接,https://www.mie-u.ac.jp/exam/2027_zinbun_itinenzitokubetusenbatu.pdf,9,1月20日小论文及面试；志愿者较多时面试可安排至1月21日
+4866,EJU指定回,"25年11月回,26年6月回,26年11月回",https://www.mie-u.ac.jp/exam/R9tokubetusennbatu_seibutsu.pdf,12,2025年6月回不可用
+4866,出愿开始,2026-12-07,https://www.mie-u.ac.jp/exam/R9tokubetusennbatu_seibutsu.pdf,12,网上登记可提前；正式受理12月7–11日
+4866,考试内容,書類審査＋日本語面接,https://www.mie-u.ac.jp/exam/R9tokubetusennbatu_seibutsu.pdf,14,国内在住者对面考试；符合条件的海外在住者可申请线上
+4867,EJU指定回,"25年11月回,26年6月回,26年11月回",https://www.mie-u.ac.jp/exam/R9tokubetusennbatu_seibutsu.pdf,12,2025年6月回不可用
+4867,出愿开始,2026-12-07,https://www.mie-u.ac.jp/exam/R9tokubetusennbatu_seibutsu.pdf,12,网上登记可提前；正式受理12月7–11日
+4867,考试内容,書類審査＋日本語面接,https://www.mie-u.ac.jp/exam/R9tokubetusennbatu_seibutsu.pdf,14,国内在住者对面考试；符合条件的海外在住者可申请线上
+4868,EJU指定回,"25年11月回,26年6月回,26年11月回",https://www.mie-u.ac.jp/exam/R9tokubetusennbatu_seibutsu.pdf,12,2025年6月回不可用
+4868,出愿开始,2026-12-07,https://www.mie-u.ac.jp/exam/R9tokubetusennbatu_seibutsu.pdf,12,网上登记可提前；正式受理12月7–11日
+4868,考试内容,書類審査＋日本語面接,https://www.mie-u.ac.jp/exam/R9tokubetusennbatu_seibutsu.pdf,14,国内在住者对面考试；符合条件的海外在住者可申请线上
+4869,OK,,https://www.mie-u.ac.jp/exam/01%20%E4%BB%A4%E5%92%8C9%E5%B9%B4%E5%BA%A6%E7%A7%81%E8%B2%BB%E5%A4%96%E5%9B%BD%E4%BA%BA%E7%95%99%E5%AD%A6%E7%94%9F%E5%AD%A6%E7%94%9F%E5%8B%9F%E9%9B%86%E8%A6%81%E9%A0%85.pdf,"1–2,7–8",已核对工学部口头试问、EJU门槛及日期；网申12月2日开始，书面材料12月9日开始收件
+4870,OK,,https://www.mie-u.ac.jp/exam/01%20%E4%BB%A4%E5%92%8C9%E5%B9%B4%E5%BA%A6%E7%A7%81%E8%B2%BB%E5%A4%96%E5%9B%BD%E4%BA%BA%E7%95%99%E5%AD%A6%E7%94%9F%E5%AD%A6%E7%94%9F%E5%8B%9F%E9%9B%86%E8%A6%81%E9%A0%85.pdf,"1–2,7–8",已核对工学部口头试问、EJU门槛及日期；网申12月2日开始，书面材料12月9日开始收件
+4871,OK,,https://www.mie-u.ac.jp/exam/01%20%E4%BB%A4%E5%92%8C9%E5%B9%B4%E5%BA%A6%E7%A7%81%E8%B2%BB%E5%A4%96%E5%9B%BD%E4%BA%BA%E7%95%99%E5%AD%A6%E7%94%9F%E5%AD%A6%E7%94%9F%E5%8B%9F%E9%9B%86%E8%A6%81%E9%A0%85.pdf,"1–2,7–8",已核对工学部口头试问、EJU门槛及日期；网申12月2日开始，书面材料12月9日开始收件
+4872,OK,,https://www.mie-u.ac.jp/exam/01%20%E4%BB%A4%E5%92%8C9%E5%B9%B4%E5%BA%A6%E7%A7%81%E8%B2%BB%E5%A4%96%E5%9B%BD%E4%BA%BA%E7%95%99%E5%AD%A6%E7%94%9F%E5%AD%A6%E7%94%9F%E5%8B%9F%E9%9B%86%E8%A6%81%E9%A0%85.pdf,"1–2,7–8",已核对工学部口头试问、EJU门槛及日期；网申12月2日开始，书面材料12月9日开始收件
+4873,OK,,https://www.mie-u.ac.jp/exam/01%20%E4%BB%A4%E5%92%8C9%E5%B9%B4%E5%BA%A6%E7%A7%81%E8%B2%BB%E5%A4%96%E5%9B%BD%E4%BA%BA%E7%95%99%E5%AD%A6%E7%94%9F%E5%AD%A6%E7%94%9F%E5%8B%9F%E9%9B%86%E8%A6%81%E9%A0%85.pdf,"1–2,7–8",已核对工学部口头试问、EJU门槛及日期；网申12月2日开始，书面材料12月9日开始收件
+4874,OK,,https://www.mie-u.ac.jp/exam/01%20%E4%BB%A4%E5%92%8C9%E5%B9%B4%E5%BA%A6%E7%A7%81%E8%B2%BB%E5%A4%96%E5%9B%BD%E4%BA%BA%E7%95%99%E5%AD%A6%E7%94%9F%E5%AD%A6%E7%94%9F%E5%8B%9F%E9%9B%86%E8%A6%81%E9%A0%85.pdf,"1–2,7–8",已核对工学部口头试问、EJU门槛及日期；网申12月2日开始，书面材料12月9日开始收件
+```
+
+### 福井県立大学
+
+2026 年 11 月 EJU 的申请已受理者可在 EJU 考试前递交大学申请，按要项提交受验票。EJU 限日语题。全部学科的线上面试均含口头试问。
+
+```csv
+系统ID,字段,正确值,来源URL,页码,备注
+5072,考试内容,オンライン面接（基礎学力の口頭試問を含む）,https://www.fpu.ac.jp/news/q156707_d/fil/R9bosyuuyoukou.pdf,27–28,経済学部は英語による口頭試問を含む場合あり
+5073,考试内容,オンライン面接（基礎学力の口頭試問を含む）,https://www.fpu.ac.jp/news/q156707_d/fil/R9bosyuuyoukou.pdf,27–28,経済学部は英語による口頭試問を含む場合あり
+5074,考试内容,オンライン面接（基礎学力の口頭試問を含む）,https://www.fpu.ac.jp/news/q156707_d/fil/R9bosyuuyoukou.pdf,27–28,
+5075,考试内容,オンライン面接（基礎学力の口頭試問を含む）,https://www.fpu.ac.jp/news/q156707_d/fil/R9bosyuuyoukou.pdf,27–28,
+5076,考试内容,オンライン面接（基礎学力の口頭試問を含む）,https://www.fpu.ac.jp/news/q156707_d/fil/R9bosyuuyoukou.pdf,27–28,
+5077,考试内容,オンライン面接（基礎学力の口頭試問を含む）,https://www.fpu.ac.jp/news/q156707_d/fil/R9bosyuuyoukou.pdf,27–28,
+5078,考试内容,オンライン面接（基礎学力の口頭試問を含む）,https://www.fpu.ac.jp/news/q156707_d/fil/R9bosyuuyoukou.pdf,27–28,
+5079,考试内容,オンライン面接（基礎学力の口頭試問を含む）,https://www.fpu.ac.jp/news/q156707_d/fil/R9bosyuuyoukou.pdf,27–28,
+5080,考试内容,オンライン面接（基礎学力の口頭試問を含む）,https://www.fpu.ac.jp/news/q156707_d/fil/R9bosyuuyoukou.pdf,27–28,
+5081,考试内容,オンライン面接（基礎学力の口頭試問を含む）,https://www.fpu.ac.jp/news/q156707_d/fil/R9bosyuuyoukou.pdf,27–28,
+```
+
+### 長崎県立大学
+
+渡日前九个 ID 已核对。10 月 24 日仅经营、地域创造。11 月 28 日为国际社会、情报系统、护理营养。经营、地域创造和国际社会允许 2026 年 11 月 EJU，其他学部只接受 2025 年 11 月或 2026 年 6 月。JLPT 与 EJU 同时要求。网申 9 月 10 日截止，邮寄材料 9 月 16 日必着。
+
+```csv
+系统ID,字段,正确值,来源URL,页码,备注
+64,OK,,https://www.sun.ac.jp/admission/cms_data/media/a99bbd72e3241b5456c64d713a5f6664e1efcf08.pdf,19–24,2026年11月回可用；要项允许先交报名资料
+65,OK,,https://www.sun.ac.jp/admission/cms_data/media/a99bbd72e3241b5456c64d713a5f6664e1efcf08.pdf,19–24,2026年11月回可用；要项允许先交报名资料
+66,OK,,https://www.sun.ac.jp/admission/cms_data/media/a99bbd72e3241b5456c64d713a5f6664e1efcf08.pdf,19–24,2026年11月回可用；要项允许先交报名资料
+67,OK,,https://www.sun.ac.jp/admission/cms_data/media/a99bbd72e3241b5456c64d713a5f6664e1efcf08.pdf,19–24,2026年11月回可用；要项允许先交报名资料
+68,OK,,https://www.sun.ac.jp/admission/cms_data/media/a99bbd72e3241b5456c64d713a5f6664e1efcf08.pdf,19–24,2026年11月回可用；要项允许先交报名资料
+69,OK,,https://www.sun.ac.jp/admission/cms_data/media/a99bbd72e3241b5456c64d713a5f6664e1efcf08.pdf,19–24,须同时有N2以上和指定EJU分数
+70,OK,,https://www.sun.ac.jp/admission/cms_data/media/a99bbd72e3241b5456c64d713a5f6664e1efcf08.pdf,19–24,须同时有N2以上和指定EJU分数
+71,OK,,https://www.sun.ac.jp/admission/cms_data/media/a99bbd72e3241b5456c64d713a5f6664e1efcf08.pdf,"19–20,24",看護栄養学部同时要求EJU；EJU仅用作出愿资格
+72,OK,,https://www.sun.ac.jp/admission/cms_data/media/a99bbd72e3241b5456c64d713a5f6664e1efcf08.pdf,"19–20,24",看護栄養学部同时要求EJU；EJU仅用作出愿资格
+```
+
+### 津田塾大学
+
+学芸学部按学科分别核对，英文学科、数学科、信息科学科同时要求 JLPT 与指定 EJU，国际关系要求 EJU。多文化、综合政策各有两种语言成绩路径。系统另有一条共通测试记录，属其他方式。
+
+```csv
+系统ID,字段,正确值,来源URL,页码,备注
+1829,OK,,https://www.tsuda.ac.jp/admissions/ug-others/hfqhg300000014yx-att/tokunyu2027_ga_guideline.pdf,"5–6,11",留学生选考日期、考试内容、指定EJU及JLPT要求与要项相符
+1830,OK,,https://www.tsuda.ac.jp/admissions/ug-others/hfqhg300000014yx-att/tokunyu2027_ga_guideline.pdf,"5–6,11",留学生选考日期、考试内容、指定EJU及JLPT要求与要项相符
+1831,JLPT,可,https://www.tsuda.ac.jp/admissions/ug-others/hfqhg300000014yx-att/tokunyu2027_ga_guideline.pdf,"5–6,11",N2以上可替代日本語＋総合科目整组
+1831,JLPT要求,N2以上,https://www.tsuda.ac.jp/admissions/ug-others/hfqhg300000014yx-att/tokunyu2027_ga_guideline.pdf,"5–6,11",
+1832,OK,,https://www.tsuda.ac.jp/admissions/ug-others/hfqhg300000014yx-att/tokunyu2027_ga_guideline.pdf,"5–6,11",留学生选考日期、考试内容、指定EJU及JLPT要求与要项相符
+1833,OK,,https://www.tsuda.ac.jp/admissions/ug-others/hfqhg300000014yx-att/tokunyu2027_ga_guideline.pdf,"5–6,11",留学生选考日期、考试内容、指定EJU及JLPT要求与要项相符
+1834,JLPT,可,https://www.tsuda.ac.jp/admissions/ug-others/hfqhg300000014yx-att/tokunyu2027_po_guideline_1.pdf,3,可用JLPT N1受験成绩替代EJU総合科目；要项要求提交成绩
+1834,JLPT要求,N1受験（2024年4月1日以降）,https://www.tsuda.ac.jp/admissions/ug-others/hfqhg300000014yx-att/tokunyu2027_po_guideline_1.pdf,3,
+```
+
+### 横浜国立大学
+
+三种方式各有独立文件。理工渡日前接受境外 EJU，都市科学渡日接受 2026 年 11 月回，经济学部渡日需要指定 EJU 合计八成。
+
+```csv
+系统ID,字段,正确值,来源URL,页码,备注
+10,OK,,https://www.ynu.ac.jp/exam/faculty/essential/pdf/2027_rikou_n1mae.pdf,4–6,YGEP-N1渡日前；不要求JLPT实考；EJU未满680分者不符合分数条件
+11,OK,,https://www.ynu.ac.jp/exam/faculty/essential/pdf/2027_rikou_n1mae.pdf,4–6,YGEP-N1渡日前；不要求JLPT实考；EJU未满680分者不符合分数条件
+4839,EJU科目,"日本語（記述含む）,理科（物理必須＋化学・生物から1科目）,数学（コース2）",https://www.ynu.ac.jp/exam/faculty/essential/pdf/2027_toshi_ygep_tonichi.pdf,"7,15",日语出题；11月回可先交受验票
+4840,EJU科目,"日本語（記述含む）,理科（物理必須＋化学・生物から1科目）,数学（コース2）",https://www.ynu.ac.jp/exam/faculty/essential/pdf/2027_toshi_ygep_tonichi.pdf,"7,15",日语出题；11月回可先交受验票
+4841,EJU科目,"日本語（記述含む）,理科（物理・化学・生物から2科目）,数学（コース2）",https://www.ynu.ac.jp/exam/faculty/essential/pdf/2027_toshi_ygep_tonichi.pdf,"7,15",日语出题；11月回可先交受验票
+4842,EJU分数要求,合計得点が８割以上（「日本語」の「記述」の得点は含みません）,https://www.ynu.ac.jp/exam/faculty/essential/pdf/2027_keizai_shihi-gaikoku.pdf,"3,7",第一阶段另计TOEFL iBT或TOEIC L&R
+```
+
+### 長岡技術科学大学
+
+学校的年度日程写明出愿 12 月 1–4 日，合格发表 1 月 22 日。用官方选拔方式确认没有单独笔试或面试。
+
+```csv
+系统ID,字段,正确值,来源URL,页码,备注
+5552,考试日,,https://www.nagaokaut.ac.jp/admissions/exam/bachelor1/outline/index.html,公式「私費外国人留学生入試」,仅书类综合选拔，清除当前字段中的第三方文字；提交2026年度指定EJU及TOEIC或TOEFL成绩
+5553,考试日,,https://www.nagaokaut.ac.jp/admissions/exam/bachelor1/outline/index.html,公式「私費外国人留学生入試」,仅书类综合选拔，清除当前字段中的第三方文字；提交2026年度指定EJU及TOEIC或TOEFL成绩
+5554,考试日,,https://www.nagaokaut.ac.jp/admissions/exam/bachelor1/outline/index.html,公式「私費外国人留学生入試」,仅书类综合选拔，清除当前字段中的第三方文字；提交2026年度指定EJU及TOEIC或TOEFL成绩
+5555,考试日,,https://www.nagaokaut.ac.jp/admissions/exam/bachelor1/outline/index.html,公式「私費外国人留学生入試」,仅书类综合选拔，清除当前字段中的第三方文字；提交2026年度指定EJU及TOEIC或TOEFL成绩
+5556,考试日,,https://www.nagaokaut.ac.jp/admissions/exam/bachelor1/outline/index.html,公式「私費外国人留学生入試」,仅书类综合选拔，清除当前字段中的第三方文字；提交2026年度指定EJU及TOEIC或TOEFL成绩
+```
+
+### 北海道情報大学
+
+EJU 条件是日语读解、听解及听读解合计 200 分，2025 年度和 2026 年度均可；可由 JLPT N2 以上代替。出愿截止须提交成绩确认书。2027 年学科目录的正式名称为情報理工学科，对应 ID 1399 的学科名称请在数据层检查。
+
+```csv
+系统ID,字段,正确值,来源URL,页码,备注
+1397,OK,,https://www.do-johodai.ac.jp/_cmswp/wp-content/uploads/2027ap_description.pdf,特別選抜（外国人留学生・海外帰国生徒）,日文作文80分钟800字、面试；12月4日网上截止为正午，书面材料同日消印有效
+1398,OK,,https://www.do-johodai.ac.jp/_cmswp/wp-content/uploads/2027ap_description.pdf,特別選抜（外国人留学生・海外帰国生徒）,日文作文80分钟800字、面试；12月4日网上截止为正午，书面材料同日消印有效
+1399,OK,,https://www.do-johodai.ac.jp/_cmswp/wp-content/uploads/2027ap_description.pdf,特別選抜（外国人留学生・海外帰国生徒）,日文作文80分钟800字、面试；12月4日网上截止为正午，书面材料同日消印有效
+1400,OK,,https://www.do-johodai.ac.jp/_cmswp/wp-content/uploads/2027ap_description.pdf,特別選抜（外国人留学生・海外帰国生徒）,日文作文80分钟800字、面试；12月4日网上截止为正午，书面材料同日消印有效
+```
+
+## 2027 年度募集要项复核｜第 28 批后的来源索引（2026-11-30）
+
+索引覆盖第 28 批之后清单内的 189 所院校。六列 CSV 是供 Claude 导入的逐项复核记录。下表所列「待核」仅表示已查找入口或材料，系统字段仍须按 2027 年 4 月学部外国人留学生的实际方式和期别核查。「已有本轮逐项条目」表示已有官方字段写入第 29～33 批。有条件、未列方式和未确定字段见各校正文。
+
+| 优先级 | 院校 | 系统行数（含其他选拔） | 官方来源 | 复核状态 |
+| --- | --- | ---: | --- | --- |
+| P1 | 名古屋商科大学 | 40 | [打开](https://www.nucba.ac.jp/event/session/entry-26286.html) | 已有部分字段，仍待完整复核 |
+| P2 | 東京科学大学 | 24 | [打开](https://admissions.isct.ac.jp/ja/013/undergraduate/entrance-examination/se-international) | 已有本轮逐项条目 |
+| P2 | 長崎大学 | 23 | [打开](https://www.nagasaki-u.ac.jp/nyugaku/admission/selection/file/R09/2027_Gaikoku-Youkou.pdf) | 已有部分字段，仍待完整复核 |
+| P2 | 佐賀大学 | 22 | [打开](https://www2.saga-u.ac.jp/nyushi/PDF/R_shihi.pdf) | 已有本轮逐项条目 |
+| P2 | 大正大学 | 20 | [打开](https://dev.kokokara.tais.ac.jp/common/doc/admission/examination/ryugaku/guide.pdf) | 已有本轮逐项条目 |
+| P2 | 愛知大学 | 19 | [打开](https://www.aichi-u.ac.jp/exam/foreign/generalinfo/application) | 已有本轮逐项条目 |
+| P2 | 創価大学 | 17 | [打开](https://wwwstorage.soka.ac.jp/7417/8175/8576/JPN_Application_guidelines_for_document_based_2027.pdf) | 已有本轮逐项条目 |
+| P2 | 二松学舎大学 | 17 | [打开](https://www.nishogakusha-u.ac.jp/admission/exam/pdf/sp-international_student.pdf) | 已有本轮逐项条目 |
+| P2 | 東京都立大学 | 17 | [打开](https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf) | 已定位官方文件，字段待核 |
+| P2 | 武蔵大学 | 16 | [打开](https://www.musashi.ac.jp/admissions/sogotokubetsu/mr436c0000004omw-att/2027int_bosyuyoko) | 已有本轮逐项条目 |
+| P2 | 日本女子大学 | 16 | [打开](https://www.jwu.ac.jp/unv/admission/exam/ct6r0e000000cmic-att/00_gaikoku_youkou.pdf) | 已有本轮逐项条目 |
+| P2 | 昭和女子大学 | 16 | [打开](https://www.swu.ac.jp/albums/abm.php?d=840&f=abm00047430.pdf&n=2026%E7%95%99%E5%AD%A6%E7%94%9F%E5%85%A5%E8%A9%A6%E8%A6%81%E9%A0%85.pdf) | 已有本轮逐项条目 |
+| P2 | 徳島大学 | 16 | [打开](https://www.tokushima-u.ac.jp/fs/5/1/5/6/8/3/_/R9bosyu_shihi_4.pdf) | 已有本轮逐项条目 |
+| P2 | 札幌国際大学 | 14 | [打开](https://www.siu.ac.jp/os_abroad/assets/pdf/tonichimae-27.pdf) | 已有本轮逐项条目 |
+| P2 | 神奈川工科大学 | 14 | [打开](https://op.kait.jp/wp/wp-content/uploads/2026/07/foreigner_youkou.pdf) | 已有本轮逐项条目 |
+| P2 | 西南学院大学 | 12 | [打开](https://www.seinan-gu.ac.jp/admissions/entrance_system/other_selection/fo0flp0000004rqt-att/2027_410_gaikokujin.pdf) | 已有本轮逐项条目 |
+| P2 | 学習院大学 | 12 | [打开](https://www.univ.gakushuin.ac.jp/admissions/docs/foreigner_guide2027.pdf) | 已有本轮逐项条目 |
+| P2 | 慶應義塾大学 | 11 | [打开](https://www.keio.ac.jp/fixed-files/ryugaku_medicine_youkou.pdf) | 已有本轮逐项条目 |
+| P2 | 山形大学 | 11 | [打开](https://www.yamagata-u.ac.jp/admission/download_file/r9_shihi_yoko.pdf) | 已有部分字段，仍待完整复核 |
+| P2 | 香川大学 | 11 | [打开](https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf) | 已定位官方文件，字段待核 |
+| P2 | 三重大学 | 11 | [打开](https://www.mie-u.ac.jp/exam/2027_zinbun_itinenzitokubetusenbatu.pdf) | 已有本轮逐项条目 |
+| P2 | 順天堂大学 | 10 | [打开](https://www.juntendo.ac.jp/admission/exam/nyushi/ila/outline/) | 已定位学校入口，方式与字段待核 |
+| P2 | 福井県立大学 | 10 | [打开](https://www.fpu.ac.jp/news/q156707_d/fil/R9bosyuuyoukou.pdf) | 已有本轮逐项条目 |
+| P2 | 長崎県立大学 | 9 | [打开](https://www.sun.ac.jp/admission/cms_data/media/a99bbd72e3241b5456c64d713a5f6664e1efcf08.pdf) | 已有本轮逐项条目 |
+| P2 | 東京女子大学 | 9 | [打开](https://www.twcu.ac.jp/admission/international/2027ryugakusei.pdf) | 已有本轮逐项条目 |
+| P2 | 東京経済大学 | 7 | [打开](https://www.tku.ac.jp/admission/ryugakusei/) | 已有本轮逐项条目 |
+| P2 | 津田塾大学 | 7 | [打开](https://www.tsuda.ac.jp/admissions/ug-others/hfqhg300000014yx-att/tokunyu2027_ga_guideline.pdf) | 已有本轮逐项条目 |
+| P2 | 横浜国立大学 | 6 | [打开](https://www.ynu.ac.jp/exam/faculty/essential/pdf/2027_toshi_ygep_tonichi.pdf) | 已有本轮逐项条目 |
+| P2 | 高崎経済大学 | 6 | [打开](https://www.tcue.ac.jp/files/leafpage/leafpage-312-1-1.pdf) | 已有本轮逐项条目 |
+| P2 | 東京大学 | 6 | [打开](https://www.u-tokyo.ac.jp/content/400291798.pdf) | 已有本轮逐项条目 |
+| P2 | 宮城大学 | 6 | [打开](https://www.myu.ac.jp/application/files/7917/8728/2374/01_9__.pdf) | 已有本轮逐项条目 |
+| P2 | 京都大学 | 5 | [打开](https://www.t.kyoto-u.ac.jp/ja/admissions/international/exam2/43adcw.pdf) | 已有本轮逐项条目 |
+| P2 | 一橋大学 | 5 | [打开](https://juken.hit-u.ac.jp/admission/info/guidelines/files/R9ryuugaku_youkou.pdf) | 已有本轮逐项条目 |
+| P2 | 東京学芸大学 | 5 | [打开](https://www.u-gakugei.ac.jp/nyushi/upload/2027_tgu_kikokushihi_appguide.pdf) | 已有本轮逐项条目 |
+| P2 | 豊橋技術科学大学 | 5 | [打开](https://www.tut.ac.jp/exam/entrance/docs/r9_yoko_b1_shihi.pdf) | 已有本轮逐项条目 |
+| P2 | 長岡技術科学大学 | 5 | [打开](https://www.nagaokaut.ac.jp/admissions/exam/bachelor1/outline/index.html) | 已有本轮逐项条目 |
+| P2 | 活水女子大学 | 4 | [打开](https://www.kwassui.ac.jp/university/lib/pdf/campuslife/kokusaikouryu/2027_ryugaku_1nen_bosyu.pdf) | 已有本轮逐项条目 |
+| P2 | 北海道情報大学 | 4 | [打开](https://www.do-johodai.ac.jp/_cmswp/wp-content/uploads/2027ap_description.pdf) | 已有本轮逐项条目 |
+| P2 | 沖縄大学 | 3 | [打开](https://www.okinawa-u.ac.jp/youkou/2027/book.pdf) | 已有本轮逐项条目 |
+| P2 | 長野大学 | 3 | [打开](https://www.nagano.ac.jp/admission/exam/application/15) | 已有本轮逐项条目 |
+| P2 | 下関市立大学 | 3 | [打开](https://www.shimonoseki-cu.ac.jp/nyushi/admiss/yoko) | 已定位学校入口，方式与字段待核 |
+| P2 | 福島大学 | 3 | [打开](https://nyushi.adb.fukushima-u.ac.jp/recruitment/Files/2026/10/R9_shihi_yoko.pdf) | 已有本轮逐项条目 |
+| P2 | 国際基督教大学 | 2 | [打开](https://www.icu.ac.jp/admissions/undergraduate/images/AY2027_ICU_EJU.pdf) | 已有本轮逐项条目 |
+| P2 | 滋賀大学 | 1 | [打开](https://www.shiga-u.ac.jp/admission/examination_info/exam_eco/exam_eco_recommen_international/) | 已有本轮逐项条目 |
+| P2 | 神田外語大学 | 1 | [打开](https://www.kandagaigo.ac.jp/kuis/admissions/guide/ryugaku/date/2027_yoko_ryugaku.pdf) | 已有本轮逐项条目 |
+| P3 | 東海大学 | 181 | [打开](https://www.u-tokai.ac.jp/uploads/2026/06/af093e34f75e568c27a34d68ee9afab6.pdf) | 已定位官方文件，字段待核 |
+| P3 | 岡山理科大学 | 176 | [打开](https://www.ous.ac.jp/admission/international/) | 已定位学校入口，方式与字段待核 |
+| P3 | 近畿大学 | 166 | [打开](https://www.kindai.ac.jp/campus-life/international-exchange/exam/) | 已定位学校入口，方式与字段待核 |
+| P3 | 関東学院大学 | 57 | [打开](https://www.kanto-gakuin.ac.jp/wp-content/uploads/2026/10/2027sogo_gaikokujin.pdf) | 已定位官方文件，字段待核 |
+| P3 | 拓殖大学 | 56 | [打开](https://www.takudai.jp/foreign_students/senbatu.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 愛媛大学 | 55 | [打开](https://www.ehime-u.ac.jp/tp_20260908_adm02/) | 已定位学校入口，方式与字段待核 |
+| P3 | 流通経済大学 | 54 | [打开](https://www.rku.ac.jp/with/admissions/guide_list/) | 已定位学校入口，方式与字段待核 |
+| P3 | 北海道大学 | 47 | [打开](https://www.hokudai.ac.jp/admission/shihi_admissionR09.pdf) | 已定位官方文件，字段待核 |
+| P3 | 福岡大学 | 45 | [打开](https://www.kokusai.fukuoka-u.ac.jp/inbound/undergraduate/undergraduate_admission/exam-2/) | 已定位学校入口，方式与字段待核 |
+| P3 | 京都光華大学 | 44 | [打开](https://webetc.koka.ac.jp/kokusai/foreigner_Admission.php) | 已定位学校入口，方式与字段待核 |
+| P3 | 羽衣国際大学 | 42 | [打开](https://www.hagoromo.ac.jp/nyuushi/nyuushi_info/foreign) | 已定位学校入口，方式与字段待核 |
+| P3 | 大和大学 | 42 | [打开](https://www.yamato-u.ac.jp/assets/pdf/abroad/abroad_guide2026.pdf?ver=2026) | 已定位官方文件，字段待核 |
+| P3 | 信州大学 | 41 | [打开](https://www.shinshu-u.ac.jp/ad_portal/selection/index.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 岐阜大学 | 39 | [打开](https://www.gifu-u.ac.jp/news/admission/2026/11/entry10-15449.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 和洋女子大学 | 38 | [打开](https://www.wayo.ac.jp/admission/news/2026/admission_0721) | 已定位学校入口，方式与字段待核 |
+| P3 | 南山大学 | 36 | [打开](https://www.nanzan-u.ac.jp/admission/nyushi/shubetsu/pdf/download_2027/2027ryugaku.pdf) | 已定位官方文件，字段待核 |
+| P3 | 千葉大学 | 34 | [打开](https://informatics.chiba-u.jp/admission/undergraduate.html) | 已定位官方文件，字段待核 |
+| P3 | 大阪公立大学 | 34 | [打开](https://www.omu.ac.jp/admissions/ug/exam_info/special/foreigner/) | 已定位学校入口，方式与字段待核 |
+| P3 | 福井工業大学 | 34 | [打开](https://www.fukui-ut.ac.jp/examination/international_student/) | 已定位学校入口，方式与字段待核 |
+| P3 | 神戸学院大学 | 32 | [打开](https://admission.kobegakuin.ac.jp/nyushi/schedule/) | 已定位学校入口，方式与字段待核 |
+| P3 | 足利大学 | 32 | [打开](https://ashikaga.ac.jp/exam_site/wp-content/themes/inspiro-child/assets/img/ryuugakusei_youkou_2027.pdf) | 已定位官方文件，字段待核 |
+| P3 | 大阪電気通信大学 | 32 | [打开](https://www.osakac.ac.jp/examinee/admission/international/) | 已定位学校入口，方式与字段待核 |
+| P3 | 神奈川大学 | 30 | [打开](https://www.kanagawa-u.ac.jp/admissions/faculty/foreignstudent/) | 已定位学校入口，方式与字段待核 |
+| P3 | 早稲田大学 | 29 | [打开](https://www.waseda.jp/inst/admission/undergraduate/system/international/) | 已定位学校入口，方式与字段待核 |
+| P3 | 大阪国際大学 | 28 | [打开](https://oiuvoice.com/news/international/) | 已定位官方文件，字段待核 |
+| P3 | 上智大学 | 28 | [打开](https://adm.sophia.ac.jp/jpn/gakubu_tokubetsu_ad/gaikokujin/) | 已定位学校入口，方式与字段待核 |
+| P3 | 東京工芸大学 | 28 | 待定位 | 未定位适用的官方要项 |
+| P3 | 山口大学 | 28 | [打开](https://www.yamaguchi-u.ac.jp/nyushi/yoko/) | 已定位学校入口，方式与字段待核 |
+| P3 | 神戸大学 | 28 | [打开](https://www.fgh.kobe-u.ac.jp/ja/node/79) | 已定位学校入口，方式与字段待核 |
+| P3 | 帝京平成大学 | 28 | [打开](https://www.thu.ac.jp/exam/foreigner) | 已定位学校入口，方式与字段待核 |
+| P3 | 名城大学 | 26 | [打开](https://www.meijo-u.ac.jp/admissions/examination/system/ao/international_student.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 桜美林大学 | 26 | [打开](https://www.obirin.ac.jp/admissions/undergraduate/) | 已定位学校入口，方式与字段待核 |
+| P3 | 弘前大学 | 26 | [打开](https://www.hirosaki-u.ac.jp/116053/) | 已定位学校入口，方式与字段待核 |
+| P3 | 東北大学 | 26 | [打开](https://admissions.tohoku.ac.jp/ja/materials/admission_requirement/) | 已定位学校入口，方式与字段待核 |
+| P3 | 甲南大学 | 25 | [打开](https://ch.konan-u.ac.jp/admission/application/guidelines-2027.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 関西国際大学 | 25 | [打开](https://www.kuins.ac.jp/admission/assets/57891ea435f34395de20705f5ecb041f53c03b42.pdf) | 已定位官方文件，字段待核 |
+| P3 | 青森大学 | 24 | [打开](https://www.aomori-u-aplus.jp/%E3%80%90%E7%95%99%E5%AD%A6%E7%94%9F%E7%94%A8%E3%80%91%E9%81%B8%E6%8A%9C%E8%A6%81%E9%A0%85%E3%83%BB%E5%87%BA%E9%A1%98%E6%9B%B8%E9%A1%9E/) | 已定位学校入口，方式与字段待核 |
+| P3 | 中京大学 | 24 | [打开](https://nc.chukyo-u.ac.jp/conts/wp-content/uploads/gaikoku_nyugakuyoukou_gls.pdf) | 已定位官方文件，字段待核 |
+| P3 | 筑波大学 | 24 | [打开](https://ac.tsukuba.ac.jp/apply/application-guidelines/) | 已定位学校入口，方式与字段待核 |
+| P3 | 大阪大学 | 23 | [打开](https://www.osaka-u.ac.jp/ja/admissions/faculty/expense/index2.html) | 已定位官方文件，字段待核 |
+| P3 | 帝京科学大学 | 21 | [打开](https://www.ntu.ac.jp/admissions/exam/schedule/foreigner/) | 已定位学校入口，方式与字段待核 |
+| P3 | 静岡大学 | 21 | [打开](https://www.shizuoka.ac.jp/nyushi/guide/boshu/document/09_yoko_ryugakusei.pdf) | 已定位官方文件，字段待核 |
+| P3 | 名古屋大学 | 21 | [打开](https://www.nagoya-u.ac.jp/admissions/exam/upload/2027_shihi_yoko.pdf) | 已定位官方文件，字段待核 |
+| P3 | 琉球大学 | 21 | [打开](https://www.u-ryukyu.ac.jp/wp-content/uploads/2026/11/R9shihi-re.pdf) | 已定位官方文件，字段待核 |
+| P3 | 日本福祉大学 | 20 | [打开](https://www.n-fukushi.ac.jp/ad/admissions/system/ryugaku/) | 已定位学校入口，方式与字段待核 |
+| P3 | 淑徳大学 | 20 | [打开](https://www.shukutoku.ac.jp/admission/info/) | 已定位学校入口，方式与字段待核 |
+| P3 | 聖学院大学 | 20 | [打开](https://www.seigakuin-univ.ac.jp/admissions/examinations/overseas_student/) | 已定位学校入口，方式与字段待核 |
+| P3 | 茨城大学 | 19 | [打开](https://cge.lae.ibaraki.ac.jp/international_student/) | 已定位学校入口，方式与字段待核 |
+| P3 | 岩手大学 | 19 | [打开](https://www.iwate-u.ac.jp/upload/R9_shihigaikokujin_1.pdf) | 已定位官方文件，字段待核 |
+| P3 | 新潟大学 | 19 | [打开](https://www.niigata-u.ac.jp/news/2026/1310190/) | 已定位学校入口，方式与字段待核 |
+| P3 | 四国大学 | 18 | [打开](https://juken.shikoku-u.ac.jp/admissions/info/uni-junior/overseas/overseas/index.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 明星大学 | 18 | [打开](https://www.meisei-u.ac.jp/admission/outline/imsbav00000x8iwf-att/000000001.pdf) | 已定位官方文件，字段待核 |
+| P3 | 岡山大学 | 18 | [打开](https://www.okayama-u.ac.jp/user/st/nyushika/2027/pdf/bosyuyoko/shihi2027.pdf) | 已定位官方文件，字段待核 |
+| P3 | 東京都市大学 | 18 | [打开](https://www.comm.tcu.ac.jp/nyushi/exam/mod/foreign_student/) | 已定位学校入口，方式与字段待核 |
+| P3 | 立正大学 | 18 | [打开](https://admissions.ris.ac.jp/examination/undergraduate/international/index.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 名古屋経済大学 | 18 | [打开](https://www.nagoya-ku.ac.jp/exam/gt/) | 已定位学校入口，方式与字段待核 |
+| P3 | 久留米大学 | 18 | [打开](https://best.kurume-u.ac.jp/admissions/type/foreigner/) | 已定位学校入口，方式与字段待核 |
+| P3 | 大阪工業大学 | 17 | [打开](https://www.oit.ac.jp/admission/outline/document.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 摂南大学 | 17 | [打开](https://www.setsunan.ac.jp/admission/faculty/requirements/files/comprehensive/2027international_youkou.pdf) | 已定位官方文件，字段待核 |
+| P3 | 愛知工業大学 | 17 | [打开](https://www.aitech.ac.jp/examinee/exam/global/) | 已定位学校入口，方式与字段待核 |
+| P3 | 埼玉大学 | 17 | [打开](https://www.saitama-u.ac.jp/media/R9bosyuyoko.pdf) | 已定位官方文件，字段待核 |
+| P3 | 徳島文理大学 | 17 | [打开](https://www.bunri-u.ac.jp/admissions/guide.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 成蹊大学 | 16 | [打开](https://www.seikei.ac.jp/university/s-net/admissions/comprehensive/others.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 和光大学 | 16 | [打开](https://www.wako.ac.jp/exam/faculty/society.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 湘南工科大学 | 16 | [打开](https://www.shonan-it.ac.jp/examination/faculty/abroad/) | 已定位学校入口，方式与字段待核 |
+| P3 | 追手門学院大学 | 16 | [打开](https://nyushi.otemon.ac.jp/admission/?setlang=ja-JP&ssp=1) | 已定位学校入口，方式与字段待核 |
+| P3 | 東北工業大学 | 16 | [打开](https://www.tohtech.ac.jp/admission/requirements/pdf/gaikokujin.pdf) | 已定位官方文件，字段待核 |
+| P3 | 高知大学 | 16 | [打开](https://nyusi.kochi-u.ac.jp/nyushi/admissions) | 已定位学校入口，方式与字段待核 |
+| P3 | 富山大学 | 16 | [打开](https://www.u-toyama.ac.jp/wp/wp-content/uploads/R09bosyuyoko_shihi.pdf) | 已定位官方文件，字段待核 |
+| P3 | 広島経済大学 | 15 | [打开](https://www.hue.ac.jp/entrance/overseas/qrctov0000000obw-att/2027appliationguidebook.pdf) | 已定位官方文件，字段待核 |
+| P3 | 大阪教育大学 | 14 | [打开](https://osaka-kyoiku.ac.jp/admission/department/gakubu_shihiryu.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 桃山学院大学 | 14 | [打开](https://www.andrew.ac.jp/nyushi/admission/) | 已定位学校入口，方式与字段待核 |
+| P3 | お茶の水女子大学 | 14 | [打开](https://www.ao.ocha.ac.jp/application/faculty/body/application_faculty_d/fil/R09shihiryu.pdf) | 已定位官方文件，字段待核 |
+| P3 | 愛知県立大学 | 13 | [打开](https://www.aichi-pu.ac.jp/prospective/undergraduate/guide.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 京都女子大学 | 13 | [打开](https://www.kyoto-wu.ac.jp/nyushi/gaikoku/index.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 鳥取大学 | 13 | [打开](https://www.admissions.adm.tottori-u.ac.jp/) | 已定位学校入口，方式与字段待核 |
+| P3 | 多摩大学 | 12 | [打开](https://www.tama.ac.jp/admissions/wp-content/uploads/2023/06/9664a9a14862aa9d314245a41f8b591e.pdf) | 已定位官方文件，字段待核 |
+| P3 | 静岡理工科大学 | 12 | [打开](https://navi.sist.ac.jp/media/2027_nyusiyoukou_ryugakusei-july.pdf) | 已定位官方文件，字段待核 |
+| P3 | 京都先端科学大学 | 12 | [打开](https://www.kuas.ac.jp/admissions/system/recommendation-open/international-student/) | 已定位学校入口，方式与字段待核 |
+| P3 | 長浜バイオ大学 | 12 | [打开](https://www.nagahama-i-bio.ac.jp/exam/type12/) | 已定位学校入口，方式与字段待核 |
+| P3 | 奈良女子大学 | 12 | [打开](https://www.nara-wu.ac.jp/nyusi/R9sihiryugakuseiyoko.pdf) | 已定位官方文件，字段待核 |
+| P3 | 群馬大学 | 12 | [打开](https://www.gunma-u.ac.jp/wp-content/uploads/2026/09/2027shihiryu.pdf) | 已定位官方文件，字段待核 |
+| P3 | 宮崎大学 | 12 | [打开](https://www.miyazaki-u.ac.jp/exam/department-exam/other/shihi.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 目白大学 | 11 | [打开](https://info.mejiro.ac.jp/univ/jyukensei/admission/exam/foreigner/) | 已定位学校入口，方式与字段待核 |
+| P3 | 福岡工業大学 | 11 | [打开](https://fit.jp/nyushi/daigaku/ryugakusei) | 已定位学校入口，方式与字段待核 |
+| P3 | 東京農工大学 | 11 | [打开](https://www.tuat.ac.jp/documents/tuat/admission/nyushi_gakubu/youkou/R9_tokubetu_youkou.pdf) | 已定位官方文件，字段待核 |
+| P3 | 島根大学 | 10 | [打开](https://www.shimane-u.ac.jp/nyushi/information/application/2027/2027gakubu.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 四天王寺大学 | 10 | [打开](https://www.shitennoji.ac.jp/admission/assets/images/nyushi/docs/adults_01.pdf) | 已定位官方文件，字段待核 |
+| P3 | 東京国際大学 | 10 | [打开](https://www.tiu.ac.jp/jukensei/entrance/guide_university/) | 已定位学校入口，方式与字段待核 |
+| P3 | 阪南大学 | 10 | [打开](https://www.hannan-u.ac.jp/entrance/exam/system/foreigner.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 江戸川大学 | 10 | [打开](https://www.edogawa-u.ac.jp/jukensei/bosyu/) | 已定位学校入口，方式与字段待核 |
+| P3 | 埼玉工業大学 | 10 | [打开](https://www.sit.ac.jp/entrance/nyushi/) | 已定位学校入口，方式与字段待核 |
+| P3 | 帝塚山大学 | 10 | [打开](https://www.tezukayama-u.ac.jp/admission/admissions/foreigner_first/) | 已定位学校入口，方式与字段待核 |
+| P3 | 鹿児島国際大学 | 10 | [打开](https://www.iuk.ac.jp/nyushi/web-entry-1) | 已定位学校入口，方式与字段待核 |
+| P3 | 山梨学院大学 | 10 | [打开](https://nyushi.ygu.ac.jp/wais/) | 已定位官方文件，字段待核 |
+| P3 | 北海道医療大学 | 9 | [打开](https://manavi.hoku-iryo-u.ac.jp/select/summary/) | 已定位学校入口，方式与字段待核 |
+| P3 | 敬愛大学 | 9 | [打开](https://www.u-keiai.ac.jp/juken/outline/outline/international/) | 已定位学校入口，方式与字段待核 |
+| P3 | 開智国際大学 | 9 | 待定位 | 未定位适用的官方要项 |
+| P3 | 宇都宮大学 | 9 | [打开](https://admission.utsunomiya-u.ac.jp/information/admissions/faculty-entrance-exam/international-student/) | 已定位学校入口，方式与字段待核 |
+| P3 | 九州工業大学 | 9 | [打开](https://www.kyutech.ac.jp/examination/topics/faculty/entry-expense.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 十文字学園女子大学 | 8 | [打开](https://www.jumonji-u.ac.jp/pdf/guide_2027) | 已定位官方文件，字段待核 |
+| P3 | 尚美学園大学 | 8 | [打开](https://www.shobi-u.ac.jp/examinee/admission/examination/foreign) | 已定位学校入口，方式与字段待核 |
+| P3 | 名古屋市立大学 | 8 | [打开](https://www.nagoya-cu.ac.jp/media/R9shihi-bosyuyoko.pdf) | 已定位官方文件，字段待核 |
+| P3 | 共栄大学 | 8 | [打开](https://www.kyoei.ac.jp/course/international/international_students/) | 已定位学校入口，方式与字段待核 |
+| P3 | 静岡県立大学 | 8 | [打开](https://www.u-shizuoka-ken.ac.jp/media/2027shihiboshuyoko.pdf) | 已定位官方文件，字段待核 |
+| P3 | 東京海洋大学 | 8 | [打开](https://www.kaiyodai.ac.jp/entranceexamination/undergraduate/requirements/) | 已定位学校入口，方式与字段待核 |
+| P3 | 北九州市立大学 | 8 | [打开](https://www.kitakyu-u.ac.jp/news/2026/11/006977.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 京都工芸繊維大学 | 7 | [打开](https://ac.web.kit.ac.jp/02/nyushi/yoko/gakubu/2027_shihi_yoko.pdf) | 已定位官方文件，字段待核 |
+| P3 | 名古屋工業大学 | 7 | [打开](https://www.nitech.ac.jp/examination/mt_files/2027_bosyuyoko_sihi_japanese.pdf) | 已定位官方文件，字段待核 |
+| P3 | 室蘭工業大学 | 7 | [打开](https://muroran-it.ac.jp/entrance/isee/%E5%AD%A6%E7%94%9F%E5%8B%9F%E9%9B%86%E8%A6%81%E9%A0%85%EF%BC%88%E5%A4%96%E5%9B%BD%E4%BA%BA%E7%95%99%E5%AD%A6%E7%94%9F%EF%BC%89/) | 已定位学校入口，方式与字段待核 |
+| P3 | 山梨大学 | 7 | [打开](https://www.yamanashi.ac.jp/admission/291) | 已定位学校入口，方式与字段待核 |
+| P3 | 宮城学院女子大学 | 6 | [打开](https://www.mgu.ac.jp/information/tokunyu/) | 已定位学校入口，方式与字段待核 |
+| P3 | 高千穂大学 | 6 | [打开](https://www.takachiho.jp/exam/international_returnee/) | 已定位学校入口，方式与字段待核 |
+| P3 | 白百合女子大学 | 6 | [打开](https://www.shirayuri.ac.jp/admission/yoko/) | 已定位学校入口，方式与字段待核 |
+| P3 | 秀明大学 | 6 | [打开](https://www.shumei-u.ac.jp/admission/overview-international) | 已定位学校入口，方式与字段待核 |
+| P3 | 福井大学 | 6 | [打开](https://www.u-fukui.ac.jp/wp/wp-content/uploads/bsy27_shihiryu_youkou.pdf) | 已定位官方文件，字段待核 |
+| P3 | 中央学院大学 | 6 | [打开](https://www.cgu.ac.jp/admission/) | 前序任务已逐项核实 |
+| P3 | 育英館大学 | 5 | [打开](https://www.ikueikan.ac.jp/image2011/pdf/2027nyushiyoukou_ryugakusei_gansyo.pdf) | 已定位官方文件，字段待核 |
+| P3 | 山陽小野田市立山口東京理科大学 | 5 | [打开](https://www.socu.ac.jp/examinee/department-entrance.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 甲南女子大学 | 5 | [打开](https://www.konan-wu.ac.jp//admission/exam/manual/pdf/2027guide_international.pdf) | 已定位官方文件，字段待核 |
+| P3 | 仙台白百合大学 | 4 | [打开](https://sendai-shirayuri.ac.jp/admission) | 已定位学校入口，方式与字段待核 |
+| P3 | 神戸国際大学 | 4 | [打开](https://www.kobe-kiu.ac.jp/wp-content/themes/kiu/pdf/application_guide_for_international_students_2027.pdf) | 已定位官方文件，字段待核 |
+| P3 | 新潟食料農業大学 | 4 | [打开](https://nafu.ac.jp/exam/guide/international.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 東京富士大学 | 4 | [打开](https://www.fuji.ac.jp/exam/international/) | 已定位学校入口，方式与字段待核 |
+| P3 | 西日本工業大学 | 4 | [打开](https://www3.nishitech.ac.jp/burger_editor/burger_editor/dl/1194__MV9ueXVzaXBvaW50X3BhZ2UxOV8yMDI3XzE-d-.pdf) | 已定位官方文件，字段待核 |
+| P3 | 小樽商科大学 | 4 | [打开](https://nyushi.otaru-uc.ac.jp/examination/guideline/) | 已定位学校入口，方式与字段待核 |
+| P3 | 大阪観光大学 | 3 | [打开](https://www.tourism.ac.jp/wp/wp-content/uploads/2026/07/boshu2027_ryugakusei-.pdf) | 已定位官方文件，字段待核 |
+| P3 | 名古屋産業大学 | 3 | [打开](https://www.nagoya-su.ac.jp/manage/wp-content/uploads/2026/04/bd3a9d49797cfa160636fbdab0cfc441.pdf) | 已定位官方文件，字段待核 |
+| P3 | 静岡産業大学 | 3 | [打开](https://www.ssu.ac.jp/for-applicants/2026110601/) | 已定位学校入口，方式与字段待核 |
+| P3 | 嘉悦大学 | 3 | [打开](https://www.kaetsu.ac.jp/admission/faculty/exchange-student.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 和歌山大学 | 3 | [打开](https://www.sys.wakayama-u.ac.jp/eco/admission/faculty/foreign-student-admission.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 産業能率大学 | 3 | [打开](https://www.sanno.ac.jp/exam/yoko_ryugugakusei2027.pdf) | 已定位官方文件，字段待核 |
+| P3 | 東京外国語大学 | 3 | [打开](https://www.tufs.ac.jp/documents/admission/exam/01_2027_shihiryu_yoko.pdf) | 已定位官方文件，字段待核 |
+| P3 | 都留文科大学 | 3 | [打开](https://www.tsuru.ac.jp/admission/requirements/) | 已定位学校入口，方式与字段待核 |
+| P3 | 神戸女学院大学 | 3 | [打开](https://www.kobe-c.ac.jp/admissions/news/2027.html) | 已定位学校入口，方式与字段待核 |
+| P3 | 旭川市立大学 | 3 | [打开](https://www.asahikawa-u.ac.jp/admission-information/requirements/) | 已定位学校入口，方式与字段待核 |
+| P3 | 電気通信大学 | 3 | [打开](https://www.uec.ac.jp/education/undergraduate/admission/pdf/2027shihigai.pdf) | 已定位官方文件，字段待核 |
+| P3 | 新潟産業大学 | 2 | [打开](https://www.nsu.ac.jp/admissions/international/) | 已定位学校入口，方式与字段待核 |
+| P3 | 長崎国際大学 | 2 | [打开](https://niupr.jp/exam/papers/international/application-guidelines-foreign-students-pharmacy.pdf?202608031614=) | 已定位官方文件，字段待核 |
+| P3 | 東京情報大学 | 2 | [打开](https://www.tuis.ac.jp/examinee/examination/department/abroad/) | 已定位学校入口，方式与字段待核 |
+| P3 | 宇都宮共和大学 | 1 | [打开](https://www.kyowa-u.ac.jp/admission/pdf/international_japan.pdf) | 已定位官方文件，字段待核 |
+| P3 | 関西外国語大学 | 1 | 待定位 | 未定位适用的官方要项 |
+| P3 | 北見工業大学 | 1 | [打开](https://koho5.office.kitami-it.ac.jp/admission/undergraduate-admissions/) | 已定位学校入口，方式与字段待核 |
+| P3 | 聖心女子大学 | 1 | [打开](https://www.u-sacred-heart.ac.jp/examination/depart/experiment/foreigner/) | 已定位学校入口，方式与字段待核 |
