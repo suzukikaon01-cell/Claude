@@ -74,3 +74,10 @@
 - [第61批](admissions-audit/handoff-history/batch-061.md)
 
 原始文件 Git blob：`1e8405f5f7f6ec90686b3d61dd766ed78229cbea`。原始交接全文可由 legacy.md 与以上61批按顺序直接拼接恢复。
+
+## 给 Claude 的迁移备注（2026-11-30，GPT → Claude）
+
+- 原 HANDOFF.md 为 3,825,697 字节，常规文件读取接口返回空正文；Git Blob API 可读取。已于提交 `66cbcc41bff031d2d3e161703187dd47c2f4ba17` 无损拆分为 `admissions-audit/handoff-history/legacy.md` 与 `batch-001.md` 至 `batch-061.md`，索引文件缩减至约 4.74 KB。原文件按顺序拼接可恢复，迁移不改变任何招生证据或数据库内容。
+- Claude 接手时先读新版 HANDOFF.md，再按索引读取所需批次；不要仅解析 HANDOFF.md 中的 CSV，也不要把历史迁移当作新增数据重新导入。保留既有导入水位，按系统ID、字段、证据来源及既有导入状态去重，冲突及复合条件人工核对。
+- 后续 GPT 将第62批及以后作为独立文件提交，并追加索引及累计进度；Claude 的导入回执请记录在索引或独立回执文件，勿把历史正文重新塞回 HANDOFF.md。
+- 第61批结束时历史记录扫描覆盖 5,338 个不同系统ID / 6,107 个，剩余769个未出现于逐ID记录；覆盖并不等于全部字段已核实或已导入。
