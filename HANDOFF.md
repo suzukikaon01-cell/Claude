@@ -8588,9 +8588,86 @@ EJU 条件是日语读解、听解及听读解合计 200 分，2025 年度和 20
 1400,OK,,https://www.do-johodai.ac.jp/_cmswp/wp-content/uploads/2027ap_description.pdf,特別選抜（外国人留学生・海外帰国生徒）,日文作文80分钟800字、面试；12月4日网上截止为正午，书面材料同日消印有效
 ```
 
+## 2027 年度募集要项复核｜第 34 批（P2，2026-11-30）
+
+覆盖 4 所院校的已核字段。順天堂大学和下関市立大学仍有待核范围。
+
+### 東京都立大学
+
+经济经营单独招生，2026 年 11 月 EJU 不适用。其余 16 个 ID 的 3 月 3 日仅为面试，最早笔试是 2 月 25 日。法学、系统设计工业艺术和都市环境都市政策还须考 2 月 26 日的科目。
+
+```csv
+系统ID,字段,正确值,来源URL,页码,备注
+3685,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25日；面试3月3日
+3686,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25日；面试3月3日
+3687,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25–26日；面试3月3日
+3687,考试内容,小論文＋地理歴史（日本史・世界史から1科目）＋面接（簡単な日本語作文を含む）,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10–11,小論文2月25日，地理歴史2月26日
+3688,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25日；面试3月3日
+3689,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25日；面试3月3日
+3690,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25日；面试3月3日
+3691,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25日；面试3月3日
+3692,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25日；面试3月3日
+3693,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25日；面试3月3日
+3693,EJU科目,"日本語,数学（コース2）,理科（物理1科目）",https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,13,校方明确EJU理科仅一科物理；保留该例外
+3694,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25日；面试3月3日
+3695,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25–26日；面试3月3日
+3696,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25日；面试3月3日
+3697,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25日；面试3月3日
+3698,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25日；面试3月3日
+3699,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25日；面试3月3日
+3700,考试日,2027-02-25,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf,10,笔试2月25–26日；面试3月3日
+3701,OK,,https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou_keizaikeiei.pdf,"1,3,7",经济经营另行出愿；EJU仅2025年两回、2026年6月回；TOEFL等外语资格另见出愿资格
+```
+
+### 香川大学
+
+法、经济、医学、创造工学和农学的指定 EJU 均可用 2025 或 2026 年度 6 月、11 月的任一回。医学部校内分两天。另设 JUAA 的选拔方式请与 EJU 方式分别管理。
+
+```csv
+系统ID,字段,正确值,来源URL,页码,备注
+4828,EJU指定回,"25年6月回,25年11月回,26年6月回,26年11月回",https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf,"12,18",选择同一考试回；允许先交受验票
+4829,EJU指定回,"25年6月回,25年11月回,26年6月回,26年11月回",https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf,"12,18",选择同一考试回；允许先交受验票
+4830,EJU指定回,"25年6月回,25年11月回,26年6月回,26年11月回",https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf,"12,18",选择同一考试回；允许先交受验票
+4830,考试日,2027-02-25,https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf,24,2月25日数学、外语和理科笔试；2月26日面试
+4831,EJU指定回,"25年6月回,25年11月回,26年6月回,26年11月回",https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf,"12,18",选择同一考试回；允许先交受验票
+4832,EJU指定回,"25年6月回,25年11月回,26年6月回,26年11月回",https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf,"12,18",选择同一考试回；允许先交受验票
+4833,EJU指定回,"25年6月回,25年11月回,26年6月回,26年11月回",https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf,"12,18",选择同一考试回；允许先交受验票
+4834,EJU指定回,"25年6月回,25年11月回,26年6月回,26年11月回",https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf,"12,18",选择同一考试回；允许先交受验票
+4835,EJU指定回,"25年6月回,25年11月回,26年6月回,26年11月回",https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf,"12,18",选择同一考试回；允许先交受验票
+4836,EJU指定回,"25年6月回,25年11月回,26年6月回,26年11月回",https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf,"12,18",选择同一考试回；允许先交受验票
+4837,EJU指定回,"25年6月回,25年11月回,26年6月回,26年11月回",https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf,"12,18",选择同一考试回；允许先交受验票
+4838,EJU指定回,"25年6月回,25年11月回,26年6月回,26年11月回",https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf,"12,18",选择同一考试回；允许先交受验票
+```
+
+### 順天堂大学
+
+健康数据科学三期、医疗科学所列一期的已核字段如下。国际教养、体育健康、医学等现有 ID 保留为待逐项核。
+
+```csv
+系统ID,字段,正确值,来源URL,页码,备注
+2998,JLPT要求,N1合格、またはN2合格かつ総合得点112点以上,https://www.juntendo.ac.jp/assets/2027DS_gakuseibosyuyoko_0708.pdf,"13,33",112分仅适用于N2
+2998,考试内容,小論文（数学に関する基礎学力試験を含む）＋個人面接,https://www.juntendo.ac.jp/assets/2027DS_gakuseibosyuyoko_0708.pdf,"13–15,33",三期对应不同日期，使用各自日程
+2999,JLPT要求,N1合格、またはN2合格かつ総合得点112点以上,https://www.juntendo.ac.jp/assets/2027DS_gakuseibosyuyoko_0708.pdf,"13,33",112分仅适用于N2
+2999,考试内容,小論文（数学に関する基礎学力試験を含む）＋個人面接,https://www.juntendo.ac.jp/assets/2027DS_gakuseibosyuyoko_0708.pdf,"13–15,33",三期对应不同日期，使用各自日程
+3000,JLPT要求,N1合格、またはN2合格かつ総合得点112点以上,https://www.juntendo.ac.jp/assets/2027DS_gakuseibosyuyoko_0708.pdf,"13,33",112分仅适用于N2
+3000,考试内容,小論文（数学に関する基礎学力試験を含む）＋個人面接,https://www.juntendo.ac.jp/assets/2027DS_gakuseibosyuyoko_0708.pdf,"13–15,33",三期对应不同日期，使用各自日程
+3005,JLPT要求,N1合格、またはN2合格かつ総合得点112点以上,https://www.juntendo.ac.jp/assets/2027MS_gakuseibosyuyoko_0708.pdf,"11,32",112分仅适用于N2
+```
+
+### 下関市立大学
+
+2027 年度官方日程核定出愿 12 月 10–18 日、最终合格 1 月 22 日，三学科均没有单独考试。现有 EJU 细节暂未用同年完整要项复核。
+
+```csv
+系统ID,字段,正确值,来源URL,页码,备注
+5240,考试日,,https://www.shimonoseki-cu.ac.jp/nyushi/admiss/nyushi_guidelines,公式「2027年度入試・経済学部」,官方日程写明「個別試験なし」，请清除混入的第三方文字和合格日期
+5241,考试日,,https://www.shimonoseki-cu.ac.jp/nyushi/admiss/nyushi_guidelines,公式「2027年度入試・経済学部」,官方日程写明「個別試験なし」，请清除混入的第三方文字和合格日期
+5242,考试日,,https://www.shimonoseki-cu.ac.jp/nyushi/admiss/nyushi_guidelines,公式「2027年度入試・経済学部」,官方日程写明「個別試験なし」，请清除混入的第三方文字和合格日期
+```
+
 ## 2027 年度募集要项复核｜第 28 批后的来源索引（2026-11-30）
 
-索引覆盖第 28 批之后清单内的 189 所院校。六列 CSV 是供 Claude 导入的逐项复核记录。下表所列「待核」仅表示已查找入口或材料，系统字段仍须按 2027 年 4 月学部外国人留学生的实际方式和期别核查。「已有本轮逐项条目」表示已有官方字段写入第 29～33 批。有条件、未列方式和未确定字段见各校正文。
+索引覆盖第 28 批之后清单内的 189 所院校。六列 CSV 是供 Claude 导入的逐项复核记录。下表所列「待核」仅表示已查找入口或材料，系统字段仍须按 2027 年 4 月学部外国人留学生的实际方式和期别核查。「已有本轮逐项条目」表示已有官方字段写入第 29～34 批。有条件、未列方式和未确定字段见各校正文。
 
 | 优先级 | 院校 | 系统行数（含其他选拔） | 官方来源 | 复核状态 |
 | --- | --- | ---: | --- | --- |
@@ -8602,7 +8679,7 @@ EJU 条件是日语读解、听解及听读解合计 200 分，2025 年度和 20
 | P2 | 愛知大学 | 19 | [打开](https://www.aichi-u.ac.jp/exam/foreign/generalinfo/application) | 已有本轮逐项条目 |
 | P2 | 創価大学 | 17 | [打开](https://wwwstorage.soka.ac.jp/7417/8175/8576/JPN_Application_guidelines_for_document_based_2027.pdf) | 已有本轮逐项条目 |
 | P2 | 二松学舎大学 | 17 | [打开](https://www.nishogakusha-u.ac.jp/admission/exam/pdf/sp-international_student.pdf) | 已有本轮逐项条目 |
-| P2 | 東京都立大学 | 17 | [打开](https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf) | 已定位官方文件，字段待核 |
+| P2 | 東京都立大学 | 17 | [打开](https://www.tmu.ac.jp/assets/files/download/entrance/guide/2026/2027_tsg_bosyuuyoukou.pdf) | 已有本轮逐项条目 |
 | P2 | 武蔵大学 | 16 | [打开](https://www.musashi.ac.jp/admissions/sogotokubetsu/mr436c0000004omw-att/2027int_bosyuyoko) | 已有本轮逐项条目 |
 | P2 | 日本女子大学 | 16 | [打开](https://www.jwu.ac.jp/unv/admission/exam/ct6r0e000000cmic-att/00_gaikoku_youkou.pdf) | 已有本轮逐项条目 |
 | P2 | 昭和女子大学 | 16 | [打开](https://www.swu.ac.jp/albums/abm.php?d=840&f=abm00047430.pdf&n=2026%E7%95%99%E5%AD%A6%E7%94%9F%E5%85%A5%E8%A9%A6%E8%A6%81%E9%A0%85.pdf) | 已有本轮逐项条目 |
@@ -8613,9 +8690,9 @@ EJU 条件是日语读解、听解及听读解合计 200 分，2025 年度和 20
 | P2 | 学習院大学 | 12 | [打开](https://www.univ.gakushuin.ac.jp/admissions/docs/foreigner_guide2027.pdf) | 已有本轮逐项条目 |
 | P2 | 慶應義塾大学 | 11 | [打开](https://www.keio.ac.jp/fixed-files/ryugaku_medicine_youkou.pdf) | 已有本轮逐项条目 |
 | P2 | 山形大学 | 11 | [打开](https://www.yamagata-u.ac.jp/admission/download_file/r9_shihi_yoko.pdf) | 已有部分字段，仍待完整复核 |
-| P2 | 香川大学 | 11 | [打开](https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf) | 已定位官方文件，字段待核 |
+| P2 | 香川大学 | 11 | [打开](https://www.kagawa-u.ac.jp/files/4317/8787/5749/2027.pdf) | 已有本轮逐项条目 |
 | P2 | 三重大学 | 11 | [打开](https://www.mie-u.ac.jp/exam/2027_zinbun_itinenzitokubetusenbatu.pdf) | 已有本轮逐项条目 |
-| P2 | 順天堂大学 | 10 | [打开](https://www.juntendo.ac.jp/admission/exam/nyushi/ila/outline/) | 已定位学校入口，方式与字段待核 |
+| P2 | 順天堂大学 | 10 | [打开](https://www.juntendo.ac.jp/assets/2027DS_gakuseibosyuyoko_0708.pdf) | 已有部分字段，仍待完整复核 |
 | P2 | 福井県立大学 | 10 | [打开](https://www.fpu.ac.jp/news/q156707_d/fil/R9bosyuuyoukou.pdf) | 已有本轮逐项条目 |
 | P2 | 長崎県立大学 | 9 | [打开](https://www.sun.ac.jp/admission/cms_data/media/a99bbd72e3241b5456c64d713a5f6664e1efcf08.pdf) | 已有本轮逐项条目 |
 | P2 | 東京女子大学 | 9 | [打开](https://www.twcu.ac.jp/admission/international/2027ryugakusei.pdf) | 已有本轮逐项条目 |
@@ -8634,7 +8711,7 @@ EJU 条件是日语读解、听解及听读解合计 200 分，2025 年度和 20
 | P2 | 北海道情報大学 | 4 | [打开](https://www.do-johodai.ac.jp/_cmswp/wp-content/uploads/2027ap_description.pdf) | 已有本轮逐项条目 |
 | P2 | 沖縄大学 | 3 | [打开](https://www.okinawa-u.ac.jp/youkou/2027/book.pdf) | 已有本轮逐项条目 |
 | P2 | 長野大学 | 3 | [打开](https://www.nagano.ac.jp/admission/exam/application/15) | 已有本轮逐项条目 |
-| P2 | 下関市立大学 | 3 | [打开](https://www.shimonoseki-cu.ac.jp/nyushi/admiss/yoko) | 已定位学校入口，方式与字段待核 |
+| P2 | 下関市立大学 | 3 | [打开](https://www.shimonoseki-cu.ac.jp/nyushi/admiss/nyushi_guidelines) | 已有部分字段，仍待完整复核 |
 | P2 | 福島大学 | 3 | [打开](https://nyushi.adb.fukushima-u.ac.jp/recruitment/Files/2026/10/R9_shihi_yoko.pdf) | 已有本轮逐项条目 |
 | P2 | 国際基督教大学 | 2 | [打开](https://www.icu.ac.jp/admissions/undergraduate/images/AY2027_ICU_EJU.pdf) | 已有本轮逐项条目 |
 | P2 | 滋賀大学 | 1 | [打开](https://www.shiga-u.ac.jp/admission/examination_info/exam_eco/exam_eco_recommen_international/) | 已有本轮逐项条目 |
