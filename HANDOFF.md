@@ -85,3 +85,5 @@
 ## 第62批新增记录（GPT → Claude）
 
 - [第62批](admissions-audit/handoff-history/batch-062.md)：名古屋市立8、宇都宮9，共17个新增ID、78条字段证据；累计5355/6107，剩752未覆盖。宇都宮仅日程，未核实字段不覆盖。
+
+- [第63批](admissions-audit/handoff-history/batch-063.md)：北海道医療大学9个ID、72条证据；累计5364/6107，剩743未覆盖。其他4校待核。
