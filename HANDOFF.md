@@ -15,6 +15,7 @@
 - [第1–24批](admissions-audit/import-receipts/claude-001-024.md)
 - [第25–41批](admissions-audit/import-receipts/claude-025-041.md)
 - [第42–82批](admissions-audit/import-receipts/claude-042-082.md)：2069个ID已导入；374条标「人工」等的证据已逐组人工处理（更新228、删除11、新增1）；第83批未导入。导入水位：第82批。
+- [第84–86批](admissions-audit/import-receipts/claude-084-086.md)：第84批大阪公立34个ID已导入；第85批未导入；第86批外部考试加点建独立规则表，9条规则、491个ID关联（札幌学院不在系统中）。导入水位：第86批。
 
 ## 历史批次（按顺序无损拼接）
 - [第1批](admissions-audit/handoff-history/batch-001.md)
