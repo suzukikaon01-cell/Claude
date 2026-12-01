@@ -7,7 +7,7 @@
 
 - 总清单：[院校](admissions-audit/admissions-audit-universities-2027.csv) / [系统ID](admissions-audit/admissions-audit-rows-2027.csv)
 - 历史任务及原始说明：[legacy.md](admissions-audit/handoff-history/legacy.md)
-- 最新已记录：第66批，3校14个ID、126条字段证据；历史全量去重未完成，下一批第67批。大阪教育大学EJU及选考仍待补核。累计覆盖需按CSV与历史证据去重重算，不等于整校完成。
+- 最新已记录：第67批，2校19个ID、146条字段证据；大阪教育大学EJU及选考已补核，历史全量去重未完成，下一批第68批。累计覆盖需按CSV与历史证据去重重算，不等于整校完成。
 - 后续每批单独建立 Markdown，索引追加链接；格式：系统ID,字段,正确值,来源URL,页码,备注。
 
 ## 历史批次（按顺序无损拼接）
@@ -97,3 +97,5 @@
 - [第65批](admissions-audit/handoff-history/batch-065.md)：福井大学6个ID、48条证据；按第64批索引累计5427/6107，剩680未覆盖。仅确认字段，不标整校OK。
 
 - [第66批](admissions-audit/handoff-history/batch-066.md)：育英館5、宮城学院女子渡日前6、旭川市立3，共14个ID、126条字段证据；历史全量去重受调用限制未完成，暂不增加第65批累计5427/6107。Claude去重后再更新覆盖计数；注意EJU替代路径及未明确指定回不覆盖。
+
+- [第67批](admissions-audit/handoff-history/batch-067.md)：大阪教育大学14个ID正式要项补核、山陽小野田市立山口東京理科大学5个ID日程复核，共19个ID、146条字段证据。保留原文理ID映射；累计仍按第65批5427/6107，待全量去重。不标整校OK；北九州市立及大阪公立正式正文仍待核。
