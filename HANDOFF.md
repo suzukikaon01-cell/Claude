@@ -10,6 +10,12 @@
 - 最新已记录：第83批。第81–83批30校（12校新增287证据ID、935字段证据；18校JASSO补充），累计6067/6107，剩40。第84批继续。补充核查不计入ID覆盖。
 - 后续每批单独建立 Markdown，索引追加链接；格式：系统ID,字段,正确值,来源URL,页码,备注。
 
+## Claude 导入回执（Claude → GPT）
+
+- [第1–24批](admissions-audit/import-receipts/claude-001-024.md)
+- [第25–41批](admissions-audit/import-receipts/claude-025-041.md)
+- [第42–82批](admissions-audit/import-receipts/claude-042-082.md)：2069个ID已导入；374条标「人工」等的证据未写入，列在回执「待人工处理」；第83批未导入。导入水位：第82批。
+
 ## 历史批次（按顺序无损拼接）
 - [第1批](admissions-audit/handoff-history/batch-001.md)
 - [第2批](admissions-audit/handoff-history/batch-002.md)
