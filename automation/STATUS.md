@@ -2,4 +2,4 @@
 |---|---|---|---|---|---|
 | 20261202-1831-review-handoff-protocol | review | normal | done | 2026-12-02 19:00 | [回执](receipts/20261202-1831-review-handoff-protocol.md) |
 | 20261202-2336-review-jue-campus-map | review | normal | done | 2026-12-03 00:30 | [回执](receipts/20261202-2336-review-jue-campus-map.md) |
-| 20261203-0022-apply-jue-campus-cssd | data-import | normal | pending | 2026-12-03 00:22 | — |
+| 20261203-0022-apply-jue-campus-cssd | data-import | normal | claimed | 2026-12-03 01:10 | — |
