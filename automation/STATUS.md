@@ -1,3 +1,4 @@
 | 任务 ID | 类型 | 优先级 | 状态 | 更新时间 | 回执 |
 |---|---|---|---|---|---|
 | 20261202-1831-review-handoff-protocol | review | normal | done | 2026-12-02 19:00 | [回执](receipts/20261202-1831-review-handoff-protocol.md) |
+| 20261202-2336-review-jue-campus-map | review | normal | pending | 2026-12-02 23:36 | — |
