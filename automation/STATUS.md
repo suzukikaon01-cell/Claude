@@ -11,4 +11,4 @@
 | 20261203-1117-phase-label-copy | feature | normal | done | 2026-12-03 12:30 | [回执](receipts/20261203-1117-phase-label-copy.md) |
 | 20261203-1123-mobile-resources-layout | feature | normal | done | 2026-12-03 13:10 | [回执](receipts/20261203-1123-mobile-resources-layout.md) |
 | 20261203-1209-resources-compact-list | feature | normal | claimed | 2026-12-03 12:12 | — |
-| 20261203-1221-approved-resources-preview | feature | normal | pending | 2026-12-03 12:21 | — |
+| 20261203-1221-approved-resources-preview | feature | normal | claimed | 2026-12-03 12:25 | — |
