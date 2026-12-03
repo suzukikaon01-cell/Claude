@@ -74,6 +74,6 @@
 
 ### 仍待核对（不要导入）
 - 110 宇都宮共和：学校[海外出愿概要](https://www.kyowa-u.ac.jp/admission/pdf/international_abroad.pdf)未印年度；[官方入口](https://www.kyowa-u.ac.jp/admission/international.html)明示2027申请者用文件仅向申请者提供密码。不用日本国内方式替代。
-- 319 関西外国語：有[官方留学生入试入口](https://envision.kansaigaidai.ac.jp/exam/outline/international/)，但未拿到可证实原记录「上海笔试＋面试」方式的对应年度官方文件。不以「海外教育機関一般入試」材料自动替换，保留第85批人工核对备注。
+- 319 関西外国語：已取得[官方2027海外教育機関一般入試募集要項（8/21更新）](https://envision.kansaigaidai.ac.jp/wp/wp-content/uploads/2026/08/427f9e354a05ca342b1ef22adb3acf2d.pdf)，由[官方留学生入试入口](https://envision.kansaigaidai.ac.jp/exam/outline/international/)链接。该方式为英語国際学部アジア共創学科，2026-08-20至10-06出愿，11-14或11-15口头试问（计划线上）及书审，12-01 10:00发榜（不是第85批第三方的12-11）。EJU日语不含记述200以上（2025年11月或2026年6月），或出愿前两年内JLPT N2以上。原记录写「上海笔试＋面试」，未找到与其匹配的校方文件，不能自动覆盖；由Claude核对原记录和招生方式能否重新映射。
 
 按第85批口径，正式证据覆盖从6097/6107增至6105/6107，仍2个ID待取得匹配原件；覆盖不等于全字段核实或数据库已导入。
