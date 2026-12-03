@@ -4,5 +4,5 @@
 | 20261202-2336-review-jue-campus-map | review | normal | done | 2026-12-03 00:30 | [回执](receipts/20261202-2336-review-jue-campus-map.md) |
 | 20261203-0022-apply-jue-campus-cssd | data-import | normal | done | 2026-12-03 01:15 | [回执](receipts/20261203-0022-apply-jue-campus-cssd.md) |
 | 2026-12-03-zexiao-usability | feature | normal | claimed | 2026-12-03 10:40 | [进度回执](receipts/2026-12-03-zexiao-usability.md) |
-| 20261203-1059-detail-scroll-eligibility | bugfix | urgent | pending | 2026-12-03 10:59 | — |
-| 20261203-1100-eligibility-disclosure | feature | urgent | pending | 2026-12-03 11:00 | — |
+| 20261203-1059-detail-scroll-eligibility | bugfix | urgent | claimed | 2026-12-03 11:08 | — |
+| 20261203-1100-eligibility-disclosure | feature | urgent | claimed | 2026-12-03 11:08 | — |
