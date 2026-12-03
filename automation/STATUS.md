@@ -6,4 +6,4 @@
 | 2026-12-03-zexiao-usability | feature | normal | claimed | 2026-12-03 10:40 | [进度回执](receipts/2026-12-03-zexiao-usability.md) |
 | 20261203-1059-detail-scroll-eligibility | bugfix | urgent | claimed | 2026-12-03 11:08 | — |
 | 20261203-1100-eligibility-disclosure | feature | urgent | claimed | 2026-12-03 11:08 | — |
-| 20261203-1104-detail-saved-state | bugfix | normal | pending | 2026-12-03 11:04 | — |
+| 20261203-1104-detail-saved-state | bugfix | normal | claimed | 2026-12-03 11:20 | — |
