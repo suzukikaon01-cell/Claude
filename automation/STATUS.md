@@ -9,4 +9,4 @@
 | 20261203-1104-detail-saved-state | bugfix | normal | done | 2026-12-03 11:40 | [回执](receipts/20261203-1104-detail-saved-state.md) |
 | 20261203-1114-official-intake-phase | feature | normal | done | 2026-12-03 12:30 | [回执](receipts/20261203-1114-official-intake-phase.md) |
 | 20261203-1117-phase-label-copy | feature | normal | done | 2026-12-03 12:30 | [回执](receipts/20261203-1117-phase-label-copy.md) |
-| 20261203-1123-mobile-resources-layout | feature | normal | claimed | 2026-12-03 12:20 | — |
+| 20261203-1123-mobile-resources-layout | feature | normal | done | 2026-12-03 13:10 | [回执](receipts/20261203-1123-mobile-resources-layout.md) |
