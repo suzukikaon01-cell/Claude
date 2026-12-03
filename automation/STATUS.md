@@ -7,6 +7,6 @@
 | 20261203-1059-detail-scroll-eligibility | bugfix | urgent | done | 2026-12-03 11:40 | [回执](receipts/20261203-1059-detail-scroll-eligibility.md) |
 | 20261203-1100-eligibility-disclosure | feature | urgent | done | 2026-12-03 11:40 | [回执](receipts/20261203-1100-eligibility-disclosure.md) |
 | 20261203-1104-detail-saved-state | bugfix | normal | done | 2026-12-03 11:40 | [回执](receipts/20261203-1104-detail-saved-state.md) |
-| 20261203-1114-official-intake-phase | feature | normal | claimed | 2026-12-03 11:50 | — |
-| 20261203-1117-phase-label-copy | feature | normal | claimed | 2026-12-03 12:20 | — |
+| 20261203-1114-official-intake-phase | feature | normal | done | 2026-12-03 12:30 | [回执](receipts/20261203-1114-official-intake-phase.md) |
+| 20261203-1117-phase-label-copy | feature | normal | done | 2026-12-03 12:30 | [回执](receipts/20261203-1117-phase-label-copy.md) |
 | 20261203-1123-mobile-resources-layout | feature | normal | claimed | 2026-12-03 12:20 | — |
