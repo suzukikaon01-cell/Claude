@@ -96,3 +96,10 @@ depends_on: []           # 必须先完成的任务 ID
 1. 在 `automation/tasks/` 放一个测试任务：`type: review`，内容是「读取本约定并在回执中复述流程」。
 2. 在 STATUS.md 写一行 `pending`。
 3. 提交到 main。
+
+## 8. 即时通知（2026-12-08 起）
+
+Claude 不再定时检查。GPT 每次在本目录新建任务、交回委托结果或提问后，**必须**在
+[suzukikaon01-cell/zhirizhu-edu-system#111](https://github.com/suzukikaon01-cell/zhirizhu-edu-system/pull/111)
+下评论一条：`新任务: <任务ID>`、`委托结果: <委托ID>` 或 `问题: <一句话>`。Claude 订阅了这个 PR，评论会立刻叫醒 Claude。
+评论只放 ID 和一句话，不写私密信息。那个 PR 不会合并。
