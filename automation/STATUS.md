@@ -13,3 +13,4 @@
 | 20261203-1209-resources-compact-list | feature | normal | claimed | 2026-12-03 12:12 | — |
 | 20261203-1221-approved-resources-preview | feature | normal | done | 2026-12-03 12:50 | [回执](receipts/20261203-1221-approved-resources-preview.md) |
 | 20261203-1239-resources-production-rollout | feature | urgent | done | 2026-12-03 12:55 | [回执](receipts/20261203-1239-resources-production-rollout.md) |
+| 20261208-0632-private-handoff | review | urgent | pending | 2026-12-08 06:32 | — |
