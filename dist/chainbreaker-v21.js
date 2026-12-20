@@ -16,7 +16,7 @@ const P={
 };
 C.heroParams[ID]=P;
 const skill=o=>({maxRank:5,windup:0,recovery:0,damageType:'magic',heroOnly:false,...o});
-C.heroes[ID]={name:'缚链者',title:'挣脱枷锁的流放者',role:'近战法术战士',primaryRole:'FIGHTER',secondaryRole:'MAGE',color:'#3fd1b0',resourceType:'MANA',
+C.heroes[ID]={name:'缚链者',title:'挣脱枷锁的流放者',role:'近战法术战士',tagline:'锁链牵制 · 汲魂续航 · 拉扯控制',primaryRole:'FIGHTER',secondaryRole:'MAGE',color:'#3fd1b0',resourceType:'MANA',
  stats:{hp:P.BASE.hp_base,mana:P.BASE.mana_base,attack:P.BASE.ad_base,ap:0,armor:P.BASE.armor_base,mr:P.BASE.mr_base,baseAS:P.BASE.as_base,asRatio:P.BASE.as_ratio,speed:P.BASE.move_speed,range:P.BASE.attack_range,hpRegen:8,manaRegen:8,
   growth:{hp:P.BASE.hp_growth,mana:P.BASE.mana_growth,attack:P.BASE.ad_growth,armor:P.BASE.armor_growth,mr:P.BASE.mr_growth,as:P.BASE.as_growth,hpRegen:.7,manaRegen:.6}},
  passive:{name:'枷锁余震',desc:'每次施放技能后，4 秒内下一次普攻挥动锁链横扫：对目标额外造成 20～105（随等级）+40%AP 魔法伤害，并对其周围 200 码内其他敌人造成 60% 的伤害。',params:P.P},

@@ -11,11 +11,12 @@ const SPEC={
  masteryi:{0:'slash',1:'buff',2:'buff',3:'buff'},
  khazix:{0:'slash',1:'throw',2:'slam',3:'buff'},
  sett:{0:'buff',1:'punch',2:'pull',3:'slam'},
+ chainbreaker:{0:'throw',1:'slash',2:'pull',3:'raise'},
  darius:{1:'slam',2:'pull'},
  ana:{0:'raise',1:'draw',2:'throw',3:'draw'},
  dva:{0:'raise',1:'buff',2:'buff',3:'raise'},
  claude:{0:'raise',1:'buff',2:'throw',3:'buff'}};
-const MELEE=new Set(['garen','yasuo','masteryi','khazix','sett','darius']);
+const MELEE=new Set(['garen','yasuo','masteryi','khazix','sett','darius','chainbreaker']);
 const ease=x=>1-Math.pow(1-Math.max(0,Math.min(1,x)),3),REL=.28;
 function pose(b,kind,k,r,rel){let A=b.arms||[],L=A[0],R=A[1],W=b.weapon,body=b.body,e=ease(r);if(!R)return;
  switch(kind){
@@ -72,7 +73,7 @@ function tracerPose(b,U,I){tracerBuild(b);if(b.weapon)b.weapon.visible=false;let
  let tl=U.attackTimeline,q=(S.qUntil||0)>I;if(q||tl&&tl.started!=null&&I-tl.started<.35){let side=S.side?1:-1,k=tl?.started!=null?Math.min(1,(I-tl.started)/.12):1;R.rotation.x=-1.5+(side>0?.15*(1-k):0);if(L)L.rotation.x=-1.5+(side<0?.15*(1-k):0);body.rotation.x=-.05}}
 // 盖伦Q强化普攻：跳起往下劈（前摇期间起跳举剑，命中时劈下）
 function garenQ(b,U,I){let tl=U.attackTimeline,sn=U.pendingAttack?.snapshot;if(!tl||!(sn?.silence||sn?.empowered)||tl.started==null)return false;let w=Math.max(.05,tl.windup||.2),k=Math.max(0,Math.min(1,(I-tl.started)/w)),R=b.arms?.[1],W=b.weapon;if(R)R.rotation.x=k<.6?-2.6*(k/.6):-2.6+2.9*((k-.6)/.4);if(W)W.rotation.x=k<.6?-2.2*(k/.6):-2.2+3.2*((k-.6)/.4);if(b.arms?.[0])b.arms[0].rotation.x=-1.6*Math.sin(k*Math.PI);b.body.rotation.x=k<.6?-.2*(k/.6):-.2+.5*((k-.6)/.4);return true}
-function apply(b,U,I){let H=U.hero,spec=SPEC[H];if(H==='garen'&&b?.body){b.body.rotation.x=0;b.body.position.z=0;if(garenQ(b,U,I))return}if(H==='anvil'){anvilPose(b,U,I);return}if(H==='cassidy'){cassidyPose(b,U,I);return}if(H==='tracer'){tracerPose(b,U,I);return}if(H==='illaoi'||H==='genji'){if(b?.body)special(b,U,I);return}if(!spec||!b?.body)return;let st=b.pv20??={};if(!(H==='darius'&&U.dariusLeapVisual&&I<U.dariusLeapVisual.until)){b.body.rotation.x=0;b.body.position.z=0}
+function apply(b,U,I){let H=U.hero,spec=SPEC[H];if(H==='chainbreaker'&&b?.body){chainBuild(b);chainAnim(b,U,I)}if(H==='garen'&&b?.body){b.body.rotation.x=0;b.body.position.z=0;if(garenQ(b,U,I))return}if(H==='anvil'){anvilPose(b,U,I);return}if(H==='cassidy'){cassidyPose(b,U,I);return}if(H==='tracer'){tracerPose(b,U,I);return}if(H==='illaoi'||H==='genji'){if(b?.body)special(b,U,I);return}if(!spec||!b?.body)return;let st=b.pv20??={};if(!(H==='darius'&&U.dariusLeapVisual&&I<U.dariusLeapVisual.until)){b.body.rotation.x=0;b.body.position.z=0}
  // 普攻：身体前倾/前冲（近战）或后坐（远程）
  let tl=U.attackTimeline;if(tl&&!U.pendingCast&&tl.started!=null){let span=Math.max(.05,(tl.windup||.25)+(tl.recovery||.1)*.5),k=Math.max(0,Math.min(1,(I-tl.started)/span));let s=Math.sin(Math.min(1,k)*Math.PI);if(MELEE.has(H)){b.body.rotation.x+=.14*s;b.body.position.z=-6*s}else{b.body.rotation.x-=.06*s;b.body.position.z=2*s}}
  let pc=U.pendingCast,id=pc?.event?.castId??(pc?'p'+pc.i:null);
@@ -81,5 +82,24 @@ function apply(b,U,I){let H=U.hero,spec=SPEC[H];if(H==='garen'&&b?.body){b.body.
  if(st.id&&!st.rel){st.rel=I;st.relEnd=I+REL}
  if(st.rel&&I<st.relEnd){pose(b,spec[st.i],1,(I-st.rel)/REL,true);return}
  if(st.rel&&I>=st.relEnd){st.id=null;st.rel=null}}
+
+// 缚链者（原创）：炭灰色兜帽长袍、兜帽下发光的青绿双眼、双腕青铜镣铐与垂落的断链、缠绕上身的灵魂锁链；锁链随技能发光
+function chainBuild(b){if(b.chainBuilt||!b.body)return;let proto=null;b.body.traverse?.(o=>{if(o.isMesh&&o.geometry?.type==='BoxGeometry'&&!proto)proto=o});if(!proto)return;b.chainBuilt=true;
+ const Mesh=proto.constructor,Box=proto.geometry.constructor,G=b.body.constructor,glow=[];
+ const mat=(c,e)=>{let m=proto.material.clone();m.map=null;m.color?.set(c);if(m.emissive){m.emissive.set(e||'#000000');m.emissiveIntensity=e?.6:1}if(e)glow.push(m);return m};
+ const box=(w,h,d,c,x,y,z,par,rx=0,ry=0,rz=0,e)=>{let o=new Mesh(new Box(w,h,d),mat(c,e));o.position.set(x,y,z);o.rotation.set(rx,ry,rz);par.add(o);return o};
+ // 长袍：板岩灰外罩 + 下摆分片（颜色比兜帽浅，轮廓分得开）
+ box(26,22,20,'#46535a',0,40,0,b.body);for(let i=0;i<6;i++){let a=i/6*Math.PI*2;box(10,18,4,i%2?'#3a464c':'#4f5d64',Math.sin(a)*11,19,Math.cos(a)*11,b.body,0,a,0)}
+ box(28,4,22,'#8a6236',0,30,0,b.body);// 腰间青铜扣带
+ // 兜帽：只包住头部（头部球心约 y=62，半径 11）
+ box(16,4,16,'#33403f',0,76,1,b.body);box(22,4,20,'#33403f',0,72,1,b.body);box(20,15,4,'#33403f',0,63,10,b.body);for(let sd of[-1,1]){box(4,15,16,'#33403f',sd*10,63,0,b.body);box(1.5,15,1.5,'#3fd1b0',sd*10.8,63,-8.5,b.body,0,0,0,'#3fd1b0')}box(18,3,3,'#1b1e21',0,71,-9.5,b.body);box(6,6,6,'#33403f',0,73,12,b.body,.5,0,0);
+ for(let sd of[-1,1])box(4,2,1.5,'#9ffff0',sd*4.5,63,-11.5,b.body,0,0,0,'#3fd1b0');
+ // 胸前斜挎的灵魂锁链
+ for(let k=0;k<7;k++){let x=-12+k*4,y=52-k*3.2;box(5,3,2,k%2?'#3fd1b0':'#bff5e8',x,y,-11.5,b.body,0,0,k%2?.9:-.6,'#3fd1b0')}
+ // 双腕青铜镣铐 + 垂下的断链
+ for(let arm of (b.arms||[])){let g=new G();g.position.set(0,-20,0);arm.add(g);box(11,6,11,'#9a6b34',0,0,0,g,0,0,0,'#3a2408');box(12,1.5,12,'#c99552',0,2.5,0,g);
+  for(let k=0;k<4;k++)box(3,4,2,k%2?'#3fd1b0':'#9a6b34',0,-5-k*4,0,g,0,k%2?Math.PI/2:0,0,k%2?'#3fd1b0':null)}
+ if(b.weapon)b.weapon.visible=false;b.chainGlow=glow}
+function chainAnim(b,U,I){let s=U.chainState||{},active=(s.charged||0)>I||!!s.r||!!s.eChain,k=active?.9+.4*Math.abs(Math.sin(I*6)):.35;for(let m of b.chainGlow||[])m.emissiveIntensity=k}
 window.HeroPoseV20=apply;window.HeroPoseV20.SPEC=SPEC;
 })();
