@@ -25,7 +25,15 @@ function blasts(ctx,u,T){let L=u.zaryaBlasts;if(!L?.length)return;u.zaryaBlasts=
  if(k<.25){ctx.beginPath();ctx.arc(0,0,b.r*.55*(1-k*2),0,Math.PI*2);ctx.fillStyle='rgba(255,240,252,.85)';ctx.fill()}
  ctx.beginPath();ctx.arc(0,0,b.r*(.35+.65*e),0,Math.PI*2);ctx.fillStyle='rgba('+PINK+','+(.22*(1-k))+')';ctx.fill();ctx.strokeStyle='rgba('+LIGHT+',.9)';ctx.lineWidth=5*(1-k)+1;ctx.stroke();
  for(let i=0;i<12;i++){let a=i*Math.PI/6+hash(b.start*10+i),r0=b.r*.25*e,r1=b.r*(.55+.5*e)*(.7+.3*hash(i+b.start));ctx.beginPath();ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.strokeStyle='rgba('+PINK+',.85)';ctx.lineWidth=2.5;ctx.stroke()}ctx.restore()}}
-function draw(ctx,player,units,T,seen){for(let u of units){if(!(u.hp>0)||u.death>0)continue;let vis=!seen||seen(u);if(vis)bubble(ctx,u,T);if(u.hero!=='zarya')continue;gravity(ctx,u,T);blasts(ctx,u,T)}}
+function draw(ctx,player,units,T,seen){
+ for(let u of units){
+  // 重力场归属于发射者，可在借来的技能归还或施法者阵亡后继续生效。
+  if(u.v11Gravity)gravity(ctx,u,T);
+  if(!(u.hp>0)||u.death>0)continue;
+  if(!seen||seen(u))bubble(ctx,u,T);
+  if(u.hero==='zarya')blasts(ctx,u,T)
+ }
+}
 // 飞行道具：重力弹（暗紫核心+品红旋带）、粒子榴弹（带拖尾的粉色能量球）
 function projectile(ctx,p,spin){if(p.v11Ground==='zarya-r'){ctx.shadowColor='rgba('+PINK+',1)';ctx.shadowBlur=20;let r=18;let g=ctx.createRadialGradient?ctx.createRadialGradient(0,0,2,0,0,r):null;if(g){g.addColorStop(0,'rgba(10,0,20,1)');g.addColorStop(.7,'rgba('+DEEP+',1)');g.addColorStop(1,'rgba('+PINK+',.6)');ctx.fillStyle=g}ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(0,0,r*1.7,r*.55,spin*2+i*Math.PI/3,0,Math.PI*2);ctx.strokeStyle='rgba('+PINK+',.75)';ctx.lineWidth=2;ctx.stroke()}return true}
  if(p.v11Ground==='zarya-aa'){ctx.shadowColor='rgba('+PINK+',1)';ctx.shadowBlur=16;for(let i=1;i<=5;i++){ctx.fillStyle='rgba('+PINK+','+(.45-.08*i)+')';ctx.beginPath();ctx.arc(-i*9,Math.sin(spin*3+i)*2,8-i,0,Math.PI*2);ctx.fill()}ctx.fillStyle='rgba(255,236,250,1)';ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba('+PINK+',1)';ctx.lineWidth=3;ctx.stroke();return true}return false}

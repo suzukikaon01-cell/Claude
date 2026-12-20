@@ -114,9 +114,9 @@ window.installGreatSword=function(m,env){
   fx(u,'slash',u,{angle:sw.angle,range:sw.range,width:sw.width,kind:sw.kind,level:sw.level||0,power:!!(h.power&&sw.heroFirst),life:.35});return any}
  function tickSwing(u){let s=S(u),sw=s.swing;if(!sw)return;for(let h of sw.hits)if(!h.done&&now()+eps>=h.at){h.done=true;resolveHit(u,sw,h)}if(now()+eps<sw.end)return;s.swing=null;finishSwing(u,sw)}
  function finishSwing(u,sw){let s=S(u);
-  if(sw.kind==='Q'){if(sw.stage<3)s.combo={next:sw.stage+1,until:now()+P['Q'+sw.stage].input_window};else endCombo(u,'q3')}
-  else if(sw.kind==='CROSS')s.combo={next:2,until:now()+P.W.cross_to_q_window};
-  else if(sw.kind==='FOCUS'){if(s.focusHit)s.combo={next:3,until:now()+P.FOCUS.q3_window};s.focusHit=false}
+  if(sw.kind==='Q'){if(sw.stage<3)s.combo={start:now(),next:sw.stage+1,until:now()+P['Q'+sw.stage].input_window};else endCombo(u,'q3')}
+  else if(sw.kind==='CROSS')s.combo={start:now(),next:2,until:now()+P.W.cross_to_q_window};
+  else if(sw.kind==='FOCUS'){if(s.focusHit)s.combo={start:now(),next:3,until:now()+P.FOCUS.q3_window};s.focusHit=false}
   let b=s.bufferQ;s.bufferQ=null;if(b&&(sw.kind!=='R')){if(qPress(u)&&s.charging&&b.released){s.charging.released=true;s.charging.event=event(u,0);if(b.aim!=null)s.charging.aim=b.aim}}}
 
  // ---------- E 肩撞 ----------
@@ -149,7 +149,7 @@ window.installGreatSword=function(m,env){
   s.swing={start:now(),kind:'R',angle:r.angle,range:g.attack_range,width:g.attack_width,base,hits:[{at:now()+g.impact,idx:'r'}],end:now()+g.impact+g.recovery,event:r.event};fx(u,'r-drop',u,{angle:r.angle,life:.6})}
 
  // ---------- 格挡 / 弱点 ----------
- function guardStart(u){let s=S(u);if(!alive(u)||s.swing||s.tackle||s.offset||s.r||s.guard||core.hardLocked?.(u))return false;if((u.mp||0)<P.GUARD.mana_per_hit)return false;if(s.charging){let st=s.charging.stage;s.charging=null;s.combo={next:st,until:now()+1}}s.guard={start:now(),perfectUsed:false};u.dest=null;return true}
+ function guardStart(u){let s=S(u);if(!alive(u)||s.swing||s.tackle||s.offset||s.r||s.guard||core.hardLocked?.(u))return false;if((u.mp||0)<P.GUARD.mana_per_hit)return false;if(s.charging){let st=s.charging.stage;s.charging=null;s.combo={start:now(),next:st,until:now()+1}}s.guard={start:now(),perfectUsed:false};u.dest=null;return true}
  function guardEnd(u){S(u).guard=null}
  function focusToggle(u){let s=S(u);s.focusOn=!s.focusOn;return s.focusOn}
  function focusStrike(u){let s=S(u),g=P.FOCUS;if(!alive(u)||!s.focusOn||busy(u)||s.charging||now()<s.strikeReadyAt||(u.mp||0)<g.strike_mana||core.hardLocked?.(u)||u.silence>0||(u.skillRanks?.[0]||0)<1)return false;u.mp-=g.strike_mana;s.strikeReadyAt=now()+g.strike_cooldown;
