@@ -1,7 +1,7 @@
-// 已采用缚链者的距离基准。只处理下列九人的技能，不改变普攻弹速、移速、地图或其他角色。
+// 已采用缚链者的距离基准。只缩放下列八人的技能，不改变普攻弹速、移速、地图或其他角色。
 // 在旧版本平衡补丁执行完后、创建任何对战单位之前运行。借来的大招从此处复制，不再次乘算。
 (()=>{
- const C=window.GAME_CONFIG,ids=['ashe','garen','lux','yasuo','masteryi','khazix','sett','darius','illaoi'];
+ const C=window.GAME_CONFIG,ids=['ashe','garen','lux','yasuo','masteryi','khazix','sett','illaoi'];
  if(!C||C.skillScaleV21)return;
  const factor=.65,scaled=x=>+(x*factor).toFixed(6),H=C.heroes,P=C.heroParams;
  C.skillScaleV21={factor,ids};
@@ -36,8 +36,10 @@
  kW.desc=kW.desc.replace('射程450；','');kE.desc=kE.desc.replace(/射程[\d.]+，进化后[\d.]+；落地伤害半径[\d.]+/,'进化射程 '+(kE.range+eBonus)+' 码');
  sW.desc=sW.desc.replace(/（长度400.+?）/,'');sE.desc=sE.desc.replace(/（总长度450.+?，宽175）/,'');
  sR.travel=scaled(600);
- dQ.radius=scaled(P.darius.Q.outer_radius);dQ.innerRadius=scaled(P.darius.Q.inner_radius);
- const pull=scaled(P.darius.E.pull_distance_in_front),land=scaled(P.darius.R.landing_target_distance);
+ // 诺手恢复缩放前的射程和位移。斧柄与总半径按端游 240/460 换算，只在显示时取两位小数。
+ dQ.range=dQ.radius=P.darius.Q.outer_radius;
+ dQ.innerRadius=dQ.radius*240/460;
+ const pull=P.darius.E.pull_distance_in_front,land=P.darius.R.landing_target_distance;
  // 俄洛伊 R 的实际命中以英雄参数为准。旧的按钮半径与命中半径不同。
  iR.radius=scaled(P.illaoi.R.radius);
  iQ.desc=iQ.desc.replace('长度650、宽度150；','');iE.desc=iE.desc.replace('射程600、弹速1900、宽100；','');
@@ -65,12 +67,12 @@
  sync('illaoi','W',{range_total:wRange,range_bonus:Math.max(0,wRange-H.illaoi.stats.range),tentacle_command_range:command});
  sync('illaoi','E',{range:iE.range,cast_range:iE.range,projectile_speed:iE.projectileSpeed,projectile_width:iE.width,width:iE.width});
  sync('illaoi','R',{radius:iR.radius});
- for(const id of ids)for(const s of H[id].skills){
+ for(const id of [...ids,'darius'])for(const s of H[id].skills){
   const extra=[];
   for(const [key,title] of [['range','射程'],['radius','半径'],['width','宽度'],['nearWidth','近端宽'],['centerWidth','中心宽'],
     ['innerRadius','内圈半径'],['chainRadius','连续打击半径'],['tornadoRange','旋风距离'],['eqRadius','环斩半径'],['visionRadius','侦察半径'],
     ['projectileSpeed','弹速'],['maxSpeed','最高弹速'],['flightSpeed','飞行速度']]){
-   if(s[key]&&!(key==='range'&&s.radius===s.range))extra.push(title+' '+(Array.isArray(s[key])?s[key].join('/'):s[key]));
+   if(s[key]&&!(key==='range'&&s.radius===s.range))extra.push(title+' '+(Array.isArray(s[key])?s[key].join('/'):key==='innerRadius'?+s[key].toFixed(2):s[key]));
   }
   if(extra.length)s.desc+='\n'+extra.join(' · ');
  }
