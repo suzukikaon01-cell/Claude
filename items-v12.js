@@ -16,7 +16,7 @@ I.sell=(u,index,o={})=>{let id=u.items[index],r=sell(u,index,o);if(r.ok){I.clean
 const stats=ItemStatsResolver.resolve;ItemStatsResolver.resolve=function(b,h,items,e={}){let out=stats(b,h,items,e),s=e.itemState?.v12||{},has=id=>items.some(x=>(typeof x==='string'?x:x.id)===id);
 if(has('GUINSOOS_RAGEBLADE'))out.bonusAS+=(s.rageStacks||0)*P('GUINSOOS_RAGEBLADE').as_per_stack;
 if(has('COSMIC_DRIVE')&&s.cosmicActive)out.speed+=P('COSMIC_DRIVE').move_speed;
-if(has('JAKSHO_THE_PROTEAN')&&s.jakshoActive){let p=P('JAKSHO_THE_PROTEAN');out.armor+=out.bonusArmor*p.bonus_resist_amp;out.mr+=out.bonusMr*p.bonus_resist_amp;out.bonusArmor*=1+p.bonus_resist_amp;out.bonusMr*=1+p.bonus_resist_amp}
+if(has('JAKSHO_THE_PROTEAN')&&s.jakshoActive){/* V21：与双生守护的战斗双抗放大不叠乘，只取两者中较高的一个 */let p=P('JAKSHO_THE_PROTEAN'),had=out._resAmp||0,amp=(1+Math.max(had,p.bonus_resist_amp))/(1+had)-1;out.armor+=out.bonusArmor*amp;out.mr+=out.bonusMr*amp;out.bonusArmor*=1+amp;out.bonusMr*=1+amp;out._resAmp=Math.max(had,p.bonus_resist_amp)}
 if(has('SPIRIT_VISAGE')){out.healingAmplification=(1+out.healingAmplification)*(1+P('SPIRIT_VISAGE').heal_amp)-1;out.shieldAmplification=(1+out.shieldAmplification)*(1+P('SPIRIT_VISAGE').shield_amp)-1}
 if(has('WINTERS_APPROACH')&&out.mana>0){out.mana+=s.winterMana||0;let hp=out.mana*P('WINTERS_APPROACH').hp_mana_ratio;out.hp+=hp;out.bonusHp+=hp}out.speed=Math.min(C.maximumMoveSpeed||700,out.speed);return out};
 const create=window.createItemEffects;window.createItemEffects=function(env,m){let base=create(env,m),now=env.time,units=env.units,live=u=>u&&u.hp>0&&!(u.death>0),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),pending=[],zones=[];

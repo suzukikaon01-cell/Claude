@@ -20,6 +20,10 @@ const DEFS=[
 ];
 for(let d of DEFS){if(C.items.some(i=>i.id===d.id))continue;C.items.push({id:d.id,name:d.name,category:d.category,stats:d.stats,passive:d.passive,uniqueGroups:[],icon:d.icon,color:d.color,quality:'传说',sellRatio:.7,statText:d.statText,desc:d.statText+'；'+d.passive,cost:d.cost,recipe:d.recipe,components:[...d.recipe],buildsInto:[],availableModes:['SR','ARAM'],tier:'LEGENDARY',iconUrl:'assets/items/'+d.id+'.png',boots:false,legendary:true,purchaseRestrictions:'NONE',v20:true});(C.itemParams??={})[d.id]=d.params}
 window.ORIGINAL_ITEMS_V21=DEFS.map(d=>d.id);
+// V21 坦克平衡：双生守护、千变者贾修的战斗中额外双抗放大 30% → 20%，且两者不再叠乘（只取较高者，见 items-v6 / items-v12）
+{let ip=C.itemParams||{};if(ip.twinguard){ip.twinguard.bonus_armor_amp=.2;ip.twinguard.bonus_mr_amp=.2}if(ip.JAKSHO_THE_PROTEAN)ip.JAKSHO_THE_PROTEAN.bonus_resist_amp=.2;
+ for(let it of C.items){if(it.id==='JAKSHO_THE_PROTEAN'){it.passive='持续英雄战斗5秒后额外双抗提高20%，脱战清除；与双生守护的同类加成不叠加，取较高者。';it.desc=(it.statText||'')+'；'+it.passive}
+  if(it.id==='twinguard'){it.passive='战斗每秒获得坚忍，满5层后额外双抗提高20%、韧性提高、模型变大（不增加射程）；与千变者贾修的同类加成不叠加，取较高者。';it.desc=(it.statText||'')+'；'+it.passive}}}
 // 本文件加载两次：第一次（装备系统建立索引前）登记装备；第二次（createItemEffects 定义后）挂接被动效果
 const create=window.createItemEffects;if(!create||create.originalItemsV21)return;
 window.createItemEffects=function(env,m){
