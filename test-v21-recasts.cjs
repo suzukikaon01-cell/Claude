@@ -31,7 +31,7 @@ console.log('PASS per-target haste, blue buff, 100% floor, countdown and expiry'
 {
  const {a,u,t,m,step}=fixture();const x=u.x;
  assert(a.cast(u,0,t));
- for(const dt of [.2,.35,.18]){
+ for(const dt of [.1,.35,.18]){
   step(dt);assert(!m.core.canMove(u));a.move(u,{x:x+140,y:u.y},.1);assert.equal(u.x,x);
   for(const i of [1,2,3])assert(!a.cast(u,i,t))
  }

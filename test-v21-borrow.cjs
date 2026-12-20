@@ -152,8 +152,8 @@ test('healing field persists without keeping borrowed Xuefeng controls',()=>{
  let f=setup('xuefeng'),{u,t,go,step,a}=f;
  assert(go());step(.35);assert(!a.cast(u,0,t));step(.95);returned(f);
  let ally=a.enemy('lux',t.x,t.y,0);ally.hp=10;
- assert(a.cast(u,0,t));step(.25);assert(!a.cast(u,1,t),'Q still winding up');
- step(.52);assert(a.cast(u,1,t),'Q has landed, healing field must not block W');step(.32);
+ assert(a.cast(u,0,t));step(.25);assert(!a.cast(u,1,t),'chains still in flight');
+ step(.41);assert(a.cast(u,1,t),'Q has landed, healing field must not block W');step(.32);
  assert(a.cast(u,2,t));step(.32);assert(u.cd.slice(0,3).every(x=>x>0));
  assert(ally.hp>40);assert(u.xuefengState?.fields.length);
  step(5);assert(!u.xuefengState)
