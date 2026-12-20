@@ -119,9 +119,12 @@ hero('longsword_hunter',({u,t,m,go,step,events})=>{
  m.deal(u,100,t,'physical',{event:m.event(t,0)});assert(go());step(1.1);
  assert.equal(u.hp,hp);assert(t.hp<1e5);assert.equal(events('LSPerfectCounter').length,1);assert(u.cd[3]>65)
 });
-hero('herrscher_of_the_void',({u,t,go,step,events})=>{
+hero('herrscher_of_the_void',({u,t,go,step,events,h,m,a})=>{
  assert(go());step(.8);assert.equal(t.hp,1e5);assert.equal(u.hovState.judgement.phase,'WINDUP');
- step(2.4);assert.equal(events('HOVJudgementImpact').length,6);assert.equal(t.hp,99820)
+ assert(!m.core.canMove(u));const x=u.x;
+ assert(h.env.HOVGeometryV16.height(u,a.time,h.C.heroParams.herrscher_of_the_void)>0);
+ a.move(u,{x:x+140,y:u.y},.1);assert.equal(u.x,x);
+ step(2.4);assert(m.core.canMove(u));assert.equal(events('HOVJudgementImpact').length,6);assert.equal(t.hp,99820)
 });
 hero('xuefeng',({u,t,a,go,step})=>{
  let v=a.enemy('zero',t.x,t.y+30,0);v.hp=50;assert(go());step(1.4);assert(t.hp<90000);assert(u.xuefengState.fields.length);
@@ -149,7 +152,8 @@ test('healing field persists without keeping borrowed Xuefeng controls',()=>{
  let f=setup('xuefeng'),{u,t,go,step,a}=f;
  assert(go());step(.35);assert(!a.cast(u,0,t));step(.95);returned(f);
  let ally=a.enemy('lux',t.x,t.y,0);ally.hp=10;
- assert(a.cast(u,0,t));step(.25);assert(a.cast(u,1,t));step(.32);
+ assert(a.cast(u,0,t));step(.25);assert(!a.cast(u,1,t),'Q still winding up');
+ step(.52);assert(a.cast(u,1,t),'Q has landed, healing field must not block W');step(.32);
  assert(a.cast(u,2,t));step(.32);assert(u.cd.slice(0,3).every(x=>x>0));
  assert(ally.hp>40);assert(u.xuefengState?.fields.length);
  step(5);assert(!u.xuefengState)
@@ -176,7 +180,10 @@ test('dual',()=>{
 });
 test('emptyMirror',()=>{
  let h=make(),{a}=h,u=h.reset('chainbreaker'),t=a.enemy('chainbreaker',u.x+120,u.y);
- u.skillRanks[3]=1;assert(a.cast(u,3,t));h.step(.3);assert(!u.chainState.stolen);assert(!u.cd[3]);
+ u.skillRanks[3]=1;const mp=u.mp;
+ assert(!a.cast(u,3,t));h.step(.3);assert(!u.chainState.stolen);assert(!u.cd[3]);
+ assert.equal(u.mp,mp);assert.equal(u.chainState.charges,0);assert(!u.chainState.lockout[t.id]);
+ assert(!a.m.core.history().some(e=>e.type==='UltimateStolen'));
  assert(!a.cast(u,3,t));assert(a.cast(u,3,a.enemy('garen',u.x+110,u.y)));h.step(.3);assert.equal(u.chainState.stolen.hero,'garen')
 });
 test('expiry',()=>{
@@ -225,6 +232,15 @@ const mirror=({u,t,a,step})=>{
  let donor=a.enemy('lux',u.x+210,u.y,0);t.stun=0;t.skillTimer=100;t.mp=t.maxMana;
  assert(a.cast(t,3,donor));step(.3);t.stun=999;t.hpRegen=0;t.hp=t.maxHp=1e5;t.mr=0;t.x=u.x+145;t.y=u.y
 };
+test('borrowedBasic',()=>{
+ for(let id of ['genji','dva','claude','masteryi','khazix','dio']){
+  const {u,t,a,S,m,go,step}=setup(id);t.x=u.x+95;
+  const other=a.enemy('lux',t.x,t.y+20);other.hp=other.maxHp=1e5;
+  assert(go());step(.65);const before=S.charges;assert(before>0);
+  assert(a.attack(u,t));step(.55);assert.equal(S.charges,before-1,id);
+  assert.equal(m.core.history().filter(e=>e.type==='DamageApplied'&&e.hitIndex==='chain-p').length,2,id)
+ }
+});
 let passed=0,failed=0;
 function check(name,fn){
  if(process.argv.length>2&&!process.argv.includes(name))return;

@@ -73,6 +73,8 @@ require('./test-v21-role-quests.cjs');
 require('./test-v21-hero-items.cjs');
 require('./test-v21-cassidy.cjs');
 require('./test-v21-chainbreaker.cjs');
+require('./test-v21-recasts.cjs');
+require('./test-v21-kill-credit.cjs');
 require('./test-v21-borrow.cjs');
 require('./test-v21-shield-bar.cjs');
 require('./test-v21-skill-scale.cjs');

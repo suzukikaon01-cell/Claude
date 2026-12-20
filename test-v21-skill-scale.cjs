@@ -23,7 +23,7 @@ for(const [id,range] of Object.entries(unchanged))assert.equal(C.heroes[id].skil
 assert.equal(C.heroes.ashe.stats.range,400);
 assert.equal(C.heroParams.illaoi.W.tentacle_command_range,617.5);
 assert.equal(C.heroParams.chainbreaker.E.speed,1350);
-assert.equal(C.heroParams.chainbreaker.E.range,520);
+assert.equal(C.heroParams.chainbreaker.E.range,425);
 assert.equal(C.heroes.zarya.skills[3].projectileSpeed,1000);
 console.log('PASS 9 scaled kits, 15 unchanged kits, basic attack and chain speed');
 // 边界判定直接走战斗循环。目标中心与旋转中心距离只相差 1 码。

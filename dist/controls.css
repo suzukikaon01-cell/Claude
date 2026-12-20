@@ -27,4 +27,13 @@
 /* HUD 生命与护盾同步变化，防止护盾刚消失时出现空隙。 */
 #hpFill{transition:none}
 #hpShield{position:absolute;inset:0;pointer-events:none}
+
+/* 二段技能：上方是段数或解锁等待时间，底部是剩余秒数或资源。 */
+.skill[data-recast] .ult-art{width:54%;height:54%;left:23%;top:21%}
+.skill[data-recast] .skill-rank{font:bold 9px/1 Arial,sans-serif;letter-spacing:0;top:4px;color:#fff0bb}
+.skill[data-recast] .skill-mana{font:bold 10px/1 Arial,sans-serif;bottom:4px;font-variant-numeric:tabular-nums}
+.skill[data-recast].recast-locked .ult-art{opacity:.52}
+.skill[data-recast].recast-locked .skill-rank{color:#ffcf80}
+.skill[data-recast] .cd{display:none}
+
 #hpText{color:white;text-shadow:0 1px 2px #07121e,0 -1px 2px #07121e,1px 0 1px #07121e,-1px 0 1px #07121e}
