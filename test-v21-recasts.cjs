@@ -42,21 +42,52 @@ console.log('PASS per-target haste, blue buff, 100% floor, countdown and expiry'
  const other=a.enemy('lux',u.x+225,u.y);assert.equal(a.autoAim(3).target,other);
  assert(!a.cast(u,3,t));assert(a.cast(u,3,other))
 }
-for(const scenario of ['success','miss','interrupted','escape']){
+for(const scenario of ['success','miss','escape','stun','root','suppression','knockback','stunInFlight','qInFlight','Q','W','R','borrowedR','death','deathInFlight']){
  const {h,a,u,t,m,step,panel}=fixture('lux',scenario==='miss'?686:685);
  Object.assign(t,{stun:0,ai:false,player:true,dest:null,attackCd:99,root:3});
+ if(scenario==='borrowedR'){
+  const caster=a.enemy('herrscher_of_the_void',u.x,u.y+200);assert(a.cast(u,3,caster));step(.4);
+  assert.equal(u.chainState.stolen.hero,'herrscher_of_the_void')
+ }
+ const launches=()=>m.core.history().filter(e=>e.targetId===t.id&&e.type==='StatusApplied'&&e.status==='AIRBORNE');
  h.release(u,2,t);step(.25);const e=panel(2);
  assert.equal(e.icon,'chainThrow');assert(e.fraction>.9&&e.fraction<1);
- assert(a.cast(u,2,t));step(.34);assert(!panel(2));
- assert(!t.airborne);
+ assert(a.cast(u,2,t));step(.05);assert(!panel(2));
+ if(scenario==='stunInFlight')m.control(u,'stun',1,t);
+ if(scenario==='qInFlight')assert(a.cast(u,0,t));
+ if(scenario==='deathInFlight'){
+  m.deal(u,1e5,t,'true');step(.8);assert(u.death>0&&!u.chainState.eChain&&!u.committedDash);
+  assert.equal(t.hp,1e5);assert.equal(launches().length,0);continue
+ }
+ step(.29);assert(!t.airborne);
  if(scenario==='miss'){assert(!t.stun&&!u.displacement);continue}
- assert(t.stun>.3&&t.stun<=.35&&u.displacement);
- if(scenario==='interrupted')m.control(u,'stun',1,t);
+ assert(t.stun>.3&&t.stun<=.35&&u.committedDash,scenario);
+ const start=u.committedDash.startTime;
+ if(['stun','root','suppression'].includes(scenario))m.control(u,scenario,1,t);
+ if(scenario==='knockback')assert(!m.core.startDisplacement(u,{x:u.x-250,y:u.y},{type:'KNOCKBACK',source:t}));
  if(scenario==='escape')t.y+=450;
- step(.35);assert(!t.stun);assert.equal(!!t.airborne,scenario==='success');
- if(t.airborne)assert(t.airborne>.30&&t.airborne<=.35);
- step(.4);assert(!t.airborne)
+ if(scenario==='death')m.deal(u,1e5,t,'true');
+ if(scenario==='Q')assert(a.cast(u,0,t));
+ if(scenario==='R'||scenario==='borrowedR')assert(a.cast(u,3,t));
+ if(scenario==='W'){step(.16);assert(a.cast(u,1,t));step(.19)}else step(.35);
+ assert(!u.committedDash,scenario);
+ const contact=!['death','escape'].includes(scenario);
+ assert(!t.stun);assert.equal(!!t.airborne,contact,scenario);
+ if(contact){
+  assert(t.airborne>.30&&t.airborne<=.35);
+  assert(Math.hypot(u.x-t.x,u.y-t.y)<50,scenario);
+  h.close(launches()[0].time-start,.35,1/120+1e-6)
+ }
+ if(scenario==='stun')assert(u.stun>0,'stun must remain after arriving');
+ if(scenario==='Q')assert(!m.core.canMove(u)&&!u.chainState.q[0].landed);
+ if(scenario==='R')assert.equal(u.chainState.stolen.hero,'lux');
+ if(scenario==='borrowedR')assert(u.hovState.judgement);
+ step(.4);assert(!t.airborne);assert.equal(launches().length,Number(contact),scenario);
+ if(scenario==='W')assert(m.core.history().some(e=>e.hitIndex==='w'&&e.type==='DamageApplied'));
+ if(scenario==='Q')assert(m.core.canMove(u));
+ assert.equal(m.core.history().filter(e=>e.type==='DamageApplied'&&e.hitIndex==='e'&&e.targetId===t.id).length,1)
 }
+console.log('PASS E2 survives Q/W/R, borrowed R and CC in flight and in transit, stops on death, 1 hit and 1 launch on contact');
 console.log('PASS Q lock, mirror selection, E2 at 425 / 426, stun before pull and airborne on contact only');
 {
  const {h,a,u,t,step}=fixture('zarya',360),{ctx,log}=drawing();

@@ -30,7 +30,7 @@ C.heroes[ID]={name:'缚链者',title:'挣脱枷锁的流放者',role:'近战法�
   skill({key:'W',name:'汲魂一击',icon:'汲',target:'unit',range:P.W.range,cd:P.W.cooldown,mana:P.W.mana,damage:P.W.damage,apRatio:P.W.ap_ratio,heroOnly:false,
    desc:'跃向 260 码内的一名敌人，造成 70/105/140/175/210+90%AP 魔法伤害。命中敌方英雄时回复 70/90/110/130/150+50%AP 生命；自身生命低于 40% 时回复翻倍。'}),
   skill({key:'E',name:'挣断枷锁',icon:'挣',target:'direction',range:P.E.dash,cd:P.E.cooldown,mana:P.E.mana,damage:P.E.damage,apRatio:P.E.ap_ratio,
-   desc:`向指定方向冲刺 ${P.E.dash} 码。${P.E.recast} 秒内可再按 E 向前甩出 ${P.E.range} 码锁链（速度 ${P.E.speed} 码/秒）。命中首个敌人造成 80/130/180/230/280+100%AP 魔法伤害并眩晕 ${P.E.stun} 秒。自身用 ${P.E.pull_time} 秒冲向该目标，撞到后再击飞 ${P.E.knockup} 秒。`}),
+   desc:`向指定方向冲刺 ${P.E.dash} 码。${P.E.recast} 秒内可再按 E 向前甩出 ${P.E.range} 码锁链（速度 ${P.E.speed} 码/秒）。命中首个敌人造成 80/130/180/230/280+100%AP 魔法伤害并眩晕 ${P.E.stun} 秒。自身用 ${P.E.pull_time} 秒冲向该目标，撞到后再击飞 ${P.E.knockup} 秒。二段出手后，施放其他技能或受到控制不会打断锁链和拉近，施法者阵亡时结束。`}),
   skill(R_SKILL)]};
 if(window.ChampionStats)ChampionStats[ID]=C.heroes[ID].stats;
 if(window.ChampionAbilities)ChampionAbilities[ID]=C.heroes[ID].skills;
@@ -75,13 +75,13 @@ window.installChainbreaker=function(m,env){
    const gap=(best.radius||22)+(u.radius||22),step=Math.max(0,dist(u,best)-gap);
    const to={x:u.x+Math.cos(u.angle)*step,y:u.y+Math.sin(u.angle)*step};
    fx(u,{kind:'lash',x0:u.x,y0:u.y,x1:best.x,y1:best.y,life:q.pull_time+.1,thick:true});
-   // 链头命中只造成一次伤害。位移被控制或覆盖时，随位移一起丢弃后续碰撞。
+   // 链头只结算一次伤害。拉近是已命中技能的后续动作，不再受新施法或控制的位移限制。
    const life=best._life;
    if(magic(u,best,at(q.damage,u,2)+q.ap_ratio*(u.ap||0),c.event,2,'e')){
     core.emit('AbilityHit',u,best,{castId:c.event?.castId,abilityId:2});
     if(foe(u,best)&&best._life===life&&!ccImmune(best))m.control(best,'stun',q.stun,u,{abilityId:2});
-    if(core.startDisplacement(u,to,{type:'DASH',duration:q.pull_time,source:u,abilityId:2})&&u.displacement)
-     u.displacement.chainImpact={id:best.id,life}
+    const dash=core.commitDash(u,to,q.pull_time,2);
+    if(dash)dash.chainImpact={id:best.id,life}
    }
    return
   }
@@ -390,7 +390,7 @@ window.installChainbreaker=function(m,env){
   castStart(u,c){
    if(c.i!==0)return;
    u.dest=null;
-   if(['DASH','LEAP'].includes(u.displacement?.type))u.displacement=null
+   if(!u.committedDash&&['DASH','LEAP'].includes(u.displacement?.type))u.displacement=null
   },
   displacementEnd(u,dash){
    const hit=dash.chainImpact;if(!hit)return;
@@ -477,7 +477,8 @@ window.installChainbreaker=function(m,env){
    if(s.eChain)stepEChain(u,dt);if(s.rChain)stepRChain(u,dt);
    if(s.queuedAttack){let qa=s.queuedAttack,moving=!!s.w||!!s.eChain||!!s.eQueued||(u.displacement&&(u.displacement.sourceId??u.id)===u.id);if(T>qa.until||!alive(qa.t))s.queuedAttack=null;else if(!moving&&Math.hypot(qa.t.x-u.x,qa.t.y-u.y)<=m.attackRange(u)+(qa.t.radius||15)){s.queuedAttack=null;if(u.attackRecovery>0&&!u.pendingAttack)m.attackReset?.(u,'chain-skill');m.attack(u,qa.t,{buffer:false});u.target=qa.t}}
    stepLoan(u,dt)},
-  interrupt(u,reason){let s=S(u);s.eChain=null;s.rChain=null;interruptLoan(u,reason)},
+  // 已经甩出的 E2 继续飞行。死亡和切换英雄时由 reset 清理。
+  interrupt(u,reason){S(u).rChain=null;interruptLoan(u,reason)},
   reset(u){
    let s=S(u);s.q=[];s.w=null;s.eRecast=0;s.eChain=null;s.eQueued=null;s.queuedAttack=null;
    s.rChain=null;s.charges=0;s.charged=0;finish(u,'reset');u.skills[3]=ownR()
