@@ -72,7 +72,7 @@ function tracerPose(b,U,I){tracerBuild(b);if(b.weapon)b.weapon.visible=false;let
  let tl=U.attackTimeline,q=(S.qUntil||0)>I;if(q||tl&&tl.started!=null&&I-tl.started<.35){let side=S.side?1:-1,k=tl?.started!=null?Math.min(1,(I-tl.started)/.12):1;R.rotation.x=-1.5+(side>0?.15*(1-k):0);if(L)L.rotation.x=-1.5+(side<0?.15*(1-k):0);body.rotation.x=-.05}}
 // 盖伦Q强化普攻：跳起往下劈（前摇期间起跳举剑，命中时劈下）
 function garenQ(b,U,I){let tl=U.attackTimeline,sn=U.pendingAttack?.snapshot;if(!tl||!(sn?.silence||sn?.empowered)||tl.started==null)return false;let w=Math.max(.05,tl.windup||.2),k=Math.max(0,Math.min(1,(I-tl.started)/w)),R=b.arms?.[1],W=b.weapon;if(R)R.rotation.x=k<.6?-2.6*(k/.6):-2.6+2.9*((k-.6)/.4);if(W)W.rotation.x=k<.6?-2.2*(k/.6):-2.2+3.2*((k-.6)/.4);if(b.arms?.[0])b.arms[0].rotation.x=-1.6*Math.sin(k*Math.PI);b.body.rotation.x=k<.6?-.2*(k/.6):-.2+.5*((k-.6)/.4);return true}
-function apply(b,U,I){let H=U.hero,spec=SPEC[H];if(H==='chainbreaker'&&b?.body){chainBuild(b);chainAnim(b,U,I);chainPose(b,U,I);return}if(H==='garen'&&b?.body){b.body.rotation.x=0;b.body.position.z=0;if(garenQ(b,U,I))return}if(H==='anvil'){anvilPose(b,U,I);return}if(H==='cassidy'){cassidyPose(b,U,I);return}if(H==='tracer'){tracerPose(b,U,I);return}if(H==='illaoi'||H==='genji'){if(b?.body)special(b,U,I);return}if(!spec||!b?.body)return;let st=b.pv20??={};if(!(H==='darius'&&U.dariusLeapVisual&&I<U.dariusLeapVisual.until)){b.body.rotation.x=0;b.body.position.z=0}
+function apply(b,U,I){let H=U.hero,spec=SPEC[H];if(H==='chainbreaker'&&b?.body){chainBuild(b);chainAnim(b,U,I);chainPose(b,U,I);return}if(H==='riftknight'&&b?.body){riftBuild(b);riftPose(b,U,I);return}if(H==='emberweaver'&&b?.body){emberBuild(b);emberPose(b,U,I);return}if(H==='garen'&&b?.body){b.body.rotation.x=0;b.body.position.z=0;if(garenQ(b,U,I))return}if(H==='anvil'){anvilPose(b,U,I);return}if(H==='cassidy'){cassidyPose(b,U,I);return}if(H==='tracer'){tracerPose(b,U,I);return}if(H==='illaoi'||H==='genji'){if(b?.body)special(b,U,I);return}if(!spec||!b?.body)return;let st=b.pv20??={};if(!(H==='darius'&&U.dariusLeapVisual&&I<U.dariusLeapVisual.until)){b.body.rotation.x=0;b.body.position.z=0}
  // 普攻：身体前倾/前冲（近战）或后坐（远程）
  let tl=U.attackTimeline;if(tl&&!U.pendingCast&&tl.started!=null){let span=Math.max(.05,(tl.windup||.25)+(tl.recovery||.1)*.5),k=Math.max(0,Math.min(1,(I-tl.started)/span));let s=Math.sin(Math.min(1,k)*Math.PI);if(MELEE.has(H)){b.body.rotation.x+=.14*s;b.body.position.z=-6*s}else{b.body.rotation.x-=.06*s;b.body.position.z=2*s}}
  let pc=U.pendingCast,id=pc?.event?.castId??(pc?'p'+pc.i:null);
@@ -126,5 +126,78 @@ function chainPose(b,U,I){let A=b.arms||[],L=A[0],R=A[1],body=b.body;if(!R||!bod
  R.rotation.x*=-1;if(L)L.rotation.x*=-1;body.rotation.x*=-1;
  // 断链：随时间摆动，动作越大摆得越厉害
  (b.chainDangles||[]).forEach((d,i)=>{let sd=i?1:-1;d.rotation.x=Math.sin(I*(3+2*swing)+i)*.12*(1+swing)-.25*swing;d.rotation.z=sd*(.08+Math.sin(I*2.4+i*1.7)*.08*(1+swing))})}
+// 通用：给内置人形模型换装用的小工具（复制一个现有方块网格的构造器与材质）
+function kit(b){let proto=null;b.body.traverse?.(o=>{if(o.isMesh&&o.geometry?.type==='BoxGeometry'&&!proto)proto=o});if(!proto)return null;
+ const Mesh=proto.constructor,Box=proto.geometry.constructor,G=b.body.constructor,glow=[];
+ const mat=(c,e)=>{let m=proto.material.clone();m.map=null;m.color?.set(c);if(m.emissive){m.emissive.set(e||'#000000');m.emissiveIntensity=e?.6:1}if(e)glow.push(m);return m};
+ const box=(w,h,d,c,x,y,z,par,rx=0,ry=0,rz=0,e)=>{let o=new Mesh(new Box(w,h,d),mat(c,e));o.position.set(x,y,z);o.rotation.set(rx,ry,rz);par.add(o);return o};
+ // 把默认紫色躯干/披风换成指定颜色（克隆材质，不影响其它英雄）
+ const recolor=(par,from,to)=>{for(let o of par.children||[])if(o.isMesh&&o.material?.color&&o.material.color.getHexString?.()===from){o.material=o.material.clone();o.material.color.set(to)}};
+ return{Mesh,Box,G,glow,mat,box,recolor}}
+const clamp01=x=>Math.max(0,Math.min(1,x)),easeO=x=>1-Math.pow(1-clamp01(x),3),bell=x=>Math.sin(clamp01(x)*Math.PI);
+
+// 裂穹（原创）：钢蓝板甲 + 暗红围巾 + 右手单持的宽刃重剑（剑脊有钢蓝光纹，被动就绪/架剑时发亮）
+function riftBuild(b){if(b.riftBuilt||!b.body)return;let K=kit(b);if(!K)return;b.riftBuilt=true;const{box,G,recolor}=K;
+ recolor(b.body,'776089','#34404c');recolor(b.body,'e3c983','#2a2f36');
+ box(28,24,21,'#4d6274',0,41,0,b.body);box(20,4,2,'#8fb4d8',0,47,-11,b.body);box(4,12,2,'#8fb4d8',0,40,-11,b.body);
+ box(29,4,22,'#2b3540',0,30,0,b.body);box(6,5,2,'#c9a24f',0,30,-11.6,b.body);
+ for(let sd of[-1,1]){box(10,12,4,'#4d6274',sd*7,21,-9,b.body,.18,0,0);box(14,6,16,'#8fb4d8',sd*20,58,0,b.body,0,0,sd*-.3);box(10,2,13,'#c9d6e2',sd*21,61.5,0,b.body,0,0,sd*-.3)}
+ box(22,6,18,'#7a2e2e',0,53,0,b.body);box(7,20,2,'#7a2e2e',5,42,11.5,b.body,.25,0,.08);box(6,15,2,'#6a2626',-3,41,11.5,b.body,.3,0,-.1);
+ box(23,3,23,'#2b3540',0,67,0,b.body);box(4,3,3,'#8fb4d8',0,67,-11.8,b.body);
+ for(let leg of b.legs||[])box(9,8,10,'#4d6274',0,-12,-1,leg);
+ for(let arm of b.arms||[]){recolor(arm,'8fb4d8','#4d6274');box(10,8,10,'#4d6274',0,-17,0,arm);box(11,2,11,'#8fb4d8',0,-13,0,arm)}
+ let R=b.arms?.[1];if(R){let sg=new G();sg.position.set(0,-22,0);R.add(sg);
+  box(3.5,13,3.5,'#3a2a22',0,-6,0,sg);box(6,5,6,'#c9a24f',0,-14,0,sg);box(18,3.5,6,'#8a96a3',0,.5,0,sg);box(4,4,7,'#c9a24f',0,.5,0,sg);
+  box(10,62,2.6,'#c9d6e2',0,34,0,sg);box(2.2,58,3.2,'#8fb4d8',0,34,0,sg,0,0,0,'#8fb4d8');box(7,7,2.6,'#c9d6e2',0,65,0,sg,0,0,Math.PI/4);
+  b.riftSword=sg}
+ if(b.weapon)b.weapon.visible=false;b.riftGlow=K.glow}
+// 裂穹专属动作：待机持剑立于右肩前；普攻过顶劈；Q 拧身横扫；W 竖剑格挡、结束时插地震击；E 前倾举剑冲撞；R 下蹲蓄力→腾空举剑→落地重劈；被动剑气横斩
+function riftPose(b,U,I){let A=b.arms||[],L=A[0],R=A[1],body=b.body,sg=b.riftSword;if(!R||!body)return;let S=U.riftState||{},an=S.anim,T=an?I-an.at:99;
+ let fy=body.rotation.y,br=Math.sin(I*2);body.rotation.x=0;body.rotation.z=0;body.position.set(0,body.position.y+.6*br,0);
+ // 约定（模型坐标）：手臂 rotation.x 正值=向前抬起；身体 rotation.x 负值=前倾；sg.rotation.x 为手腕（剑身相对手臂的角度）
+ let ra=.9+.03*br,rz=.08,wr=-.5,la=.35,lz=-.15,lean=0,dz=0,dy=0,yaw=0,glow=(S.charged||0)>I?1:0;
+ let tl=U.attackTimeline,atk=tl&&tl.started!=null?I-tl.started:-1,aw=Math.max(.05,tl?.windup||.25),ar=tl?.recovery||.2;
+ if(S.leap&&!S.leap.jumped){let q=easeO((I-S.leap.start)/.25);ra=.9+2.2*q;wr=-.5+.1*q;la=.35+2.3*q;lz=-.15+.3*q;dy=-6*q;lean=.12*q;glow=1}
+ else if(S.leap&&S.leap.jumped){ra=3.1;wr=-.4;la=2.6;lz=.15;lean=.15;glow=1}
+ else if(an&&an.kind==='rLand'&&T<.5){let q=easeO(T/.12),back=easeO((T-.25)/.25);ra=3.1-2.4*q+.3*back;wr=-.4-2.1*q+1.6*back;la=2.6-2.1*q;lean=-.4*q*(1-back);dy=-7*q*(1-back);dz=-6*q*(1-back);glow=1}
+ else if(S.guard&&S.guard.until>I){let q=easeO((I-(an?.at||I))/.12);ra=.9+.25*q;rz=.08-.6*q;wr=-.5-.65*q;la=.35+.75*q;lz=-.15+.6*q;dy=-3*q;lean=.08*q;glow=.6+.4*Math.abs(Math.sin(I*8))}
+ else if(an&&an.kind==='wEnd'&&T<.45){let q=easeO(T/.1),back=easeO((T-.2)/.25);ra=2.4-1.7*q+.2*back;wr=-.6-2*q+2.1*back;la=1.1-.7*q;lean=-.35*q*(1-back);dy=-6*q*(1-back);glow=1-back}
+ else if(S.charge){ra=1.3;wr=-2.85;la=1.15;lz=.4;lean=-.32;dz=-4;dy=-2;glow=1}
+ else if(an&&(an.kind==='q'||an.kind==='cleave')&&T<(an.kind==='q'?.4:.3)){let d=an.kind==='q'?.4:.3,p=T/d,q=easeO(p/.75);ra=1.45;rz=.05;wr=-3.05;la=.6;lz=-.4;yaw=-1.15+2.4*q;dy=-3*bell(p);lean=-.15*bell(p);glow=1}
+ else if(atk>=0&&atk<aw+ar){if(atk<aw){let q=easeO(atk/aw);ra=.9+1.85*q;wr=-.5-.1*q;lean=.06*q}else{let q=easeO((atk-aw)/ar);ra=2.75-2*q;wr=-.6-1.9*q;lean=.06-.3*bell(q);dz=-5*bell(q)}la=.35+.3*(atk<aw?atk/aw:1)}
+ R.rotation.set(ra,0,rz);if(L)L.rotation.set(la,0,lz);if(sg)sg.rotation.set(wr,0,0);body.rotation.x=lean;body.rotation.y=fy+yaw;body.position.y+=dy;body.position.z=dz;
+ for(let m of b.riftGlow||[])m.emissiveIntensity=.35+1.1*glow}
+
+// 焰织（原创）：深绯长袍 + 金色腰封与衣缘、暗红长发、额前金色焰冠；双手掌心各托一团火焰，身周环绕三枚余烬
+function emberBuild(b){if(b.emberBuilt||!b.body)return;let K=kit(b);if(!K)return;b.emberBuilt=true;const{box,G,recolor,mat}=K;
+ recolor(b.body,'776089','#5a2320');recolor(b.body,'e3c983','#8a2a1a');
+ for(let i=0;i<8;i++){let a=i/8*Math.PI*2;box(9,20,4,i%2?'#4a1c1a':'#5a2320',Math.sin(a)*12,18,Math.cos(a)*12,b.body,0,a,0)}
+ box(30,2.5,26,'#d9a441',0,8.5,0,b.body);box(27,4,21,'#d9a441',0,31,0,b.body);box(24,22,17,'#5a2320',0,41,0,b.body);box(3,22,2,'#d9a441',0,41,-9,b.body);
+ box(6,6,2,'#ffd27a',0,45,-10,b.body,0,0,Math.PI/4,'#ff8a3d');box(21,7,18,'#3b1d1a',0,54,0,b.body);
+ // 头发：顶发 + 垂到背后的长发 + 两侧鬓发
+ box(23,5,22,'#8a2a1a',0,69,1,b.body);box(20,28,6,'#8a2a1a',0,50,10,b.body,.08,0,0);for(let sd of[-1,1])box(4,16,7,'#8a2a1a',sd*10.5,59,1,b.body);
+ for(let k=-1;k<=1;k++)box(3,k?5:7,2,'#ffb347',k*5,74+(k?0:1),-9,b.body,0,0,k*.35,'#ff8a3d');
+ for(let sd of[-1,1])box(4,2,1.5,'#ffcf8a',sd*4.5,63,-11,b.body,0,0,0,'#ff8a3d');
+ b.emberFlames=[];for(let arm of b.arms||[]){recolor(arm,'ff8a3d','#7a2f22');box(10,4,10,'#d9a441',0,-17,0,arm);let g=new G();g.position.set(0,-28,-2);arm.add(g);
+  let core=box(6,6,6,'#fff1d0',0,0,0,g,.6,.6,0,'#ffb347');let out=[];for(let k=0;k<3;k++)out.push(box(4,9,4,k%2?'#ff8a3d':'#ffd27a',0,4,0,g,0,k*2.1,.4,'#ff6a1f'));b.emberFlames.push({g,core,out})}
+ let ring=new G();ring.position.set(0,44,0);b.body.add(ring);b.emberOrbs=[];for(let k=0;k<3;k++){let o=box(4,4,4,'#ffd27a',0,0,0,ring,.7,.7,0,'#ff8a3d');b.emberOrbs.push(o)}b.emberRing=ring;
+ if(b.weapon)b.weapon.visible=false;b.emberGlow=K.glow}
+// 焰织专属动作：待机双手托火、余烬绕身；普攻右手前弹；Q 右掌推出火种；W 双手上举后向前一引（召唤）；E 右手前指、握拳引燃；R 双手高举再向下压（展开炎域）
+function emberPose(b,U,I){let A=b.arms||[],L=A[0],R=A[1],body=b.body;if(!R||!body)return;let S=U.emberState||{},an=S.anim,T=an?I-an.at:99;
+ let br=Math.sin(I*2.4);body.rotation.x=0;body.rotation.z=0;body.position.set(0,body.position.y+.8*br,0);
+ let ra=.45+.04*br,rz=.12,la=.45-.04*br,lz=-.12,lean=0,dy=0,heat=.4+.15*Math.abs(Math.sin(I*5));
+ let tl=U.attackTimeline,atk=tl&&tl.started!=null?I-tl.started:-1,aw=Math.max(.05,tl?.windup||.25),ar=tl?.recovery||.15;
+ if(an&&an.kind==='q'&&T<.45){if(T<.15){let q=easeO(T/.15);ra=.45-.35*q;rz=.12+.25*q;lean=.05*q}else{let q=easeO((T-.15)/.12),back=easeO((T-.27)/.18);ra=.1+1.45*q-.9*back;rz=.37-.35*q;lean=.05-.17*q*(1-back)}heat=1}
+ else if(an&&an.kind==='w'&&T<.6){if(T<.25){let q=easeO(T/.25);ra=la=.45+2.4*q;rz=.12+.2*q;lz=-.12-.2*q;dy=2*q}else{let q=easeO((T-.25)/.2),back=easeO((T-.45)/.15);ra=la=2.85-1.6*q-.7*back;rz=.32-.2*q;lz=-.32+.2*q;lean=-.18*q*(1-back);dy=2*(1-q)}heat=1}
+ else if(an&&an.kind==='e'&&T<.55){let q=easeO(T/.15),back=easeO((T-.35)/.2);ra=.45+1.25*q-1.1*back;rz=.12-.1*q;la=.45-.2*q;lean=-.12*q*(1-back);heat=.7+.6*q*(1-back)}
+ else if(an&&an.kind==='r'&&T<.75){if(T<.3){let q=easeO(T/.3);ra=la=.45+2.6*q;rz=.12+.35*q;lz=-.12-.35*q;dy=3*q;lean=.1*q}else{let q=easeO((T-.3)/.15),back=easeO((T-.5)/.25);ra=la=3.05-2.2*q-.4*back;rz=.47-.3*q;lz=-.47+.3*q;dy=3-8*q+5*back;lean=.1-.35*q*(1-back)}heat=1.4}
+ else if(atk>=0&&atk<aw+ar){if(atk<aw){let q=easeO(atk/aw);ra=.45+.25*q;rz=.12+.2*q}else{let q=easeO((atk-aw)/ar);ra=.7+.8*bell(q);rz=.32-.25*q;lean=-.06*bell(q)}heat=.9}
+ if((S.zones||[]).length)heat=Math.max(heat,1);
+ R.rotation.set(ra,0,rz);if(L)L.rotation.set(la,0,lz);body.rotation.x=lean;body.position.y+=dy;
+ // 掌心火焰：随热度放大、旋转跳动
+ (b.emberFlames||[]).forEach((f,i)=>{let s=.85+.5*heat+.12*Math.sin(I*14+i*2);f.g.scale.setScalar(s);f.g.rotation.y=I*3*(i?1:-1);f.out.forEach((o,k)=>{o.position.y=4+2*Math.sin(I*11+k*2+i);o.scale.y=.8+.5*Math.abs(Math.sin(I*9+k))})});
+ // 绕身余烬：施法时转得更快、飞得更远
+ if(b.emberRing){b.emberRing.rotation.y=I*(1.6+2*heat);b.emberOrbs.forEach((o,k)=>{let a=k*Math.PI*2/3,r=20+6*heat;o.position.set(Math.cos(a)*r,4*Math.sin(I*3+k*2),Math.sin(a)*r);o.rotation.y=I*4})}
+ for(let m of b.emberGlow||[])m.emissiveIntensity=.5+.8*heat}
 window.HeroPoseV20=apply;window.HeroPoseV20.SPEC=SPEC;
 })();

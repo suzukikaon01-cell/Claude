@@ -98,7 +98,7 @@ window.installChainbreaker=function(m,env){
  const stateKeys={yasuo:'championState',masteryi:'championState',sett:'championState',khazix:'championState',
   darius:'v9State',illaoi:'v9State',ana:'v11State',dva:'v11State',zarya:'v11State',dio:'dioState',
   longsword_hunter:'longswordState',herrscher_of_the_void:'hovState',xuefeng:'xuefengState',
-  anvil:'anvilState',great_sword:'greatswordState',genji:'genjiState',tracer:'tracerState',
+  anvil:'anvilState',great_sword:'greatswordState',genji:'genjiState',tracer:'tracerState',riftknight:'riftState',emberweaver:'emberState',
   cassidy:'cassidyState',claude:'claudeState'};
  // 只有当前调用栈使用来源英雄的技能表。实体、装备、受击记录和击杀归属始终是借用者。
  // 转化系数只挂在借来的技能上，英雄的实际攻击力始终保持原值。
@@ -303,6 +303,8 @@ window.installChainbreaker=function(m,env){
    case 'great_sword':return !!(u.greatswordState?.r||u.greatswordState?.swing);
    case 'cassidy':return !!(u.cassidyState?.dead||u.cassidyState?.volley);
    case 'tracer':return !!u.tracerState?.bomb;
+   case 'riftknight':return !!u.riftState?.leap;
+   case 'emberweaver':{let e=u.emberState;return !!(e&&(e.zones.length||e.shots.length||e.ignites.length||e.sprites.length))}
    // 无固定时长的形态切换：借用期内可多次换形，终结技打完或本体 R 转好后退出。
    case 'claude':return !!u.claudeState?.finisher||(!b.finishing&&u.cd[3]>0)||u.claudeState?.pending?.length>0;
    default:return false
@@ -321,7 +323,7 @@ window.installChainbreaker=function(m,env){
    case 'dio':break; // 时停由独立结算系统推进，不能同时开启来源英雄的能量恢复、复活被动。
    case 'yasuo':case 'sett':case 'genji':case 'darius':case 'illaoi':case 'dva':
    case 'longsword_hunter':case 'herrscher_of_the_void':case 'xuefeng':case 'anvil':
-   case 'great_sword':case 'cassidy':case 'tracer':case 'claude':
+   case 'great_sword':case 'cassidy':case 'tracer':case 'claude':case 'riftknight':case 'emberweaver':
     delegate(u,'tick',dt);break;
   }
   if(active(u)===b&&!ongoing(u,b))finish(u,'complete')
