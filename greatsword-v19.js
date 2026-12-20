@@ -145,7 +145,7 @@ window.installGreatSword=function(m,env){
  function startR(u,c,e){let s=S(u),g=P.R,cut=0;let ch=s.charging;if(ch&&chargeLevel(ch)>=3||now()-s.lastL3At<.5){cut=g.q_link_charge_cut;s.lastL3At=-99}if(ch){s.charging=null;endCombo(u,'r')}
   let link=now()-s.crossDoneAt<=g.offset_link_window;if(link)s.crossDoneAt=-99;let angle=c?.angle??u.angle??0;u.angle=angle;u.dest=null;
   s.r={start:now(),chargeEnd:now()+g.charge_duration-cut,angle,aim:angle,event:e,qLink:cut>0,offsetLink:link}}
- function tickR(u,dt){let s=S(u),r=s.r;if(!r)return;turn(u,r,dt);if(now()+eps<r.chargeEnd)return;s.r=null;let g=P.R,base=(at(g.damage,u,3)+g.bonus_ad_ratio*bonusAD(u))*(1+g.full_charge_bonus)*(r.offsetLink?1+g.offset_link_bonus:1);
+ function tickR(u,dt){let s=S(u),r=s.r;if(!r)return;turn(u,r,dt);if(now()+eps<r.chargeEnd)return;s.r=null;let g=P.R,base=(at(g.damage,u,3)+g.bonus_ad_ratio*ChampionRules.ultimateAD(u,'bonus'))*(1+g.full_charge_bonus)*(r.offsetLink?1+g.offset_link_bonus:1);
   s.swing={start:now(),kind:'R',angle:r.angle,range:g.attack_range,width:g.attack_width,base,hits:[{at:now()+g.impact,idx:'r'}],end:now()+g.impact+g.recovery,event:r.event};fx(u,'r-drop',u,{angle:r.angle,life:.6})}
 
  // ---------- 格挡 / 弱点 ----------

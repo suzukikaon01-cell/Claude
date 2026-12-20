@@ -100,7 +100,7 @@ window.installAnvil=function(m,env){
  function startDescent(u){let f=S(u).flight;if(!f||f.descending)return false;f.descending=true;f.land=now()+P.R.descent;f.x=u.x;f.y=u.y;u.dest=null;u.anvilLift={mode:'fall',start:now(),end:f.land,height:900};m.recalc(u);env.ring(u.x,u.y,P.R.radius,'#ff6a3d',P.R.descent);return true}
  function falloff(d){if(d<=P.R.core_radius)return 1;return Math.max(P.R.min_falloff,1-(1-P.R.min_falloff)*(d-P.R.core_radius)/(P.R.radius-P.R.core_radius))}
  function landR(u,f){let p={x:u.x,y:u.y};u.untargetable=0;u.invulnerable=0;u.anvilLift=null;m.recalc(u);empowerQ(u);
-  let base=at(P.R.damage,u,3)+(P.R.ad_ratio||0)*u.attack+P.R.bonus_ad_ratio*bonusAD(u)+P.R.maxhp_ratio*u.maxHp;
+  let base=at(P.R.damage,u,3)+(P.R.ad_ratio||0)*ChampionRules.ultimateAD(u,'total')+P.R.bonus_ad_ratio*ChampionRules.ultimateAD(u,'bonus')+P.R.maxhp_ratio*u.maxHp;
   for(let t of m.nearby(p,P.R.radius+80,v=>foe(u,v))){let d=Math.max(0,dist(p,t)-(t.radius||0));if(d>P.R.radius)continue;let ratio=falloff(d),core_=d<=P.R.core_radius;
    if(!hit(u,t,base*ratio,f.event,{once:true,abilityId:3}))continue;if(!alive(t))continue;
    m.slow(t,core_?P.R.core_slow:P.R.outer_slow,P.R.slow_duration,u,null,'anvil-r:'+u.id);if(core_)m.control(t,'AIRBORNE',P.R.knockup,u,{abilityId:3})}
