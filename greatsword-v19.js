@@ -190,7 +190,7 @@ window.installGreatSword=function(m,env){
  const levelColor=['#c9d3dc','#f4f8ff','#ffd15a','#fff1c0'];
  function rect(ctx,x,y,angle,range,width,fill,stroke,lw=2){ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.beginPath();ctx.rect(-15,-width/2,range+15,width);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}ctx.restore()}
  function sector(ctx,x,y,angle,radius,deg,fill,stroke,lw=3){let h=deg*Math.PI/360;ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,radius,angle-h,angle+h);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
- function draw(ctx,viewer){let t=now();for(let u of units())if(u.hero===ID&&alive(u)){let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;if(!seen)continue;
+ function draw(ctx,viewer){let t=now();for(let u of units())if((u.hero===ID||u.chainState?.borrow?.hero===ID)&&alive(u)){let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;if(!seen)continue;
    let c=s.charging;if(c){let l=chargeLevel(c),ov=overcharged(c),g=P['Q'+c.stage],tt=times(c),e=elapsed(c),k=Math.min(1,e/tt[2]);
     rect(ctx,u.x,u.y,c.angle,g.attack_range,g.attack_width,ov?'#ff5d4a18':'#ffd15a14',ov?'#ff7a6a99':levelColor[l]+'aa',2);
     ctx.beginPath();ctx.arc(u.x,u.y,58,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.strokeStyle=ov?(Math.sin(t*30)>0?'#ff5d4a':'#7a2a22'):levelColor[l];ctx.lineWidth=6;ctx.stroke();
