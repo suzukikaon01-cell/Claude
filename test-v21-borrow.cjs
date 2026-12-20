@@ -224,6 +224,49 @@ test('recalc',()=>{
  u.items=['void'];m.recalc(u);assert(u.ap>0);let before=[u.attack,u.maxMana,u.maxHp,u.ap];assert(go());step(.3);
  for(let i=0;i<5;i++)m.recalc(u);step(3);assert.deepEqual([u.attack,u.maxMana,u.maxHp,u.ap],before);returned(f)
 });
+test('stolenScaling',()=>{
+ for(const id of ['darius','sett','yasuo','genji','illaoi','anvil','longsword_hunter','xuefeng','lux','claude']){
+  const f=setup(id),{h,u,m,t,a,go,step}=f;
+  u.items=['void','RECOIL_ARC'];m.recalc(u);
+  const ad=u.attack,ap=u.ap,bonus=ad-u.baseAttack,total=ad+.6*ap,extra=bonus+.4*ap,hp=u.maxHp;
+  assert(bonus>0&&ap>0);
+  const description=m.describe(u,3);
+  if(['lux','claude'].includes(id)){
+   assert(!u.skills[3].adConversion);assert(!description.includes('窃取伤害转化'))
+  }else{
+   assert(description.includes('窃取伤害转化'),id);
+   if(['xuefeng','longsword_hunter'].includes(id))assert(description.includes('40%')&&description.includes('60%'))
+  }
+  assert(!h.C.heroes[id].skills[3].adConversion);
+  require('node:vm').runInContext(require('node:fs').readFileSync('dist/skill-tooltips-v20.js','utf8'),h.env);
+  const tip=h.env.SkillTooltipV20.html(u,3);
+  assert(tip&&!tip.includes('NaN'),id);
+  if(id==='darius')assert(tip.includes('30%AP'));
+  if(id==='anvil')assert(tip.includes('75%AP'));
+  if(id==='xuefeng')assert(tip.includes('60%AP')&&tip.includes('每处弱点'));
+  if(id==='claude'||id==='lux')assert(!tip.includes('窃取伤害转化'));
+  if(id==='yasuo')m.control(t,'airborne',2,u);
+  assert(go());step(.4);h.close(u.attack,ad);
+  if(id==='genji'){step(.25);assert(a.attack(u,t))}
+  if(id==='longsword_hunter')assert(a.attack(u,t));
+  if(id==='claude'){
+   step(3);assert(go());step(3.3);u.energy=100;assert(go());assert(u.claudeState.finisher)
+  }
+  step(id==='anvil'?3.3:1.7);
+  const hits=m.core.history().filter(e=>e.type==='DamageApplied'&&e.targetId===t.id&&e.sourceId===u.id);
+  const expected={darius:250+.75*extra,sett:300+1.2*extra,yasuo:350+1.5*extra,genji:180+1.75*extra,
+   illaoi:250+.5*extra,anvil:500+1.25*total+.15*hp,longsword_hunter:1.5*total/2,xuefeng:total,
+   lux:475+1.3*ap,claude:100+.3*ad+.35*ap};
+  assert(hits.length,id);h.close(hits[0].rawAmount,expected[id]);
+  if(id==='genji')h.close(hits.find(e=>e.hitIndex==='chain-p').rawAmount,1.3*ad+.25*ap);
+  if(id==='xuefeng'){
+   const strikes=hits.filter(e=>e.hitIndex===0);assert.equal(strikes.length,4);
+   for(const strike of strikes)h.close(strike.rawAmount,total);
+   h.close(hits.find(e=>e.hitIndex==='vital:r:0').rawAmount,t.maxHp*(.03+.04*extra/100))
+  }
+  h.close(u.attack,ad)
+ }
+});
 test('stolenDamage',()=>{
  let f=setup('darius'),{u,m,t,go,step}=f;u.items=['void'];m.recalc(u);let ad=u.attack;assert(u.ap>0);assert(go());step(1.5);
  assert.equal(u.attack,ad);assert(Math.abs((1e5-t.hp)-(250+.75*(ad-u.baseAttack+.4*u.ap)))<.01);returned(f)

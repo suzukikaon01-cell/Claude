@@ -14,7 +14,7 @@ const P=id=>C.heroParams?.[id]||{};
 function dmg(type,text){return '<span style="color:'+(COLOR[type]||'#fff')+';font-weight:600">'+text+'</span>'}
 function colorize(t){return esc(t).replace(/(物理伤害)/g,dmg('physical','$1')).replace(/(魔法伤害)/g,dmg('magic','$1')).replace(/(真实伤害)/g,dmg('true','$1')).replace(/((?:回复|恢复|治疗)[^，。；（）]*?(?:生命|法力)?(?:值)?)(?=[，。；（）]|$)/g,m=>'<span style="color:#6ee07a;font-weight:600">'+m+'</span>')}
 // 一行伤害：label：base[ + x%额外AD][ + x%AD][ + x%AP][ + extra] = total 类型伤害 [×hits]
-function line(u,o){let r=o.r,base=at(o.base,r)||0,total=base,parts=[list(o.base)];
+function line(u,o){let r=o.r,base=at(o.base,r)||0,total=base,parts=o.skipZero&&!base?[]:[list(o.base)];
  for(let [k,label,val] of [['bad','额外AD',bonus(u)],['ad','AD',u.attack||0],['ap','AP',u.ap||0]])if(o[k]){let c=at(o[k],r);parts.push(Array.isArray(o[k])?o[k].map(pct).join('/')+label:pct(c)+label);total+=c*val}
  if(o.extra)parts.push(o.extra);if(o.extraVal)total+=o.extraVal;if(o.mult)total*=o.mult;
  let tail=o.hits?' ×'+o.hits:'';return '<div class="tt-line"><span class="tt-k">'+esc(o.label)+'</span> '+esc(parts.join(' + '))+' = '+dmg(o.type,n(total)+' '+TYPE[o.type]+'伤害')+esc(tail)+(o.note?' <small>'+esc(o.note)+'</small>':'')+'</div>'}
@@ -83,7 +83,33 @@ const SPECS={
 
 // 通用：其它英雄用技能对象上的 damage / adRatio / bonusAdRatio / apRatio 计算，说明取前两句。
 function short(desc){let t=String(desc||'').split(/冷却 [\d./]+ ?秒 ·|\n/)[0].trim(),parts=t.split('。').filter(Boolean);return parts.slice(0,2).join('。')+(parts.length?'。':'')}
+// 借招面板只展示当前大招参与转化的伤害项，避免再从原英雄的描述解析一次。
+function loanDamage(u,s,r){
+ const src=s.stolenFrom,p=P(src).R,c=s.adConversion;
+ function scaled(label,base,ad,bad,opts={}){
+  const ap=(at(ad,r)||0)*c.total+(at(bad,r)||0)*c.bonus;
+  return line(u,{r,label,base:at(base,r),ad:at(ad,r),bad:at(bad,r),ap,type:s.damageType,skipZero:true,...opts})
+ }
+ if(src==='xuefeng'){
+  const weak=p.vital_base_maxhp_true_damage_pct+(p.vital_bonus_pct_per_100_bonus_ad||0)*ChampionRules.ultimateAD(u,'bonus')/100
+   +(p.vital_bonus_pct_per_100_total_ad||0)*ChampionRules.ultimateAD(u,'total')/100;
+  return scaled('每段斩击',0,p.total_ad_ratio_per_strike_pct,0,{hits:p.strike_count})+text('每处弱点造成目标最大生命 '+pct(weak)+' 的真实伤害')
+ }
+ if(src==='longsword_hunter')return scaled('小居合合计',0,p.small_iai_total_ad_ratio_pct,0)
+  +scaled('居合反击',p.spirit_iai_base_damage,0,p.spirit_iai_bonus_ad_ratio_pct);
+ if(src==='dio'){
+  const rate=at(p.damage_settlement_base_pct,r)+p.damage_settlement_pct_per_total_ad*ChampionRules.ultimateAD(u,c.total?'total':'bonus');
+  return text('时停伤害结算倍率 '+pct(rate))
+ }
+ const extra=src==='anvil'?{extra:pct(p.maxhp_ratio)+'最大生命',extraVal:p.maxhp_ratio*u.maxHp}:
+  src==='great_sword'?{mult:1+p.full_charge_bonus,note:'已计满蓄力'}:{};
+ return scaled(src==='genji'?'每刀':'基础段',s.damage,s.adRatio,s.bonusAdRatio,extra)
+}
 function generic(u,i){let s=u.skills[i],r=rk(u,i),html=header(u,i);
+ if(i===3&&s.stolenFrom&&s.adConversion){
+  return html+loanDamage(u,s,r)+text(s.desc.split('\n').at(-1))+text(short(s.desc))
+ }
+ if(i===3&&u.hero==='chainbreaker'&&!s.stolenFrom)return html+text(s.desc);
  if(Array.isArray(s.damage)||(typeof s.damage==='number'&&s.damage>0)){let type=s.damageType==='magic'?'magic':s.damageType==='true'?'true':'physical';html+=line(u,{r,label:'伤害',base:s.damage,ad:s.adRatio,bad:s.bonusAdRatio,ap:s.apRatio,type})}
  if(Array.isArray(s.shield)||s.shield>0)html+='<div class="tt-line"><span class="tt-k">护盾</span> '+esc(list(s.shield))+(s.apRatio&&!s.damage?' + '+pct(at(s.apRatio,r))+'AP':'')+'</div>';
  html+=textDamage(u,i,s.desc);return html+text(short(s.desc))}

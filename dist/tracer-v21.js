@@ -78,7 +78,7 @@ window.installTracer=function(m,env){
    b.x=nx;b.y=ny;if(b.travel>=r.range){b.state='armed';b.fuseAt=now()+r.fuse}return}
   if(b.state==='stuck'){if(alive(b.target)){b.x=b.target.x;b.y=b.target.y}else{b.state='armed';b.target=null}}
   if(now()+1e-9>=b.fuseAt)explode(u)}
- function explode(u){let s=S(u),b=s.bomb;if(!b)return;s.bomb=null;let r=P.R,base=at(r.damage,u,3)+r.bonus_ad_ratio*bonusAD(u),hitHero=false;
+ function explode(u){let s=S(u),b=s.bomb;if(!b)return;s.bomb=null;let r=P.R,base=at(r.damage,u,3)+r.bonus_ad_ratio*ChampionRules.ultimateAD(u,'bonus'),hitHero=false;
   fx(u,{kind:'boom',x:b.x,y:b.y,r:r.radius,life:.6});
   for(let t of units()){if(!foeUnit(u,t)||t.untargetable>0)continue;let d=dist(t,b);if(d>r.radius+(t.radius||0))continue;let k=t===b.target?1:Math.max(r.min_falloff,1-(1-r.min_falloff)*Math.min(1,d/r.radius));
    if(m.deal(t,base*k,u,'true',{event:b.event,once:true,hitIndex:'pulse:'+t.id,abilityId:3})){core.emit('AbilityHit',u,t,{castId:b.event?.castId,abilityId:3});if(t.type==='hero')hitHero=true}}

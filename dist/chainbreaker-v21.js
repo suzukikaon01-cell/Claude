@@ -5,7 +5,7 @@
  * W 汲魂一击：跃向 260 码内的敌人造成伤害；命中英雄时回复生命，生命低于 40% 时回复翻倍。
  * E 挣断枷锁：一段位移 260 码，二段锁链 425 码，命中眩晕，突进抵达后击飞。
  * R 窃魂枷锁：用锁链锁住 620 码内一名敌方英雄，夺取对方的大招（90 秒内可施放一次，等级按自己的 R 等级）；
- *   同一目标内置冷却为原大招的 200%，可缩减至 100%（最少 20 秒）；物理加成的大招按 40% 法术强度计入额外攻击力。 */
+ *   同一目标内置冷却为原大招的 200%，可缩减至 100%（最少 20 秒）；纯 AD 伤害按额外或总攻击力分别计入 40% / 60% 法强。 */
 (()=>{'use strict';
 const ID='chainbreaker',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
 const P={
@@ -14,12 +14,12 @@ const P={
  Q:{windup:.15,cooldown:[10,9,8,7,6],mana:55,range:505,width:70,spread:110,damage:[40,60,80,100,120],ap_ratio:.4,slow:[.15,.2,.25,.3,.35],slow_duration:2,land:.5,delay:.5,radius:117,blast:[60,115,170,225,280],blast_ap:.8,blast_slow_mult:1.5,blast_pve_ratio:.4},
  W:{cooldown:[13,11.5,10,8.5,7],mana:[70,80,90,100,110],range:260,leap_time:.2,damage:[70,105,140,175,210],ap_ratio:.9,heal:[70,90,110,130,150],heal_ap:.5,low_hp:.4,low_hp_mult:2},
  E:{cooldown:[14,13,12,11,10],mana:[55,60,65,70,75],dash:260,dash_time:.2,recast:3.5,range:425,speed:1350,width:60,damage:[80,130,180,230,280],ap_ratio:1,stun:.35,knockup:.35,pull_time:.35},
- R:{cooldown:[100,70,40],mana:75,range:620,chain_speed:2200,hold:90,lockout_mult:2,lockout_floor:1,lockout_min:20,ap_to_bonus_ad:.4}
+ R:{cooldown:[100,70,40],mana:75,range:620,chain_speed:2200,hold:90,lockout_mult:2,lockout_floor:1,lockout_min:20,ap_to_bonus_ad:.4,ap_to_total_ad:.6}
 };
 C.heroParams[ID]=P;
 const skill=o=>({maxRank:5,windup:0,recovery:0,damageType:'magic',heroOnly:false,...o});
 const R_SKILL={key:'R',name:'窃魂枷锁',icon:'窃',target:'unit',heroOnly:true,range:P.R.range,cd:P.R.cooldown,mana:P.R.mana,damage:null,maxRank:3,windup:0,recovery:0,damageType:'magic',
- desc:'向 620 码内一名敌方英雄甩出锁链，夺取对方的大招：90 秒内可施放一次，效果与原大招相同，技能等级按自己的 R 等级计算；施放后进入本技能冷却（100/70/40 秒）。同一目标的窃取间隔为所借大招基础冷却的 200%，享受自身冷却缩减，最低 100% 且不少于 20 秒。敌方缚链者只有持有外来大招时才能被窃取。夺来的大招若依赖物理加成，按 40% 法术强度计入额外攻击力。'};
+ desc:'向 620 码内一名敌方英雄甩出锁链，夺取对方的大招：90 秒内可施放一次，效果与原大招相同，技能等级按自己的 R 等级计算；施放后进入本技能冷却（100/70/40 秒）。同一目标的窃取间隔为所借大招基础冷却的 200%，享受自身冷却缩减，最低 100% 且不少于 20 秒。敌方缚链者只有持有外来大招时才能被窃取。纯攻击力收益的伤害每 100% 额外攻击力加成附加 '+P.R.ap_to_bonus_ad*100+'% 法强，每 100% 总攻击力加成附加 '+P.R.ap_to_total_ad*100+'% 法强。自带法强加成的大招不重复转化。'};
 C.heroes[ID]={name:'缚链者',title:'挣脱枷锁的流放者',role:'近战法术战士',tagline:'锁链牵制 · 汲魂续航 · 窃取大招',primaryRole:'FIGHTER',secondaryRole:'MAGE',color:'#3fd1b0',resourceType:'MANA',
  stats:{hp:P.BASE.hp_base,mana:P.BASE.mana_base,attack:P.BASE.ad_base,ap:0,armor:P.BASE.armor_base,mr:P.BASE.mr_base,baseAS:P.BASE.as_base,asRatio:P.BASE.as_ratio,speed:P.BASE.move_speed,range:P.BASE.attack_range,hpRegen:9,manaRegen:7,
   growth:{hp:P.BASE.hp_growth,mana:P.BASE.mana_growth,attack:P.BASE.ad_growth,armor:P.BASE.armor_growth,mr:P.BASE.mr_growth,as:P.BASE.as_growth,hpRegen:.9,manaRegen:.8}},
@@ -101,7 +101,7 @@ window.installChainbreaker=function(m,env){
   anvil:'anvilState',great_sword:'greatswordState',genji:'genjiState',tracer:'tracerState',
   cassidy:'cassidyState',claude:'claudeState'};
  // 只有当前调用栈使用来源英雄的技能表。实体、装备、受击记录和击杀归属始终是借用者。
- // 临时增加的 AD 不写入派生属性，重算始终从缚链者的基础值开始。
+ // 转化系数只挂在借来的技能上，英雄的实际攻击力始终保持原值。
  function asOwner(u,fn){
   let ctx=contexts.get(u);if(!ctx)return fn();
   let {loan:b,owner}=ctx,cd=u.cd[3];
@@ -113,7 +113,7 @@ window.installChainbreaker=function(m,env){
  }
  function enter(u,b,cd){
   u.hero=b.hero;u.passive=C.heroes[b.hero].passive;u.skills=b.table;u.cd[3]=cd;
-  u.attack+=P.R.ap_to_bonus_ad*(u.ap||0);
+
  }
  function run(u,b,fn){
   if(!b||inRole(u)===b)return fn();
@@ -173,6 +173,28 @@ window.installChainbreaker=function(m,env){
   // 按本次窃取所用的 R 等级和技能急速结算，保留短冷却技能的 20 秒下限。
   return Math.max(P.R.lockout_min,base*P.R.lockout_floor,m.adjustCooldown(u,3,base*P.R.lockout_mult))
  }
+ // 来源技能可能单独定义每段伤害。按该大招实际使用的系数判断，排除混合加成。
+ function configureLoanDamage(skill,src){
+  const r=C.heroParams[src]?.R||{};
+  const positive=x=>Array.isArray(x)?x.some(positive):typeof x==='number'&&x>0;
+  const uses=re=>Object.keys(r).some(k=>re.test(k)&&positive(r[k]));
+  if(positive(skill.apRatio)||uses(/(?:^|_)ap(?:_|$)/))return;
+  // 诺手配置兼容旧字段，实际处决按额外 AD；同步通用预览使用的系数。
+  if(src==='darius'&&r.bonus_ad_ratio!=null){skill.adRatio=0;skill.bonusAdRatio=r.bonus_ad_ratio}
+  if(['anvil','great_sword','cassidy','tracer'].includes(src)){
+   skill.adRatio=r.ad_ratio||0;skill.bonusAdRatio=r.bonus_ad_ratio||0
+  }
+  const temporal=src==='dio'&&positive(r.damage_settlement_pct_per_total_ad);
+  const total=temporal?r.damage_settlement_uses_total_ad!==0:
+   positive(skill.adRatio)||positive(r.ad_ratio)||src!=='darius'&&uses(/(?:^|_)total_ad(?:_|$)/);
+  const bonus=temporal?!total:positive(skill.bonusAdRatio)||uses(/(?:^|_)bonus_ad(?:_|$)/);
+  if(!total&&!bonus)return;
+  const rates=skill.adConversion={total:total?P.R.ap_to_total_ad:0,bonus:bonus?P.R.ap_to_bonus_ad:0};
+  const parts=[];
+  if(bonus)parts.push('每 100% 额外攻击力附加 '+rates.bonus*100+'% 法强');
+  if(total)parts.push('每 100% 总攻击力附加 '+rates.total*100+'% 法强');
+  skill.desc+='\n窃取伤害转化 · '+parts.join('，')
+ }
  function steal(u,t){
   const s=S(u),src=sourceOf(t),def=C.heroes[src]?.skills?.[3];
   if(!def){
@@ -182,6 +204,7 @@ window.installChainbreaker=function(m,env){
   const rank=rk(u,3);s.lockout[t.id]=now()+lockDuration(u,src);
   let skill={...JSON.parse(JSON.stringify(def)),key:'R',maxRank:R_SKILL.maxRank,mana:0,stolenFrom:src,
    name:'夺来的 · '+def.name,desc:'（夺自'+C.heroes[src].name+'）'+(def.desc||'')};
+  configureLoanDamage(skill,src);
   let b=s.stolen={hero:src,name:C.heroes[src].name,skill,variant:snapshot(t,src),nativeCd:0,
    until:now()+P.R.hold,table:[...C.heroes[src].skills.slice(0,3),skill],baseSkills:u.skills.slice(0,3),
    saved:{color:u.color,radius:u.radius,attackForm:u.attackForm,energy:u.energy,maxEnergy:u.maxEnergy,entropy:u.entropy,evolutions:u.evolutions}};
@@ -450,8 +473,8 @@ window.installChainbreaker=function(m,env){
   attackStart(u,t,p){
    if(formAttack(u)){
     p.loanForm=active(u).hero;
-    if(blade(u))p.attack+=P.R.ap_to_bonus_ad*(u.ap||0);
-    delegate(u,'attackStart',t,p)
+    delegate(u,'attackStart',t,p);
+    if(p.blade)p.bonusAttackDamage=ChampionRules.ultimateAD(u,'bonus')
    }
   },
   attackPacket(u,t,p){
