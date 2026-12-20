@@ -27,7 +27,7 @@ function optimizeHero(id){
  // 原出装：跳过 V21 出装表，取更早的推荐
  const prev=window_prev(h);const cur=(prev(id)||[]).filter(x=>I.get(x)).slice(0,6);
  const role=String(C.heroes[id].role||''),tank=TANKS.includes(id),fighter=!tank&&/战士|斗士|先手/.test(role);
- const dmgType=(()=>{let n={physical:0,magic:0};for(let x of cur)if(n[I.get(x)?.category]!=null)n[I.get(x).category]++;return n.magic>n.physical?'magic':'physical'})();
+ const dmgType=(()=>{let n={physical:0,magic:0};for(let x of cur)if(n[I.get(x)?.category]!=null)n[I.get(x).category]++;let sk=(C.heroes[id].skills||[]).filter(x=>x.damageType);if(sk.length&&sk.every(x=>x.damageType==='magic')&&C.heroes[id].stats?.mana>0)return 'magic';if(!cur.length){for(let x of sk)if(n[x.damageType]!=null)n[x.damageType]++}return n.magic>n.physical?'magic':'physical'})();
  const A=tank?.35:fighter?.5:.7;
  const all=C.items.filter(i=>i.tier==='LEGENDARY'&&!i.boots&&!i.shopHidden&&(i.availableModes||['SR']).includes('SR')&&(tank?i.category==='defense':(i.category===dmgType||i.category==='defense'))).map(i=>i.id);
  const group=x=>['mortal','LORD_DOMINIKS_REGARDS','SERYLDAS_GRUDGE'].includes(x)?'lastwhisper':['void','CRYPTBLOOM'].includes(x)?'voidpen':null;
