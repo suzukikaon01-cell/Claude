@@ -14,7 +14,7 @@ const P=id=>C.heroParams?.[id]||{};
 function dmg(type,text){return '<span style="color:'+(COLOR[type]||'#fff')+';font-weight:600">'+text+'</span>'}
 function colorize(t){return esc(t).replace(/(物理伤害)/g,dmg('physical','$1')).replace(/(魔法伤害)/g,dmg('magic','$1')).replace(/(真实伤害)/g,dmg('true','$1')).replace(/((?:回复|恢复|治疗)[^，。；（）]*?(?:生命|法力)?(?:值)?)(?=[，。；（）]|$)/g,m=>'<span style="color:#6ee07a;font-weight:600">'+m+'</span>')}
 // 一行伤害：label：base[ + x%额外AD][ + x%AD][ + x%AP][ + extra] = total 类型伤害 [×hits]
-function line(u,o){let r=o.r,base=at(o.base,r)||0,total=base,parts=[list(o.base)];
+function line(u,o){let r=o.r,base=at(o.base,r)||0,total=base,parts=o.skipZero&&!base?[]:[list(o.base)];
  for(let [k,label,val] of [['bad','额外AD',bonus(u)],['ad','AD',u.attack||0],['ap','AP',u.ap||0]])if(o[k]){let c=at(o[k],r);parts.push(Array.isArray(o[k])?o[k].map(pct).join('/')+label:pct(c)+label);total+=c*val}
  if(o.extra)parts.push(o.extra);if(o.extraVal)total+=o.extraVal;if(o.mult)total*=o.mult;
  let tail=o.hits?' ×'+o.hits:'';return '<div class="tt-line"><span class="tt-k">'+esc(o.label)+'</span> '+esc(parts.join(' + '))+' = '+dmg(o.type,n(total)+' '+TYPE[o.type]+'伤害')+esc(tail)+(o.note?' <small>'+esc(o.note)+'</small>':'')+'</div>'}
@@ -44,14 +44,14 @@ const SPECS={
   P:u=>{let p=P('sett').P;return text('左右拳交替，右拳出拳速度×'+n(p.right_punch_speed_multiplier)+'，右拳额外')+line(u,{r:1,label:'右拳额外',base:p.right_punch_damage_per_level*lvl(u),bad:p.right_punch_bonus_ad_ratio,type:'physical'})+text('生命越低回复越快。')},
   0:u=>{let p=P('sett').Q,r=rk(u,0);return header(u,0)+line(u,{r,label:'每拳',base:p.damage_flat,type:'physical',extra:pct(p.target_max_hp_pct)+'目标最大生命',hits:p.empowered_attacks})+text('冲向敌方英雄时移速+'+pct(p.bonus_ms)+'（'+n(p.duration)+'秒），强化接下来2次普攻。')},
   1:u=>{let p=P('sett').W,s=u.skills[1],r=rk(u,1),grit=u.settState?.grit??u.grit??0;return header(u,1)+line(u,{r,label:'轰拳',base:s.damage,type:'physical',extra:pct(p.center_damage_pct)+'豪意（每点额外AD +'+n(p.center_damage_bonus_ad_increment*100)+'%）',note:'中间窄条为'+'真实伤害'})+text('消耗全部豪意（当前'+n(grit)+'）转化为护盾（3秒），前方梯形区域长'+n(s.range)+'，中间造成真实伤害，两侧造成物理伤害。')},
-  2:u=>{let p=P('sett').E,r=rk(u,2);return header(u,2)+line(u,{r,label:'伤害',base:p.damage,ad:p.total_ad_ratio,type:'physical'})+text('前摇0.25秒，双向拉拽两侧各225码（宽175）。两侧都拉到敌人：眩晕'+n(p.stun_duration)+'秒；否则减速'+pct(p.slow)+'。')},
+  2:u=>{let p=P('sett').E,r=rk(u,2);return header(u,2)+line(u,{r,label:'伤害',base:p.damage,ad:p.total_ad_ratio,type:'physical'})+text('前摇0.25秒，双向拉拽两侧各'+n(u.skills[2].range)+'码（宽'+n(u.skills[2].width)+'）。两侧都拉到敌人：眩晕'+n(p.stun_duration)+'秒；否则减速'+pct(p.slow)+'。')},
   3:u=>{let p=P('sett').R,r=rk(u,3);return header(u,3)+line(u,{r,label:'落地伤害',base:p.damage,bad:p.bonus_ad_ratio,type:'physical',extra:list(p.victim_bonus_hp_ratio.map(v=>v*100))+'%被抓目标额外生命'})+text('压制敌方英雄并抱摔，落地范围伤害（边缘最低40%）并减速'+pct(p.slow)+'。')}},
  cassidy:{
   0:u=>{let p=P('cassidy').Q,r=rk(u,0),ammo=u.cassidyState?.ammo??6;return header(u,0,'无消耗')+line(u,{r,label:'每发子弹',base:p.damage,ad:p.ad_ratio,type:'physical',hits:ammo,note:'当前弹匣 '+ammo+' 发，可暴击（175%）'})+text(u.skills[0].desc)},
   3:u=>{let p=P('cassidy').R,r=rk(u,3);return header(u,3,'无消耗')+line(u,{r,label:'每个目标（×1）',base:p.damage,bad:p.bonus_ad_ratio,type:'physical',extra:list((p.missing_hp_ratio||[]).map(v=>v*100))+'%目标已损失生命值',note:'基础+额外AD部分满叠伤 ×'+n(p.charge_max_mult)+'；已损失生命值部分不叠加；不能暴击'})+text(u.skills[3].desc)}},
  darius:{
   P:u=>{let p=P('darius').P;return line(u,{r:1,label:'出血（5秒）',base:+byLvl(p.bleed_base_min,p.bleed_base_max,u).toFixed(1),bad:p.bleed_bonus_ad_ratio,type:'physical',note:'每层，最多5层'})+text('叠满5层触发血怒：攻击力+'+n(byLvl(p.noxian_might_ad_min,p.noxian_might_ad_max,u))+'，持续'+n(p.noxian_might_duration)+'秒。')},
-  0:u=>{let p=P('darius').Q,r=rk(u,0);return header(u,0)+line(u,{r,label:'外圈',base:p.outer_damage,ad:p.outer_ad_ratio,type:'physical'})+line(u,{r,label:'内圈',base:p.inner_damage,ad:p.inner_ad_ratio,type:'physical'})+text('前摇'+n(p.windup)+'秒。外圈每命中一名英雄回复'+pct(p.heal_missing_hp_per_target)+'已损失生命（最多'+pct(p.heal_missing_hp_cap)+'）。')},
+  0:u=>{let p=P('darius').Q,r=rk(u,0);return header(u,0)+text('斧柄半径 '+(+p.inner_radius.toFixed(2))+' 码，斧刃外沿 '+p.outer_radius+' 码。')+line(u,{r,label:'外圈',base:p.outer_damage,ad:p.outer_ad_ratio,type:'physical'})+line(u,{r,label:'内圈',base:p.inner_damage,ad:p.inner_ad_ratio,type:'physical'})+text('前摇'+n(p.windup)+'秒。外圈每命中一名英雄回复'+pct(p.heal_missing_hp_per_target)+'已损失生命（最多'+pct(p.heal_missing_hp_cap)+'）。')},
   1:u=>{let p=P('darius').W,r=rk(u,1);return header(u,1)+line(u,{r,label:'强化普攻额外',base:0,ad:p.total_ad_bonus_ratio,type:'physical'})+text('下次普攻减速'+pct(p.slow)+'（'+n(p.slow_duration)+'秒）；击杀返还法力和一半冷却。')},
   2:u=>{let p=P('darius').E,r=rk(u,2);return header(u,2)+text('被动：护甲穿透'+list(p.armor_penetration.map(v=>+(v*100).toFixed(2)))+'%。主动：扇形拉拽到身前，击飞'+n(p.airborne_duration)+'秒，落地减速'+pct(p.landing_slow_pct)+'。')},
   3:u=>{let p=P('darius').R,r=rk(u,3),stacks=Math.min(p.max_bleed_stacks,0);return header(u,3)+line(u,{r,label:'断头台',base:p.base_true_damage,ad:p.total_ad_ratio,type:'true',note:'每层出血+20%，5层翻倍'})+text('击杀刷新R并触发血怒。')}},
@@ -83,7 +83,33 @@ const SPECS={
 
 // 通用：其它英雄用技能对象上的 damage / adRatio / bonusAdRatio / apRatio 计算，说明取前两句。
 function short(desc){let t=String(desc||'').split(/冷却 [\d./]+ ?秒 ·|\n/)[0].trim(),parts=t.split('。').filter(Boolean);return parts.slice(0,2).join('。')+(parts.length?'。':'')}
+// 借招面板只展示当前大招参与转化的伤害项，避免再从原英雄的描述解析一次。
+function loanDamage(u,s,r){
+ const src=s.stolenFrom,p=P(src).R,c=s.adConversion;
+ function scaled(label,base,ad,bad,opts={}){
+  const ap=(at(ad,r)||0)*c.total+(at(bad,r)||0)*c.bonus;
+  return line(u,{r,label,base:at(base,r),ad:at(ad,r),bad:at(bad,r),ap,type:s.damageType,skipZero:true,...opts})
+ }
+ if(src==='xuefeng'){
+  const weak=p.vital_base_maxhp_true_damage_pct+(p.vital_bonus_pct_per_100_bonus_ad||0)*ChampionRules.ultimateAD(u,'bonus')/100
+   +(p.vital_bonus_pct_per_100_total_ad||0)*ChampionRules.ultimateAD(u,'total')/100;
+  return scaled('每段斩击',0,p.total_ad_ratio_per_strike_pct,0,{hits:p.strike_count})+text('每处弱点造成目标最大生命 '+pct(weak)+' 的真实伤害')
+ }
+ if(src==='longsword_hunter')return scaled('小居合合计',0,p.small_iai_total_ad_ratio_pct,0)
+  +scaled('居合反击',p.spirit_iai_base_damage,0,p.spirit_iai_bonus_ad_ratio_pct);
+ if(src==='dio'){
+  const rate=at(p.damage_settlement_base_pct,r)+p.damage_settlement_pct_per_total_ad*ChampionRules.ultimateAD(u,c.total?'total':'bonus');
+  return text('时停伤害结算倍率 '+pct(rate))
+ }
+ const extra=src==='anvil'?{extra:pct(p.maxhp_ratio)+'最大生命',extraVal:p.maxhp_ratio*u.maxHp}:
+  src==='great_sword'?{mult:1+p.full_charge_bonus,note:'已计满蓄力'}:{};
+ return scaled(src==='genji'?'每刀':'基础段',s.damage,s.adRatio,s.bonusAdRatio,extra)
+}
 function generic(u,i){let s=u.skills[i],r=rk(u,i),html=header(u,i);
+ if(i===3&&s.stolenFrom&&s.adConversion){
+  return html+loanDamage(u,s,r)+text(s.desc.split('\n').at(-1))+text(short(s.desc))
+ }
+ if(i===3&&u.hero==='chainbreaker'&&!s.stolenFrom)return html+text(s.desc);
  if(Array.isArray(s.damage)||(typeof s.damage==='number'&&s.damage>0)){let type=s.damageType==='magic'?'magic':s.damageType==='true'?'true':'physical';html+=line(u,{r,label:'伤害',base:s.damage,ad:s.adRatio,bad:s.bonusAdRatio,ap:s.apRatio,type})}
  if(Array.isArray(s.shield)||s.shield>0)html+='<div class="tt-line"><span class="tt-k">护盾</span> '+esc(list(s.shield))+(s.apRatio&&!s.damage?' + '+pct(at(s.apRatio,r))+'AP':'')+'</div>';
  html+=textDamage(u,i,s.desc);return html+text(short(s.desc))}
@@ -101,7 +127,7 @@ function textDamage(u,i,desc){let r=rk(u,i),out='',seen=new Set,stat={'额外AD'
   if(i===2){let e=p.E;out+='<div class="tt-line"><span class="tt-k">灵魂传导</span> '+pct(at(e.damage_transfer_base_pct??e.transfer_base_pct,r)+(e.damage_transfer_per_100_total_ad_pct??e.transfer_per_100_ad)*(u.attack||0)/100)+'</div>'}}
  if(u.hero==='zarya'){let p=P('zarya'),pp=p.P,en=u.v11State?.energy||0,mult=1+(pp.damage_per_energy||0)*en;if(i===-1&&pp.aa_interval){let lv=Math.max(0,Math.min(1,((u.level||1)-1)/17)),d=(pp.aa_base_min+(pp.aa_base_max-pp.aa_base_min)*lv+pp.aa_ad_ratio*(u.attack||0)+pp.aa_maxhp_ratio*(u.maxHp||0)+pp.aa_ap_ratio*(u.ap||0))*mult,r=pp.aa_radius_min+(pp.aa_radius_max-pp.aa_radius_min)*Math.min(1,en/pp.energy_max);out+='<div class="tt-line"><span class="tt-k">粒子榴弹</span> '+dmg('magic',n(d)+' 魔法伤害')+' · 爆炸半径 '+n(r)+'（当前能量 '+n(Math.round(en))+'）</div>'}
   if(i===3&&p.R.maxhp_ratio){out='<div class="tt-line"><span class="tt-k">含最大生命与能量</span> '+dmg('magic',n((at(p.R.base_damage,r)+p.R.ap_ratio*(u.ap||0)+p.R.maxhp_ratio*(u.maxHp||0))*mult)+' 魔法伤害')+'</div>'}
-  if(i===0&&p.Q.laser_dps)out+='<div class="tt-line"><span class="tt-k">当前能量增伤</span> ×'+n(mult)+'</div>'}
+  if(i===0&&p.Q.laser_dps){let q=p.Q,d=(at(q.laser_dps,r)+q.laser_maxhp_ratio*(u.maxHp||0)+q.laser_ap_ratio*(u.ap||0))*mult;out='<div class="tt-line"><span class="tt-k">激光每秒</span> '+dmg('magic',n(d)+' 魔法伤害')+' · 每次 '+n(d*q.laser_tick)+'（已计能量 ×'+n(mult)+'）</div>'}}
  if(u.hero==='xuefeng'&&i===-1){let p=P('xuefeng').R;if(p.vital_heal_flat){let one=p.vital_base_maxhp_true_damage_pct+p.vital_bonus_pct_per_100_bonus_ad*bonus(u)/100,lv=Math.max(0,Math.min(1,((u.level||1)-1)/17));out+='<div class="tt-line"><span class="tt-k">弱点</span> '+dmg('true',pct(one)+' 目标最大生命 真实伤害')+' · <span style="color:#6ee07a;font-weight:600">回复 '+n(p.vital_heal_flat[0]+(p.vital_heal_flat[1]-p.vital_heal_flat[0])*lv)+' 生命</span></div>'}}
  if(u.hero==='xuefeng'&&i===3){let p=P('xuefeng').R;if(p.vital_bonus_pct_per_100_bonus_ad!=null){let one=p.vital_base_maxhp_true_damage_pct+p.vital_bonus_pct_per_100_bonus_ad*bonus(u)/100,lv=Math.max(0,Math.min(1,((u.level||1)-1)/17)),hp=p.vital_heal_flat?p.vital_heal_flat[0]+(p.vital_heal_flat[1]-p.vital_heal_flat[0])*lv:0,ps=at(p.heal_per_second,r)+p.heal_per_second_bonus_ad_ratio*bonus(u);
   out+='<div class="tt-line"><span class="tt-k">每处弱点</span> '+dmg('true',pct(one)+' 目标最大生命 真实伤害')+'（4处合计 '+pct(one*4)+'）</div><div class="tt-line"><span class="tt-k">击破弱点</span> <span style="color:#6ee07a;font-weight:600">回复 '+n(hp)+' 生命</span> · 2秒内衰减的20%移速</div><div class="tt-line"><span class="tt-k">回血阵</span> <span style="color:#6ee07a;font-weight:600">每秒 '+n(ps)+'，持续2～5秒（最多 '+n(ps*5)+'）</span></div>'}}

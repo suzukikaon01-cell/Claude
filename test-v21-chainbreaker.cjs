@@ -3,18 +3,51 @@ const make=require('./test-harness.cjs'),assert=require('assert');let n=0;const 
 const fx=()=>{let h=make(),u=h.a.reset('chainbreaker');for(let i=0;i<4;i++)u.skillRanks[i]=1;let t=h.a.enemy('garen',u.x+300,u.y);t.hp=t.maxHp=1e5;t.mr=0;t.stun=0;return{h,u,t}};
 const dmg=(h,t,idx)=>h.a.m.core.history().filter(e=>e.type==='DamageApplied'&&e.targetId===t.id&&(!idx||e.hitIndex===idx)).reduce((a,e)=>a+e.amount,0);
 test('registered with mana and scaled stats',()=>{let{u}=fx();assert.equal(u.name,'缚链者');assert.equal(u.maxHp,525);assert.equal(u.maxMana,280);assert.equal(u.range,125)});
-test('Q: chains cross at the chosen point, explosion lands there after 0.5s',()=>{let{h,u,t}=fx();t.x=u.x+400;t.stun=99;h.ready(u,0);assert(h.a.cast(u,0,{x:t.x,y:t.y}));h.step(.3,.02);assert(dmg(h,t,'q-lash')>0,'lash');assert.equal(dmg(h,t,'q-blast'),0,'not yet');h.step(.3,.02);assert(dmg(h,t,'q-blast')>0,'blast')});
-test('Q: clicked point beyond range is clamped to 505',()=>{let{h,u,t}=fx();t.x=u.x+505;t.stun=99;h.ready(u,0);h.a.cast(u,0,{x:u.x+900,y:u.y});h.step(.7,.02);assert(dmg(h,t,'q-blast')>0)});
+test('Q: 0.15s windup, 0.50s animated flight, 0.50s explosion delay',()=>{
+ const {h,u,t}=fx();t.x=u.x+400;t.stun=99;h.ready(u,0);
+ const start=h.a.time;assert(h.a.cast(u,0,{x:t.x,y:t.y}));
+ h.step(.14);assert(u.pendingCast);assert.equal(u.chainState.q.length,0);
+ h.step(.02);const q=u.chainState.q[0],flight=u.chainState.fx.find(f=>f.kind==='qthrow');
+ h.close(flight.start-start,.15);h.close(flight.life,.5);h.close(q.land,flight.start+flight.life);
+ h.close(q.at-q.land,.5);assert(!q.landed);
+ h.step(.48);assert.equal(dmg(h,t,'q-lash'),0);assert(!h.a.m.core.canMove(u));
+ h.step(.02);assert(dmg(h,t,'q-lash')>0);assert(h.a.m.core.canMove(u));
+ h.step(.48);assert.equal(dmg(h,t,'q-blast'),0);
+ h.step(.02);assert(dmg(h,t,'q-blast')>0);
+ const hits=h.a.m.core.history().filter(e=>e.type==='DamageApplied'&&e.targetId===t.id);
+ for(const [name,at] of [['q-lash',.65],['q-blast',1.15]]){
+  const events=hits.filter(e=>e.hitIndex===name);assert.equal(events.length,1);h.close(events[0].time-start,at)
+ }
+});
+test('Q: clicked point beyond range is clamped to 505',()=>{let{h,u,t}=fx();t.x=u.x+505;t.stun=99;h.ready(u,0);h.a.cast(u,0,{x:u.x+900,y:u.y});h.step(1.3,.02);assert(dmg(h,t,'q-blast')>0)});
 test('W leaps to the target; heals only from heroes, doubled under 40% HP',()=>{let{h,u,t}=fx();t.x=u.x+250;t.stun=99;h.ready(u,1);u.hp=u.maxHp*.3;let hp=u.hp;assert(h.a.cast(u,1,t));h.step(.4,.02);assert(dmg(h,t,'w')>0);assert(Math.hypot(t.x-u.x,t.y-u.y)<80,'leapt');assert(u.hp-hp>=130,'doubled heal '+(u.hp-hp))});
-test('E dashes 260, recast chain knocks up and pulls',()=>{let{h,u,t}=fx();t.x=u.x+600;t.stun=99;h.ready(u,2);let x0=u.x;h.a.cast(u,2,{x:u.x+500,y:u.y});h.step(.3,.02);assert(Math.abs(u.x-x0-260)<5);assert(h.a.cast(u,2,{x:t.x,y:t.y}));h.step(.6,.02);assert(dmg(h,t,'e')>0);assert(Math.hypot(t.x-u.x,t.y-u.y)<80)});
-test('passive: skills grant charges (max 3), +80% AS, attack spends one',()=>{let{h,u,t}=fx();let as0=u.attackSpeed;let K=h.a.m.chainbreaker;for(let i=0;i<4;i++){h.ready(u,0);h.a.cast(u,0,{x:t.x,y:t.y});h.step(.05,.02)}assert.equal(K.state(u).charges,3);h.step(.05,.02);assert(u.attackSpeed>as0*1.5,'as');t.x=u.x+100;u.attackCd=0;u.attackRecovery=0;u.pendingAttack=null;h.a.attack(u,t);h.step(.6,.02);assert.equal(K.state(u).charges,2);assert(dmg(h,t,'chain-p')>0)});
-test('R steals the enemy ultimate and casts it with own rank',()=>{let{h,u,t}=fx();let v=h.a.enemy('lux',u.x+400,u.y);for(let i=0;i<4;i++)v.skillRanks[i]=1;h.ready(u,3);assert(h.a.cast(u,3,v));h.step(.4,.02);let K=h.a.m.chainbreaker;assert.equal(K.state(u).stolen?.hero,'lux');t.x=u.x+400;t.y=u.y;t.stun=99;let hp=t.hp;assert(h.a.cast(u,3,{x:t.x,y:t.y}));h.step(.5,.02);assert(hp-t.hp>0,'lux beam hit');assert.equal(u.hero,'chainbreaker');assert(u.cd[3]>30,'own R cooldown')});
+test('E dashes 260, recast chain knocks up and pulls',()=>{let{h,u,t}=fx();t.x=u.x+600;t.stun=99;h.ready(u,2);let x0=u.x;h.a.cast(u,2,{x:u.x+500,y:u.y});h.step(.3,.02);assert(Math.abs(u.x-x0-260)<5);assert(h.a.cast(u,2,{x:t.x,y:t.y}));h.step(.15,.01);assert.equal(dmg(h,t,'e'),0);assert(Math.abs(u.chainState.eChain.travel-202.5)<1);h.step(.15,.01);assert(u.displacement&&u.x<x0+450);h.step(.32,.01);assert(dmg(h,t,'e')>0);assert(Math.hypot(t.x-u.x,t.y-u.y)<80)});
+test('passive: skills grant charges (max 3), +125% AS, attack spends one',()=>{let{h,u,t}=fx();let as0=u.attackSpeed;let K=h.a.m.chainbreaker;for(let i=0;i<4;i++){h.ready(u,0);h.a.cast(u,0,{x:t.x,y:t.y});h.step(.77,.01)}assert.equal(K.state(u).charges,3);h.step(.05,.02);assert(u.attackSpeed>as0*1.5,'as');t.x=u.x+100;u.attackCd=0;u.attackRecovery=0;u.pendingAttack=null;h.a.attack(u,t);h.step(.6,.02);assert.equal(K.state(u).charges,2);assert(dmg(h,t,'chain-p')>0)});
+test('R steals the enemy ultimate and casts it with own rank',()=>{let{h,u,t}=fx();let v=h.a.enemy('lux',u.x+400,u.y);for(let i=0;i<4;i++)v.skillRanks[i]=1;h.ready(u,3);assert(h.a.cast(u,3,v));h.step(.4,.02);let K=h.a.m.chainbreaker;assert.equal(K.state(u).stolen?.hero,'lux');t.x=u.x+400;t.y=u.y;t.stun=99;let hp=t.hp;assert(h.a.cast(u,3,{x:t.x,y:t.y}));h.step(.5,.02);assert.equal(t.hp,hp,'preserve laser windup');h.step(.6,.02);assert(hp-t.hp>0,'lux beam hit');assert.equal(u.hero,'chainbreaker');assert(u.cd[3]>30,'own R cooldown')});
 test('R: same enemy locked out for 200% of its ult cooldown',()=>{let{h,u}=fx();let v=h.a.enemy('garen',u.x+300,u.y);for(let i=0;i<4;i++)v.skillRanks[i]=1;h.ready(u,3);h.a.cast(u,3,v);h.step(.4,.02);let K=h.a.m.chainbreaker;K.state(u).stolen=null;u.skills[3]=h.C.heroes.chainbreaker.skills[3];h.ready(u,3);assert.equal(h.a.cast(u,3,v),false,'locked out')});
+test('E2 aims at a hero 420 away before a closer minion and expires after 3.5s',()=>{
+ let {h,u,t}=fx();t.x=u.x+680;t.stun=99;h.ready(u,2);
+ assert(h.a.cast(u,2,t));h.step(.24,.01);assert(Math.abs(t.x-u.x-420)<4);
+ let min=h.a.enemy('lux',u.x,u.y+90);min.type='minion';min.hp=10;min.stun=99;
+ let info=()=>h.a.m.chainbreaker.panel(u,2);assert(info().remaining>.9);assert.equal(info().icon,'链');assert(h.a.autoAim(2).target===t);h.step(3.4,.02);assert(h.a.autoAim(2).target===min);assert.equal(info().icon,'挣');assert.equal(info().remaining,0)
+});
+test('fast EE tracks the enemy even when they are attacking the caster',()=>{
+ let {h,u,t}=fx();t.x=u.x-675;t.stun=99;t.target=u;h.ready(u,2);
+ assert(h.a.cast(u,2,t));assert(h.a.cast(u,2,t));h.step(.28,.01);
+ let c=u.chainState.eChain;assert(c&&Math.cos(c.a)<-.99);
+ assert(h.a.attack(u,t));h.step(.94,.01);assert(dmg(h,t,'e')>0);assert(dmg(h,t,'chain-p')>0)
+});
+test('Q rejects W through windup and flight; W is available before the explosion',()=>{
+ let {h,u,t}=fx();t.x=u.x+130;t.stun=99;t.target=u;
+ assert(h.a.cast(u,0,t));assert(!h.a.cast(u,1,t));h.step(.25);
+ assert(!h.a.cast(u,1,t));h.step(.41);assert(!u.cd[1]);assert(h.a.cast(u,1,t));h.step(.32);
+ assert(dmg(h,t,'w')>0);assert(t.hp<=t.maxHp-70)
+});
 test('combo E E A W A Q A flows without stalls (<3s, 3 basics)',()=>{let h=make(),u=h.a.reset('chainbreaker');u.level=11;u.skillRanks=[3,3,3,1];h.a.recalc(u);u.mp=u.maxMana;let t=h.a.enemy('garen',u.x+560,u.y);t.hp=t.maxHp=1e5;t.stun=999;let basics=0;h.a.m.core.on('DamageApplied',e=>{if(e.sourceId===u.id&&e.targetId===t.id&&e.basic)basics++});
  const steps=[()=>h.a.cast(u,2,{x:t.x,y:t.y}),()=>h.a.cast(u,2,{x:t.x,y:t.y}),'A',()=>h.a.cast(u,1,t),'A',()=>h.a.cast(u,0,{x:t.x,y:t.y}),'A'];let T0=h.a.time;
  for(const f of steps){let st=h.a.time;if(f==='A'){let b0=basics;while(basics===b0&&h.a.time-st<2){h.a.attack(u,t);h.step(.02,.01)}assert(basics>b0,'attack landed')}else{let ok=false;while(!ok&&h.a.time-st<2){ok=f();if(!ok)h.step(.02,.01)}assert(ok,'cast');h.step(.02,.01)}}
  assert(h.a.time-T0<3,'combo took '+(h.a.time-T0).toFixed(2));assert.equal(basics,3)});
-test('passive attack speed bonus applies immediately (+125%)',()=>{let{h,u,t}=fx();let as0=u.attackSpeed;h.ready(u,0);h.a.cast(u,0,{x:t.x,y:t.y});assert(u.attackSpeed>=as0*2.2,'as '+as0+'→'+u.attackSpeed)});
+test('passive attack speed bonus applies upon completion of windup (+125%)',()=>{let{h,u,t}=fx();let as0=u.attackSpeed;h.ready(u,0);h.a.cast(u,0,{x:t.x,y:t.y});h.step(.16,.01);assert(u.attackSpeed>=as0*2.2,'as '+as0+'→'+u.attackSpeed)});
 test('items registered at 3000 gold',()=>{let h=make(),I=h.env.ItemSystem;for(let id of ['STORM_EDGE','SIEGE_MAUL','RECOIL_ARC']){assert(I.get(id),id);assert.equal(I.get(id).cost,3000)}});
 test('Storm Edge chains on 4th attack',()=>{let h=make(),u=h.a.reset('ashe');u.items=['STORM_EDGE'];h.a.recalc(u);let t=h.a.enemy('garen',u.x+200,u.y),m=h.a.enemy('garen',u.x+300,u.y);t.hp=t.maxHp=m.hp=m.maxHp=1e5;let hp=m.hp;for(let i=0;i<4;i++){u.attackCd=0;u.attackRecovery=0;u.pendingAttack=null;h.a.attack(u,t);h.step(.6,.02)}assert(hp-m.hp>0)});
 test('Siege Maul reduces damage when alone',()=>{let h=make(),g=h.a.reset('garen');g.items=['SIEGE_MAUL'];h.a.recalc(g);let x=h.a.enemy('ashe',g.x+100,g.y),hp=g.hp;h.a.m.deal(g,100,x,'physical',{});let a=hp-g.hp;let g2=make().a.reset('garen'),h2=make();assert(a<100)});

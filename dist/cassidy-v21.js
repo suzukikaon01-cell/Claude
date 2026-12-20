@@ -77,7 +77,7 @@ window.installCassidy=function(m,env){
  // 每个目标独立叠伤：锁定完成后，目标在视野内被持续瞄准的时间越长，倍率增长越快（二次曲线），最高 6 倍
  function targetMult(L){let r=P.R,k=Math.max(0,Math.min(1,(L?.charge||0)/(r.max_charge-r.lock_time)));return 1+(r.charge_max_mult-1)*Math.pow(k,r.charge_curve)}
  // 预计伤害（未计算护甲与暴击）：基础 + 额外AD + 目标已损失生命值，乘该目标的叠伤倍率
- function previewDamage(u,t,L){let r=P.R,st=['tower','nexus','inhibitor'].includes(t.type),v=(at(r.damage,u,3)+at(r.bonus_ad_ratio,u,3)*bonusAD(u))*targetMult(L)+(st?0:at(r.missing_hp_ratio,u,3)*Math.max(0,(t.maxHp||0)-(t.hp||0)));return st||t.type==='monster'?v*r.pve_ratio:v}
+ function previewDamage(u,t,L){let r=P.R,st=['tower','nexus','inhibitor'].includes(t.type),v=(at(r.damage,u,3)+at(r.bonus_ad_ratio,u,3)*ChampionRules.ultimateAD(u,'bonus'))*targetMult(L)+(st?0:at(r.missing_hp_ratio,u,3)*Math.max(0,(t.maxHp||0)-(t.hp||0)));return st||t.type==='monster'?v*r.pve_ratio:v}
  // 是否足以击杀：按目标护甲（计入麦克雷穿甲）折算后的预计伤害 ≥ 当前生命+护盾（不计暴击）
  function killRatio(u,t,L){let a=t.armor||0;if(a>0)a=Math.max(0,a*(1-(u.armorPenPct||0))-(u.armorPenFlat||0));let mult=ChampionRules.resistanceMultiplier(a)*(window.GameModes?.balance?.(t,'damage_taken_multiplier')??1),pool=Math.max(1,(t.hp||0)+(t.shield||0));return previewDamage(u,t,L)*mult/pool}
  function lethal(u,t,L){return killRatio(u,t,L)>=1}
@@ -86,7 +86,7 @@ window.installCassidy=function(m,env){
  function fireDeadeye(u){let s=S(u),d=s.dead;if(!d)return false;s.volley={event:d.event,next:now(),queue:d.locks.map(L=>({L,mult:targetMult(L),lockedOk:(L.prog||0)>=P.R.lock_time}))};s.dead=null;return true}
  function shoot(u,item,event){let d={event},r=P.R,n=0,L=item.L,t=L.t;if(!item.lockedOk||!lockable(u,t)){fx(u,{kind:'deadMiss',x:t.x,y:t.y,life:.5});return}
    let wall=!los(u,t),blk=blocker(u,t);if(wall&&!blk){let wp=wallPoint(u,t);fx(u,{kind:'deadShot',x0:u.x,y0:u.y,x1:wp.x,y1:wp.y,life:.35});return}
-   let mult=item.mult,hitT=blk||t,dmg=(at(r.damage,u,3)+at(r.bonus_ad_ratio,u,3)*bonusAD(u))*mult,structure=['tower','nexus','inhibitor'].includes(hitT.type),missDmg=structure?0:at(r.missing_hp_ratio,u,3)*Math.max(0,(hitT.maxHp||0)-(hitT.hp||0));if(hitT.team!==u.team){let crit=false;dmg+=missDmg;if(structure||hitT.type==='monster')dmg*=r.pve_ratio;if(m.deal(hitT,dmg,u,'physical',{event:d.event,once:true,hitIndex:'deadeye:'+t.id,abilityId:3,displayCritical:crit,critical:crit})){n++;core.emit('AbilityHit',u,hitT,{castId:d.event?.castId,abilityId:3})}}fx(u,{kind:'deadShot',x0:u.x,y0:u.y,x1:hitT.x,y1:hitT.y,life:.35})
+   let mult=item.mult,hitT=blk||t,dmg=(at(r.damage,u,3)+at(r.bonus_ad_ratio,u,3)*ChampionRules.ultimateAD(u,'bonus'))*mult,structure=['tower','nexus','inhibitor'].includes(hitT.type),missDmg=structure?0:at(r.missing_hp_ratio,u,3)*Math.max(0,(hitT.maxHp||0)-(hitT.hp||0));if(hitT.team!==u.team){let crit=false;dmg+=missDmg;if(structure||hitT.type==='monster')dmg*=r.pve_ratio;if(m.deal(hitT,dmg,u,'physical',{event:d.event,once:true,hitIndex:'deadeye:'+t.id,abilityId:3,displayCritical:crit,critical:crit})){n++;core.emit('AbilityHit',u,hitT,{castId:d.event?.castId,abilityId:3})}}fx(u,{kind:'deadShot',x0:u.x,y0:u.y,x1:hitT.x,y1:hitT.y,life:.35})
   fx(u,{kind:'muzzle',x:u.x,y:u.y,angle:Math.atan2(t.y-u.y,t.x-u.x),life:.25,big:true});sound(u,180,.18);u.angle=Math.atan2(t.y-u.y,t.x-u.x)}
  function cancelDeadeye(u){let s=S(u);if(s.dead){s.dead=null;fx(u,{kind:'deadCancel',x:u.x,y:u.y,life:.4})}}
  let audio=null;function sound(u,f,d){if(!u?.player||typeof AudioContext==='undefined')return;try{audio??=new AudioContext();let o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=f;g.gain.value=.025;g.gain.exponentialRampToValueAtTime(.0005,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
@@ -126,7 +126,7 @@ window.installCassidy=function(m,env){
  };
 
  // ---- 绘制：弹药、弹道、枪口火焰、翻滚残影、闪光弹、神枪手锁定 ----
- function draw(ctx,viewer){let T=now();for(let u of units()){if(u.hero!==ID)continue;let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;
+ function draw(ctx,viewer){let T=now();for(let u of units()){if((u.hero!==ID&&u.chainState?.borrow?.hero!==ID&&u.pendingCast?.loan?.hero!==ID))continue;let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;
   s.fx=s.fx.filter(f=>T-f.start<f.life);
   for(let f of s.fx){let k=(T-f.start)/f.life;ctx.save();ctx.globalAlpha=1-k;
    if(f.kind==='tracer'||f.kind==='deadShot'){ctx.strokeStyle=f.kind==='deadShot'?'#ffe9a8':'#fff2c6';ctx.lineWidth=f.kind==='deadShot'?6:2.5;ctx.beginPath();ctx.moveTo(f.x0,f.y0);ctx.lineTo(f.x1,f.y1);ctx.stroke();if(f.hit||f.kind==='deadShot'){ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(f.x1,f.y1,f.kind==='deadShot'?22*(1-k)+6:8*(1-k)+3,0,TAU);ctx.fill()}}
@@ -155,7 +155,7 @@ window.installCassidy=function(m,env){
    ctx.restore()}}
   hud(viewer)}
  // ---- DOM：技能栏旁的弹药/锁定/蓄力显示 + 神枪手镜头暗角 ----
- function hud(viewer){if(typeof document==='undefined'||!document.body)return;let el=document.getElementById('cassidyHud'),vg=document.getElementById('cassidyVignette');if(!viewer||viewer.hero!==ID||!alive(viewer)){if(el)el.style.display='none';if(vg)vg.style.opacity=0;return}
+ function hud(viewer){if(typeof document==='undefined'||!document.body)return;let el=document.getElementById('cassidyHud'),vg=document.getElementById('cassidyVignette');if(!viewer||(viewer.hero!==ID&&viewer.chainState?.borrow?.hero!==ID)||!alive(viewer)){if(el)el.style.display='none';if(vg)vg.style.opacity=0;return}
   let s=S(viewer),host=document.getElementById('abilityControls')||document.body;if(!el){el=document.createElement('div');el.id='cassidyHud';el.style.cssText='position:absolute;right:210px;bottom:178px;z-index:40;padding:4px 8px;border-radius:6px;background:rgba(10,14,22,.82);border:1px solid #c9643c99;color:#ffd27a;font:bold 12px "Microsoft YaHei",sans-serif;pointer-events:none;white-space:nowrap';host.appendChild(el)}
   if(!vg){vg=document.createElement('div');vg.id='cassidyVignette';vg.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:20;transition:opacity .25s;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(90,10,0,.55) 100%)';document.body.appendChild(vg)}
   el.style.display='';let pips='';for(let i=0;i<P.P.magazine;i++)pips+='<span style="display:inline-block;width:6px;height:12px;margin-right:2px;border-radius:2px;background:'+(i<s.ammo?'#ffd27a':'#3a3f46')+'"></span>';

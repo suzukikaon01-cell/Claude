@@ -1,13 +1,22 @@
-/* V21 查莉娅调整：
- * - 普攻榴弹的主目标走普攻结算（触发普攻特效与装备，如心之钢），其余为溅射伤害；榴弹与激光可以攻击防御塔/水晶/兵营。
- * - 普攻与 Q 基础伤害 -40%，能量增伤翻倍（每点能量 +2%，满 100 能量 ×3）。
- * - 能量衰减改为每秒 2 点（4 秒未吸收伤害后开始）。
- * - Q 激光宽度随能量实时变化（50 → 140）。
- * - Q 激光持续期间不能释放其他技能，也不能普攻。 */
-(function(){let C=window.GAME_CONFIG,z=C?.heroParams?.zarya;if(!z||z._v21)return;z._v21=true;
- for(let p of new Set([z,C.heroes?.zarya?.params]))if(p){if(p.P){p.P.aa_base_min=Math.round(p.P.aa_base_min*.6);p.P.aa_base_max=Math.round(p.P.aa_base_max*.6);p.P.damage_per_energy=.02;p.P.decay_per_second=2}
-  if(p.Q){p.Q.laser_dps=(p.Q.laser_dps||[]).map(v=>Math.round(v*.6));p.Q.laser_width_min=50;p.Q.laser_width_max=140}}
- {let ps=C.heroes?.zarya?.passive;if(ps?.desc)ps.desc=ps.desc.replace('40～160','24～96').replace('每点能量+1%','每点能量+2%').replace('每秒衰减1','每秒衰减2')}
+/* V21 查莉娅。能量最多使榴弹、激光与重力弹首击翻倍。
+ * 护盾、控制、射程和每 0.25 秒一次的引力场伤害不变。
+ * 激光消耗弹药，期间不能普攻或释放其他技能。 */
+(function(){
+ const C=window.GAME_CONFIG,h=C?.heroes?.zarya,z=C?.heroParams?.zarya;
+ if(!z||z._v21)return;z._v21=true;
+ // 覆盖旧版本的加成。直接写入最终值，避免两个配置入口共用子对象时重复削减。
+ for(const p of new Set([z,h?.params]))if(p){
+  Object.assign(p.P,{aa_base_min:24,aa_base_max:96,aa_ad_ratio:.55,aa_maxhp_ratio:.02,
+   aa_ap_ratio:.35,damage_per_energy:.01,decay_per_second:2});
+  Object.assign(p.Q,{laser_dps:[32,48,64,80,96,112],laser_maxhp_ratio:.03,laser_ap_ratio:.40,
+   laser_width_min:50,laser_width_max:140});
+  p.R.maxhp_ratio=.04;
+ }
+ const pp=z.P,q=z.Q,r=z.R,pct=x=>Math.round(x*100)+'%';
+ h.passive.params=pp;
+ h.passive.desc=`普攻每秒发射 1 枚粒子榴弹，消耗 ${pp.aa_ammo_cost} 弹药，攻击出手时的目标位置。造成 ${pp.aa_base_min}～${pp.aa_base_max}（随等级）+${pct(pp.aa_ad_ratio)}AD+${pct(pp.aa_maxhp_ratio)}最大生命+${pct(pp.aa_ap_ratio)}AP 魔法伤害，爆炸半径随能量从 ${pp.aa_radius_min} 增至 ${pp.aa_radius_max}。\n屏障吸收伤害获得能量，每点能量使榴弹、激光和大招首击增伤 ${pct(pp.damage_per_energy)}，最多增伤 ${pct(pp.energy_max*pp.damage_per_energy)}。${pp.decay_delay} 秒未吸收伤害后每秒衰减 ${pp.decay_per_second} 点能量。`;
+ h.skills[0].desc=`按住持续扫射，每秒消耗 ${q.laser_ammo_per_second} 弹药。每秒造成 ${q.laser_dps.join('/')}+${pct(q.laser_maxhp_ratio)}最大生命+${pct(q.laser_ap_ratio)}AP 魔法伤害，每 ${q.laser_tick} 秒结算一次，享受能量增伤。只命中首个敌人，受地形及建筑阻挡。松开、弹药耗尽或受控制时结束。\n长度 ${q.laser_length} · 宽度随能量从 ${q.laser_width_min} 增至 ${q.laser_width_max}`;
+ h.skills[3].desc=`重力弹命中造成 ${r.base_damage.join('/')}+${pct(r.ap_ratio)}AP+${pct(r.maxhp_ratio)}最大生命魔法伤害，享受能量增伤。随后形成 ${r.duration} 秒引力场，禁锢并持续牵引敌人，每 ${r.tick_interval} 秒造成 ${r.tick_damage.join('/')}+${r.tick_ap_ratio*100}%AP 魔法伤害，最多 ${r.tick_count} 次。持续伤害不受能量加成。\n射程 ${r.range} · 半径 ${r.radius} · 弹道速度 ${r.projectile_speed}`;
  window.installZaryaV21=function(m){let h=m.heroHooks.zarya;if(!h||h._v21)return;h._v21=true;const laser=u=>!!u.v11State?.laser;
   let pb=h.prepare;h.prepare=function(u,i,p){if(laser(u)&&i!==0)return false;return pb?.call(this,u,i,p)};
   let ba=h.beforeAttack;h.beforeAttack=function(u,t){if(laser(u))return false;return ba?.call(this,u,t)}};

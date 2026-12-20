@@ -12,3 +12,28 @@
 .skill.ls-followup,.skill.ls-release{border-color:#fff8cc!important;box-shadow:0 0 0 4px #f8d969,0 0 28px #fff1b8!important;animation:ls-derive-pulse .24s ease-in-out infinite alternate}.skill.ls-followup{background:#3e7358!important}.skill.ls-release{background:#715023!important}.skill.ls-followup .cd,.skill.ls-release .cd{white-space:pre-line;font-size:14px;line-height:1.25;color:#fffbd6;background:#112319b3}.skill.ls-followup+.upgrade~.skill-caption,.skill.ls-release+.upgrade~.skill-caption{color:#fff3aa;font-weight:bold}@keyframes ls-derive-pulse{to{filter:brightness(1.35)}}
 
 .skill.hov-enhanced{border-color:#ffe391!important;box-shadow:0 0 18px #e8bf6199,inset 0 0 12px #b2843d66}.skill.hov-enhanced .cd{color:#fff1b0;font-weight:900}
+
+/* 可施放的借用大招或二段。保留既有触摸区域。 */
+.skill-wrap.ult-timer::before{content:"";position:absolute;inset:-7px;pointer-events:none;border-radius:50%;background:conic-gradient(#dcf9ff 0deg,#87dcff var(--ult-turn),#183849cc var(--ult-turn));-webkit-mask:radial-gradient(closest-side,transparent 88%,#000 91% 98%,transparent 100%);mask:radial-gradient(closest-side,transparent 88%,#000 91% 98%,transparent 100%)}
+.skill-wrap.ult-timer .skill{border-color:#82c7e7;box-shadow:0 0 15px #63cdff88,inset 0 0 17px #509bc08a;background:radial-gradient(ellipse at 34% 15%,#275271,#111f36 78%)}
+.skill.has-ult-art b{visibility:hidden}
+.skill .ult-art{position:absolute;left:19%;top:18%;width:62%;height:62%;pointer-events:none;filter:drop-shadow(0 1px 3px #030b1a)}
+.skill-wrap.ult-timer .skill-caption{color:#c7efff;top:calc(100% + 10px)}
+.skill-wrap.ult-timer .skill.loan-label .skill-mana{color:#c1edff;font-weight:700}
+.skill.ultimate.loan-ready{border-color:#ffda82;box-shadow:0 0 0 2px #ffe4a65c,0 0 18px #62f6db73,inset 0 0 18px #16998182}
+.skill.loan-label small{display:none}
+.skill.loan-label .skill-mana{right:auto;left:50%;bottom:6px;transform:translateX(-50%);color:#ffe5a5;white-space:nowrap;text-shadow:0 1px 3px #000}
+
+/* HUD 生命与护盾同步变化，防止护盾刚消失时出现空隙。 */
+#hpFill{transition:none}
+#hpShield{position:absolute;inset:0;pointer-events:none}
+
+/* 二段技能：上方是段数或解锁等待时间，底部是剩余秒数或资源。 */
+.skill[data-recast] .ult-art{width:54%;height:54%;left:23%;top:21%}
+.skill[data-recast] .skill-rank{font:bold 9px/1 Arial,sans-serif;letter-spacing:0;top:4px;color:#fff0bb}
+.skill[data-recast] .skill-mana{font:bold 10px/1 Arial,sans-serif;bottom:4px;font-variant-numeric:tabular-nums}
+.skill[data-recast].recast-locked .ult-art{opacity:.52}
+.skill[data-recast].recast-locked .skill-rank{color:#ffcf80}
+.skill[data-recast] .cd{display:none}
+
+#hpText{color:white;text-shadow:0 1px 2px #07121e,0 -1px 2px #07121e,1px 0 1px #07121e,-1px 0 1px #07121e}

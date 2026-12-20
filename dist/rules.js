@@ -14,6 +14,12 @@ window.ChampionRules={
   if(!window.ItemStatsResolver){out.hpRegen*=GAME_CONFIG.regenerationMultiplier??1;out.manaRegen*=GAME_CONFIG.regenerationMultiplier??1}
   out.growthBonusAS=(g.as||0)*f;out.spinBonusAS=out.growthBonusAS+out.bonusAS;out.bonusAS+=effects.bonusAS||0;out.attackSpeed=Math.min(GAME_CONFIG.maxAttackSpeed,(b.baseAS+b.asRatio*(out.growthBonusAS+out.bonusAS))*(out.attackSpeedMultiplier??1));out.baseAttack=b.attack+(g.attack||0)*f;out.baseAS=b.baseAS;out.asRatio=b.asRatio;return out;
  },
- rawSkill(u,index){let a=u.skills[index],rank=u.skillRanks[index];return (this.rank(a.damage,rank)||0)+(this.rank(a.apRatio,rank)||0)*u.ap+(this.rank(a.adRatio,rank)||0)*u.attack+(this.rank(a.bonusAdRatio,rank)||0)*Math.max(0,u.attack-u.baseAttack)+(u.hero==='zero'?ZeroGrowth.stackDamage(u,index):Math.min((a.stackRatio||0)*(u.entropy||0),a.stackCap??Infinity))},
+ // 转化只在借来的大招计算 AD 伤害时生效，不改面板、普攻、回复或装备特效。
+ ultimateAD(u,kind){
+  const attack=u.attack||0,base=kind==='bonus'?Math.max(0,attack-(u.baseAttack??attack)):attack;
+  const skill=u.skills?.[3],ratio=skill?.stolenFrom&&skill.adConversion?.[kind];
+  return base+(ratio||0)*(u.ap||0)
+ },
+ rawSkill(u,index){let a=u.skills[index],rank=u.skillRanks[index];return (this.rank(a.damage,rank)||0)+(this.rank(a.apRatio,rank)||0)*u.ap+(this.rank(a.adRatio,rank)||0)*(index===3?this.ultimateAD(u,'total'):u.attack)+(this.rank(a.bonusAdRatio,rank)||0)*(index===3?this.ultimateAD(u,'bonus'):Math.max(0,u.attack-u.baseAttack))+(u.hero==='zero'?ZeroGrowth.stackDamage(u,index):Math.min((a.stackRatio||0)*(u.entropy||0),a.stackCap??Infinity))},
  spinCount(u){let s=u.skills[2];return s.baseSpins+Math.floor((u.spinBonusAS+1e-10)/s.asPerSpin)}
 };

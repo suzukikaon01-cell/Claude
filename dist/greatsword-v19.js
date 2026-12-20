@@ -114,9 +114,9 @@ window.installGreatSword=function(m,env){
   fx(u,'slash',u,{angle:sw.angle,range:sw.range,width:sw.width,kind:sw.kind,level:sw.level||0,power:!!(h.power&&sw.heroFirst),life:.35});return any}
  function tickSwing(u){let s=S(u),sw=s.swing;if(!sw)return;for(let h of sw.hits)if(!h.done&&now()+eps>=h.at){h.done=true;resolveHit(u,sw,h)}if(now()+eps<sw.end)return;s.swing=null;finishSwing(u,sw)}
  function finishSwing(u,sw){let s=S(u);
-  if(sw.kind==='Q'){if(sw.stage<3)s.combo={next:sw.stage+1,until:now()+P['Q'+sw.stage].input_window};else endCombo(u,'q3')}
-  else if(sw.kind==='CROSS')s.combo={next:2,until:now()+P.W.cross_to_q_window};
-  else if(sw.kind==='FOCUS'){if(s.focusHit)s.combo={next:3,until:now()+P.FOCUS.q3_window};s.focusHit=false}
+  if(sw.kind==='Q'){if(sw.stage<3)s.combo={start:now(),next:sw.stage+1,until:now()+P['Q'+sw.stage].input_window};else endCombo(u,'q3')}
+  else if(sw.kind==='CROSS')s.combo={start:now(),next:2,until:now()+P.W.cross_to_q_window};
+  else if(sw.kind==='FOCUS'){if(s.focusHit)s.combo={start:now(),next:3,until:now()+P.FOCUS.q3_window};s.focusHit=false}
   let b=s.bufferQ;s.bufferQ=null;if(b&&(sw.kind!=='R')){if(qPress(u)&&s.charging&&b.released){s.charging.released=true;s.charging.event=event(u,0);if(b.aim!=null)s.charging.aim=b.aim}}}
 
  // ---------- E 肩撞 ----------
@@ -145,11 +145,11 @@ window.installGreatSword=function(m,env){
  function startR(u,c,e){let s=S(u),g=P.R,cut=0;let ch=s.charging;if(ch&&chargeLevel(ch)>=3||now()-s.lastL3At<.5){cut=g.q_link_charge_cut;s.lastL3At=-99}if(ch){s.charging=null;endCombo(u,'r')}
   let link=now()-s.crossDoneAt<=g.offset_link_window;if(link)s.crossDoneAt=-99;let angle=c?.angle??u.angle??0;u.angle=angle;u.dest=null;
   s.r={start:now(),chargeEnd:now()+g.charge_duration-cut,angle,aim:angle,event:e,qLink:cut>0,offsetLink:link}}
- function tickR(u,dt){let s=S(u),r=s.r;if(!r)return;turn(u,r,dt);if(now()+eps<r.chargeEnd)return;s.r=null;let g=P.R,base=(at(g.damage,u,3)+g.bonus_ad_ratio*bonusAD(u))*(1+g.full_charge_bonus)*(r.offsetLink?1+g.offset_link_bonus:1);
+ function tickR(u,dt){let s=S(u),r=s.r;if(!r)return;turn(u,r,dt);if(now()+eps<r.chargeEnd)return;s.r=null;let g=P.R,base=(at(g.damage,u,3)+g.bonus_ad_ratio*ChampionRules.ultimateAD(u,'bonus'))*(1+g.full_charge_bonus)*(r.offsetLink?1+g.offset_link_bonus:1);
   s.swing={start:now(),kind:'R',angle:r.angle,range:g.attack_range,width:g.attack_width,base,hits:[{at:now()+g.impact,idx:'r'}],end:now()+g.impact+g.recovery,event:r.event};fx(u,'r-drop',u,{angle:r.angle,life:.6})}
 
  // ---------- 格挡 / 弱点 ----------
- function guardStart(u){let s=S(u);if(!alive(u)||s.swing||s.tackle||s.offset||s.r||s.guard||core.hardLocked?.(u))return false;if((u.mp||0)<P.GUARD.mana_per_hit)return false;if(s.charging){let st=s.charging.stage;s.charging=null;s.combo={next:st,until:now()+1}}s.guard={start:now(),perfectUsed:false};u.dest=null;return true}
+ function guardStart(u){let s=S(u);if(!alive(u)||s.swing||s.tackle||s.offset||s.r||s.guard||core.hardLocked?.(u))return false;if((u.mp||0)<P.GUARD.mana_per_hit)return false;if(s.charging){let st=s.charging.stage;s.charging=null;s.combo={start:now(),next:st,until:now()+1}}s.guard={start:now(),perfectUsed:false};u.dest=null;return true}
  function guardEnd(u){S(u).guard=null}
  function focusToggle(u){let s=S(u);s.focusOn=!s.focusOn;return s.focusOn}
  function focusStrike(u){let s=S(u),g=P.FOCUS;if(!alive(u)||!s.focusOn||busy(u)||s.charging||now()<s.strikeReadyAt||(u.mp||0)<g.strike_mana||core.hardLocked?.(u)||u.silence>0||(u.skillRanks?.[0]||0)<1)return false;u.mp-=g.strike_mana;s.strikeReadyAt=now()+g.strike_cooldown;
@@ -190,7 +190,7 @@ window.installGreatSword=function(m,env){
  const levelColor=['#c9d3dc','#f4f8ff','#ffd15a','#fff1c0'];
  function rect(ctx,x,y,angle,range,width,fill,stroke,lw=2){ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.beginPath();ctx.rect(-15,-width/2,range+15,width);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}ctx.restore()}
  function sector(ctx,x,y,angle,radius,deg,fill,stroke,lw=3){let h=deg*Math.PI/360;ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,radius,angle-h,angle+h);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
- function draw(ctx,viewer){let t=now();for(let u of units())if(u.hero===ID&&alive(u)){let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;if(!seen)continue;
+ function draw(ctx,viewer){let t=now();for(let u of units())if((u.hero===ID||u.chainState?.borrow?.hero===ID)&&alive(u)){let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;if(!seen)continue;
    let c=s.charging;if(c){let l=chargeLevel(c),ov=overcharged(c),g=P['Q'+c.stage],tt=times(c),e=elapsed(c),k=Math.min(1,e/tt[2]);
     rect(ctx,u.x,u.y,c.angle,g.attack_range,g.attack_width,ov?'#ff5d4a18':'#ffd15a14',ov?'#ff7a6a99':levelColor[l]+'aa',2);
     ctx.beginPath();ctx.arc(u.x,u.y,58,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.strokeStyle=ov?(Math.sin(t*30)>0?'#ff5d4a':'#7a2a22'):levelColor[l];ctx.lineWidth=6;ctx.stroke();

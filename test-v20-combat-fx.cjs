@@ -1,5 +1,5 @@
 const make=require('./test-harness.cjs'),assert=require('assert');const h=make(),m=h.a.m,F=h.env.CombatFxV20;assert(F,'module loaded');
-let u=h.reset('khazix');F.attach(m.core,()=>h.a.units,()=>h.a.time);let t=h.a.enemy('garen',u.x+100,u.y);t.hp=t.maxHp=1e5;
+let u=h.reset('khazix');F.attach(m.core,()=>h.a.units,()=>h.a.time);let t=h.a.enemy('garen',u.x+90,u.y);t.hp=t.maxHp=1e5;
 assert(h.a.attack(u,t));h.step(1);let hit=F.fx.find(f=>f.kind==='hit');assert(hit&&hit.style==='claw','khazix claw hit fx');
 h.ready(u,0);assert(h.a.cast(u,0,t));h.a.tickCast(u,(u.skills[0].windup||0)+1e-5);h.step(.05);assert(F.fx.some(f=>f.kind==='cast'),'cast flash');
 // 绘制不抛错（含防御塔锁定）

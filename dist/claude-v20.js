@@ -183,7 +183,7 @@ window.installClaude=function(m,env){
   reset(u){u.claudeState=null;u.energy=0}
  };
  // ---- 绘制：全部在世界坐标里画，地面效果对双方始终可见 ----
- function draw(ctx,viewer){let t=now();for(let u of units()){if(u.hero!==ID||!u.claudeState)continue;let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;ctx.save();
+ function draw(ctx,viewer){let t=now();for(let u of units()){if((u.hero!==ID&&u.chainState?.borrow?.hero!==ID&&u.pendingCast?.loan?.hero!==ID)||!u.claudeState)continue;let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;ctx.save();
    for(let z of s.zones){let k=Math.max(0,(z.until-t)/P.P.zone_duration);ctx.beginPath();ctx.arc(z.x,z.y,z.radius,0,TAU);ctx.fillStyle='rgba(178,140,255,'+(.10+.10*k)+')';ctx.fill();ctx.strokeStyle='#b28cffaa';ctx.lineWidth=3;ctx.setLineDash([14,10]);ctx.stroke();ctx.setLineDash([])}
    for(let f of s.foreshadows){let k=Math.max(0,(f.until-t)/P.P.foreshadow_duration),pulse=1+.08*Math.sin(t*6+f.id);ctx.beginPath();ctx.arc(f.x,f.y,P.P.foreshadow_radius,0,TAU);ctx.fillStyle='rgba(255,213,107,.07)';ctx.fill();ctx.strokeStyle='#ffd56b66';ctx.lineWidth=2;ctx.stroke();
     ctx.beginPath();ctx.arc(f.x,f.y,30,-Math.PI/2,-Math.PI/2+k*TAU);ctx.strokeStyle='#ffd56b';ctx.lineWidth=4;ctx.stroke();ctx.beginPath();ctx.moveTo(f.x,f.y-18*pulse);ctx.lineTo(f.x+13*pulse,f.y);ctx.lineTo(f.x,f.y+18*pulse);ctx.lineTo(f.x-13*pulse,f.y);ctx.closePath();ctx.fillStyle='#ffe9a8';ctx.fill();ctx.strokeStyle='#8a6a1c';ctx.lineWidth=2;ctx.stroke()}

@@ -75,7 +75,7 @@ window.installRiftknight=function(m,env){
   describeExtra(u,i){let s=S(u);if(i===1&&s.guard)return '架剑中：已承受 '+Math.round(s.guard.absorbed/P.W.reduction)+' 伤害。';return ''}
  };
  const COL='143,180,216',WHITE='235,245,255';
- function draw(ctx,viewer){let T=now();for(let u of units()){if(u.hero!==ID)continue;let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;s.fx=s.fx.filter(f=>T-f.start<f.life);
+ function draw(ctx,viewer){let T=now();for(let u of units()){if(u.hero!==ID&&!u.riftState)continue;let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;s.fx=s.fx.filter(f=>T-f.start<f.life);
   for(let f of s.fx){let k=(T-f.start)/f.life;ctx.save();ctx.globalAlpha=1-k;
    if(f.kind==='arc'&&seen){ctx.translate(u.x,u.y);ctx.rotate(f.a);let sw=f.cone*Math.min(1,k*3);ctx.strokeStyle='rgba('+COL+',.9)';ctx.lineWidth=f.small?8:16;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,0,f.r*.85,-f.cone/2,-f.cone/2+sw);ctx.stroke();ctx.strokeStyle='rgba('+WHITE+',1)';ctx.lineWidth=f.small?3:5;ctx.stroke()}
    else if(f.kind==='quake'&&seen){ctx.strokeStyle='rgba('+COL+',.9)';ctx.lineWidth=6*(1-k)+1;ctx.beginPath();ctx.arc(u.x,u.y,f.r*(.3+.8*k),0,TAU);ctx.stroke();for(let i=0;i<8;i++){let a=i*TAU/8;ctx.beginPath();ctx.moveTo(u.x+Math.cos(a)*20,u.y+Math.sin(a)*20);ctx.lineTo(u.x+Math.cos(a)*f.r*k,u.y+Math.sin(a)*f.r*k);ctx.stroke()}}

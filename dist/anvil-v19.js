@@ -100,7 +100,7 @@ window.installAnvil=function(m,env){
  function startDescent(u){let f=S(u).flight;if(!f||f.descending)return false;f.descending=true;f.land=now()+P.R.descent;f.x=u.x;f.y=u.y;u.dest=null;u.anvilLift={mode:'fall',start:now(),end:f.land,height:900};m.recalc(u);env.ring(u.x,u.y,P.R.radius,'#ff6a3d',P.R.descent);return true}
  function falloff(d){if(d<=P.R.core_radius)return 1;return Math.max(P.R.min_falloff,1-(1-P.R.min_falloff)*(d-P.R.core_radius)/(P.R.radius-P.R.core_radius))}
  function landR(u,f){let p={x:u.x,y:u.y};u.untargetable=0;u.invulnerable=0;u.anvilLift=null;m.recalc(u);empowerQ(u);
-  let base=at(P.R.damage,u,3)+(P.R.ad_ratio||0)*u.attack+P.R.bonus_ad_ratio*bonusAD(u)+P.R.maxhp_ratio*u.maxHp;
+  let base=at(P.R.damage,u,3)+(P.R.ad_ratio||0)*ChampionRules.ultimateAD(u,'total')+P.R.bonus_ad_ratio*ChampionRules.ultimateAD(u,'bonus')+P.R.maxhp_ratio*u.maxHp;
   for(let t of m.nearby(p,P.R.radius+80,v=>foe(u,v))){let d=Math.max(0,dist(p,t)-(t.radius||0));if(d>P.R.radius)continue;let ratio=falloff(d),core_=d<=P.R.core_radius;
    if(!hit(u,t,base*ratio,f.event,{once:true,abilityId:3}))continue;if(!alive(t))continue;
    m.slow(t,core_?P.R.core_slow:P.R.outer_slow,P.R.slow_duration,u,null,'anvil-r:'+u.id);if(core_)m.control(t,'AIRBORNE',P.R.knockup,u,{abilityId:3})}
@@ -138,7 +138,7 @@ window.installAnvil=function(m,env){
  function qPreview(ctx,u,angle){let s=S(u),emp=qEmp(u),k=chargeRatio(u),max=emp?P.Q.empowered_range:P.Q.dash_range,r=max*(P.Q.min_charge_ratio+(1-P.Q.min_charge_ratio)*k);
   ctx.save();ctx.translate(u.x,u.y);ctx.rotate(angle);ctx.fillStyle='#e0a05218';ctx.strokeStyle='#e0a05266';ctx.lineWidth=2;ctx.setLineDash([10,8]);ctx.strokeRect(0,-55,max,110);ctx.setLineDash([]);
   ctx.fillStyle=emp?'#7fc8ff40':'#ffb34740';ctx.fillRect(0,-55,r,110);ctx.strokeStyle=emp?'#bfe6ff':'#ffd27a';ctx.lineWidth=3;ctx.strokeRect(0,-55,r,110);if(emp){ctx.beginPath();ctx.arc(r,0,P.Q.splash_radius,0,Math.PI*2);ctx.strokeStyle='#9fd8ff88';ctx.setLineDash([6,6]);ctx.stroke();ctx.setLineDash([])}ctx.restore()}
- function draw(ctx,viewer){for(let u of units())if(u.hero===ID&&alive(u)){let s=S(u),t=now();
+ function draw(ctx,viewer){for(let u of units())if((u.hero===ID||u.chainState?.borrow?.hero===ID)&&alive(u)){let s=S(u),t=now();
    if(s.block&&!s.block.broken){let a=s.block.angle,flash=s.blockFlash&&t-s.blockFlash<.15,prog=Math.min(1,(s.blockedIncoming||0)/blockNeed(u));
     ctx.save();let g=ctx.createRadialGradient(u.x,u.y,30,u.x,u.y,230);g.addColorStop(0,flash?'#ffe9b0aa':'#ffd27a66');g.addColorStop(1,'#ffd27a00');sector(ctx,u.x,u.y,a,230,P.W.arc_degrees,g,null);
     sector(ctx,u.x,u.y,a,230,P.W.arc_degrees,null,'#ffd27a88',2);ctx.beginPath();ctx.arc(u.x,u.y,95,a-P.W.arc_degrees*Math.PI/360,a+P.W.arc_degrees*Math.PI/360);ctx.strokeStyle=flash?'#fff6d8':'#ffd27a';ctx.lineWidth=14;ctx.lineCap='round';ctx.stroke();

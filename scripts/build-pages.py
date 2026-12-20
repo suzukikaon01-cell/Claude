@@ -32,7 +32,7 @@ for base, dirs, files in os.walk(src):
 
 body = open(os.path.join(src, 'index.html'), encoding='utf-8').read()
 head = '''<!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-portraits="vector">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">

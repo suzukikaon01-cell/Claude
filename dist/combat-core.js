@@ -52,7 +52,11 @@
   function has(u,type){return statuses(u,type).length>0}
   function onlyGravityRoot(u){let r=statuses(u,'ROOT');return u.root>0&&r.length>0&&r.every(s=>String(s.uniqueKey||'').startsWith('zarya-gravity:'))}
 function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airborne>0||u.suppression>0}
-  function canMove(u){return live(u)&&!hardLocked(u)&&!(u.root>0)}
+  // 只锁本体 Q。落地后的延迟爆炸、借来的其他形态 Q 都不影响操作。
+  function chainCasting(u){
+   return !!u.chainState&&((u.pendingCast?.i===0&&!u.pendingCast.loan)||u.chainState.q?.some(q=>!q.landed))
+  }
+  function canMove(u){return live(u)&&!u.committedDash&&!chainCasting(u)&&!u.hovState?.judgement&&!hardLocked(u)&&!(u.root>0)}
   function buffer(u,command,ttl){inputs.set(u.id,{...command,expires:now()+ttl});return true}
   function cancelInput(u,kind=null){let c=inputs.get(u.id);if(!kind||c?.kind===kind)inputs.delete(u.id)}
   function drain(u,execute){let c=inputs.get(u.id);if(!c)return;if(c.expires+1e-9<now()||!live(u)){inputs.delete(u.id);return}if(execute(c))inputs.delete(u.id)}
@@ -64,14 +68,34 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
   function safePoint(from,to,radius=22,{crossWalls=false}={}){if(!to||!Number.isFinite(to.x)||!Number.isFinite(to.y))return{x:from.x,y:from.y};let end={x:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.x)),y:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.y))},length=Math.hypot(end.x-from.x,end.y-from.y),steps=Math.max(1,Math.ceil(length/8)),last={x:from.x,y:from.y};if(crossWalls){if(!env.blocked(end.x,end.y,radius))return end;let through=crossThrough(from,end,radius);if(through)return through}for(let i=1;i<=steps;i++){let p={x:from.x+(end.x-from.x)*i/steps,y:from.y+(end.y-from.y)*i/steps};if(env.blocked(p.x,p.y,radius))break;last=p}return last}
   function intercept(projectile,a,b){if(projectile.blockable===false)return false;for(let [key,w] of interceptors){if(w.until<=now()){interceptors.delete(key);continue}if(w.team===projectile.source?.team)continue;let cross=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);if(cross(a,b,w.a)*cross(a,b,w.b)<=0&&cross(w.a,w.b,a)*cross(w.a,w.b,b)<=0&&Math.max(Math.min(a.x,b.x),Math.min(w.a.x,w.b.x))<=Math.min(Math.max(a.x,b.x),Math.max(w.a.x,w.b.x))&&Math.max(Math.min(a.y,b.y),Math.min(w.a.y,w.b.y))<=Math.min(Math.max(a.y,b.y),Math.max(w.a.y,w.b.y)))return true}return false}
   function startDisplacement(u,to,{type='DASH',duration=.2,source=u,abilityId=null}={}){
-   if(!live(u)||!['DASH','BLINK','LEAP','KNOCKBACK','PULL','FORCED_MOVEMENT'].includes(type))return false;
-   let voluntary=['DASH','BLINK','LEAP'].includes(type);if(!voluntary&&(u.hero==='longsword_hunter'||source!==u&&source?.team!==u.team)&&(statuses(u,'CC_IMMUNITY').length||u.ccImmune>0))return false;if(!voluntary&&source!==u&&source?.team!==u.team&&env.blockAbility?.(source,u,{event:source.activeCastEvent,abilityId}))return false;if(voluntary&&(hardLocked(u)||u.root>0&&!(type==='BLINK'&&onlyGravityRoot(u))))return false;if(voluntary&&(u.groundedUntil||0)>now())return false;/* V21：被闪光弹命中后禁止一切主动位移（技能、闪现、传送、雪球、装备/符文位移） */
+   if(!live(u)||u.committedDash||!['DASH','BLINK','LEAP','KNOCKBACK','PULL','FORCED_MOVEMENT'].includes(type))return false;
+   let voluntary=['DASH','BLINK','LEAP'].includes(type);if(!voluntary&&(u.hero==='longsword_hunter'||source!==u&&source?.team!==u.team)&&(statuses(u,'CC_IMMUNITY').length||u.ccImmune>0))return false;if(!voluntary&&source!==u&&source?.team!==u.team&&env.blockAbility?.(source,u,{event:source.activeCastEvent,abilityId}))return false;if(voluntary&&(chainCasting(u)||u.hovState?.judgement||hardLocked(u)||u.root>0&&!(type==='BLINK'&&onlyGravityRoot(u))))return false;if(voluntary&&(u.groundedUntil||0)>now())return false;/* V21：被闪光弹命中后禁止一切主动位移（技能、闪现、传送、雪球、装备/符文位移） */
    let end=safePoint(u,to,22,{crossWalls:type==='BLINK'||type==='LEAP'});
    if(type==='BLINK'||duration<=0){u.x=end.x;u.y=end.y;spatial.update(u);return true}
    u.displacement={type,sourceId:source?.id,abilityId,startTime:now(),endTime:now()+duration,from:{x:u.x,y:u.y},to:end};return true;
   }
-  function tickDisplacement(u){if(u._temporalStopId)return;let m=u.displacement;if(!m)return;if(!live(u)||['DASH','LEAP'].includes(m.type)&&(hardLocked(u)||u.root>0)){u.displacement=null;return}let f=Math.min(1,(now()-m.startTime)/(m.endTime-m.startTime)),p={x:m.from.x+(m.to.x-m.from.x)*f,y:m.from.y+(m.to.y-m.from.y)*f},safe=m.type==='LEAP'?p:safePoint(u,p);u.x=safe.x;u.y=safe.y;spatial.update(u);if(f>=1)u.displacement=null}
+  // 已命中的牵引单独保存。普通位移可能被其他技能清空，但牵引必须走完，控制状态照常计时。
+  function commitDash(u,to,duration,abilityId){
+   if(!live(u)||u.committedDash||!(duration>0))return null;
+   const startTime=now();
+   return u.displacement=u.committedDash={
+    type:'DASH',sourceId:u.id,abilityId,startTime,endTime:startTime+duration,
+    from:{x:u.x,y:u.y},to:safePoint(u,to,22)
+   }
+  }
+  function tickDisplacement(u){
+   if(u._temporalStopId)return;
+   const locked=u.committedDash,m=locked||u.displacement;if(!m)return;
+   if(!live(u)||(!locked&&['DASH','LEAP'].includes(m.type)&&(hardLocked(u)||u.root>0))){
+    u.committedDash=null;u.displacement=null;return
+   }
+   if(locked)u.displacement=locked;
+   const f=Math.min(1,(now()-m.startTime)/(m.endTime-m.startTime));
+   const p={x:m.from.x+(m.to.x-m.from.x)*f,y:m.from.y+(m.to.y-m.from.y)*f};
+   const safe=m.type==='LEAP'?p:safePoint(u,p);u.x=safe.x;u.y=safe.y;spatial.update(u);
+   if(f>=1){u.committedDash=null;u.displacement=null;return m}
+  }
   function stats(){return{events:history.length,queuedEvents:queue.length-head,observerErrors:errors,bufferedInputs:inputs.size,spatialCells:spatial.cells.size,spatialVisited:spatial.visited,pooledProjectiles:pool.free.length,projectilesCreated:pool.created,projectilesReused:pool.reused}}
-  return{exportState:()=>({eventId:id,castSequence:cast,effectSequence:effect}),restoreState(saved){id=saved.eventId||0;cast=saved.castSequence||0;effect=saved.effectSequence||0;inputs.clear();queue=[];head=0;history=[]},emit,flush,on,instance,claim,apply,remove,statuses,sync,tickStatuses,cleanse,has,hardLocked,canMove,buffer,cancelInput,drain,safePoint,startDisplacement,onlyGravityRoot,tickDisplacement,intercept,interceptors,spatial,pool,stats,history:()=>history.slice(),reset(){id=cast=effect=0;queue=[];history=[];head=0;errors=0;inputs.clear();interceptors.clear();spatial.cells.clear()},clear(u){remove(u,()=>true,'unit-reset');inputs.delete(u.id);u.displacement=null;u.statuses=new Map;u.managedStatusFields=new Set}};
+  return{exportState:()=>({eventId:id,castSequence:cast,effectSequence:effect}),restoreState(saved){id=saved.eventId||0;cast=saved.castSequence||0;effect=saved.effectSequence||0;inputs.clear();queue=[];head=0;history=[]},emit,flush,on,instance,claim,apply,remove,statuses,sync,tickStatuses,cleanse,has,hardLocked,canMove,chainCasting,buffer,cancelInput,drain,safePoint,startDisplacement,commitDash,onlyGravityRoot,tickDisplacement,intercept,interceptors,spatial,pool,stats,history:()=>history.slice(),reset(){id=cast=effect=0;queue=[];history=[];head=0;errors=0;inputs.clear();interceptors.clear();spatial.cells.clear()},clear(u){remove(u,()=>true,'unit-reset');inputs.delete(u.id);u.committedDash=null;u.displacement=null;u.statuses=new Map;u.managedStatusFields=new Set}};
  };
 })();
