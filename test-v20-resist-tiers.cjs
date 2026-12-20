@@ -1,6 +1,6 @@
 const make=require('./test-harness.cjs'),assert=require('assert');const h=make();
 const L18={};for(let id of Object.keys(h.C.heroes)){let u=h.reset(id);u.items=[];u.level=18;h.a.m.recalc(u);L18[id]={ar:u.armor,mr:u.mr}}
-const G={mage:['lux','zero','herrscher_of_the_void','claude','ana'],adc:['ashe'],assassin:['yasuo','khazix','genji'],light:['masteryi','dio','longsword_hunter','xuefeng'],heavy:['garen','darius','sett','illaoi','great_sword','anvil'],tank:['dva','zarya']};
+const G={mage:['lux','zero','herrscher_of_the_void','claude','ana','emberweaver'],adc:['ashe'],assassin:['yasuo','khazix','genji'],light:['masteryi','dio','longsword_hunter','xuefeng'],heavy:['garen','darius','sett','illaoi','great_sword','anvil','riftknight'],tank:['dva','zarya']};
 const mx=(g,k)=>Math.max(...G[g].map(i=>L18[i][k])),mn=(g,k)=>Math.min(...G[g].map(i=>L18[i][k]));
 for(let [a,b] of [['mage','adc'],['adc','assassin'],['assassin','light'],['light','heavy'],['heavy','tank']])assert(mx(a,'ar')<mn(b,'ar'),'armor '+a+'<'+b);
 for(let [a,b] of [['adc','mage'],['mage','assassin'],['assassin','light'],['light','heavy'],['heavy','tank']])assert(mx(a,'mr')<mn(b,'mr'),'mr '+a+'<'+b);

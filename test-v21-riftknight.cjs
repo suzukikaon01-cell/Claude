@@ -1,0 +1,14 @@
+// V21 原创英雄「裂穹」：近战重剑战士
+const make=require('./test-harness.cjs'),assert=require('assert');let n=0;const test=(s,f)=>{f();n++;console.log('PASS '+s)};
+const fx=(full=false)=>{let h=make(),u=h.a.reset('riftknight',full);u.skillRanks=[1,1,1,1];let t=h.a.enemy('garen',u.x+200,u.y);t.hp=t.maxHp=1e5;t.armor=0;t.stun=0;return{h,u,t}};
+const dmg=(h,t,idx)=>h.a.m.core.history().filter(e=>e.type==='DamageApplied'&&e.targetId===t.id&&(!idx||e.hitIndex===idx)).reduce((a,e)=>a+e.amount,0);
+test('registered as a manaless melee fighter',()=>{let{u}=fx();assert.equal(u.name,'裂穹');assert.equal(u.range,125);assert.equal(u.maxMana||0,0)});
+test('Q cleaves a 120° cone and slows heroes',()=>{let{h,u,t}=fx();let back=h.a.enemy('garen',u.x-200,u.y);back.hp=back.maxHp=1e5;h.ready(u,0);assert(h.a.cast(u,0,{x:t.x,y:t.y}));h.step(.1,.02);assert(dmg(h,t,'q')>=60,'front hit');assert.equal(dmg(h,back,'q'),0,'behind not hit');assert(h.a.m.core.statuses(t,'SLOW').length>0,'slowed')});
+test('W reduces damage by 40% then quakes with absorbed bonus',()=>{let{h,u,t}=fx();t.x=u.x+150;h.ready(u,1);assert(h.a.cast(u,1,u));h.step(.05,.02);let hp=u.hp;h.a.m.deal(u,1000,t,'true',{});let taken=hp-u.hp;assert(taken<700&&taken>500,'reduced '+taken);h.step(1.6,.02);let d=dmg(h,t,'w');assert(d>=50+0.25*400-1,'quake '+d)});
+test('E carries the first enemy and stuns against a wall',()=>{let{h,u,t}=fx(true);let S=h.a.m.core;// find a wall to the east of some lane point
+ let ok=false;for(let x=400;x<14000&&!ok;x+=40)for(let y=400;y<14000&&!ok;y+=200){if(h.a.blocked(x,y,22)||!h.a.blocked(x+260,y,22)||h.a.blocked(x+120,y,22))continue;u.x=x-120;u.y=y;t.x=x;t.y=y;ok=true}
+ assert(ok,'wall spot');h.ready(u,2);assert(h.a.cast(u,2,{x:u.x+400,y:u.y}));h.step(.6,.02);assert(dmg(h,t,'e')>0,'hit');assert(h.a.m.core.statuses(t,'STUN').length>0||t.stun>0,'wall stun')});
+test('E in open ground slows instead and drags the target along',()=>{let{h,u,t}=fx();t.x=u.x+100;let x0=t.x;h.ready(u,2);h.a.cast(u,2,{x:u.x+400,y:u.y});h.step(.6,.02);assert(dmg(h,t,'e')>0);assert(t.x-x0>200,'carried '+(t.x-x0));assert(h.a.m.core.statuses(t,'SLOW').length>0)});
+test('R winds up 0.4s, leaps and knocks up in 250 radius',()=>{let{h,u,t}=fx();t.x=u.x+400;t.stun=99;h.ready(u,3);assert(h.a.cast(u,3,{x:t.x,y:t.y}));h.step(.3,.02);assert.equal(dmg(h,t,'r'),0,'not yet');h.step(.6,.02);assert(dmg(h,t,'r')>=150,'slam');assert(Math.hypot(u.x-t.x,u.y-t.y)<120,'leapt')});
+test('passive: next attack after a skill hit cleaves behind the target',()=>{let{h,u,t}=fx();t.x=u.x+100;t.stun=99;let side=h.a.enemy('garen',u.x+120,u.y+60);side.hp=side.maxHp=1e5;h.ready(u,0);h.a.cast(u,0,{x:t.x,y:t.y});h.step(.1,.02);let before=dmg(h,side,'rift-p');u.attackCd=0;u.attackRecovery=0;u.pendingAttack=null;h.a.attack(u,t);h.step(.8,.02);assert(dmg(h,side,'rift-p')>before,'cleave')});
+console.log(n+' riftknight tests passed');
