@@ -39,6 +39,7 @@ window.installChainbreaker=function(m,env){
  const S=u=>u.chainState??={charged:0,q:[],eRecast:0,eChain:null,pull:null,r:null,fx:[]};
  const foe=(u,t)=>alive(t)&&t.team!==u.team&&['hero','minion','monster'].includes(t.type)&&!(t.untargetable>0)&&!t.spiritOwner;
  const ccImmune=t=>core.has?.(t,'CC_IMMUNITY')||t.ccImmune>0;
+ const anim=(u,kind,extra)=>{S(u).anim={kind,at:now(),...extra}};
  const fx=(u,f)=>{let s=S(u);s.fx.push({start:now(),...f});if(s.fx.length>60)s.fx.splice(0,s.fx.length-60)};
  const segHit=(u,x0,y0,x1,y1,w,t)=>{let dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1,along=((t.x-x0)*dx+(t.y-y0)*dy)/L;if(along<0||along>L)return false;return Math.abs((-(t.x-x0)*dy+(t.y-y0)*dx)/L)<=w/2+(t.radius||20)};
  const magic=(u,t,v,e,i,idx)=>m.deal(t,v,u,'magic',{event:e,once:true,hitIndex:idx,abilityId:i});
@@ -48,31 +49,31 @@ window.installChainbreaker=function(m,env){
  function blastQ(u,b){let q=P.Q;fx(u,{kind:'blast',x:b.x,y:b.y,r:q.radius,life:.45});for(let t of units()){if(!foe(u,t)||dist(t,b)>q.radius+(t.radius||0))continue;if(magic(u,t,at(q.blast,u,0)+q.blast_ap*(u.ap||0),b.event,0,'q-blast')){core.emit('AbilityHit',u,t,{castId:b.event?.castId,abilityId:0});if(!ccImmune(t))m.slow(t,q.slow,q.slow_duration,u)}}}
  function castW(u,t,e){let w=P.W;if(!foe(u,t)||dist(u,t)>w.range+(t.radius||0)+20)return false;u.angle=Math.atan2(t.y-u.y,t.x-u.x);fx(u,{kind:'lash',x0:u.x,y0:u.y,x1:t.x,y1:t.y,life:.3,thick:true});
   if(magic(u,t,at(w.damage,u,1)+w.ap_ratio*(u.ap||0),e,1,'w')){core.emit('AbilityHit',u,t,{castId:e?.castId,abilityId:1});let miss=1-Math.max(0,u.hp)/Math.max(1,u.maxHp),mult=1+(w.max_heal_mult-1)*Math.min(1,miss/.6);m.heal?.(u,(at(w.heal,u,1)+w.heal_ap*(u.ap||0))*mult,u,{event:e,abilityId:1});fx(u,{kind:'drain',x:t.x,y:t.y,life:.5})}return true}
- function throwE(u,a,e){let s=S(u),q=P.E;s.eRecast=0;s.eChain={x:u.x,y:u.y,a,travel:0,event:e};fx(u,{kind:'throw',x:u.x,y:u.y,life:.15})}
+ function throwE(u,a,e){let s=S(u),q=P.E;s.eRecast=0;u.angle=a;anim(u,'e2');s.eChain={x:u.x,y:u.y,a,travel:0,event:e};fx(u,{kind:'throw',x:u.x,y:u.y,life:.15})}
  function stepEChain(u,dt){let s=S(u),c=s.eChain,q=P.E;if(!c)return;let step=q.speed*dt,x0=c.x+Math.cos(c.a)*c.travel,y0=c.y+Math.sin(c.a)*c.travel;c.travel=Math.min(q.range,c.travel+step);let x1=c.x+Math.cos(c.a)*c.travel,y1=c.y+Math.sin(c.a)*c.travel;
   let best=null,bd=Infinity;for(let t of units()){if(!foe(u,t)||!segHit(u,x0,y0,x1,y1,q.width,t))continue;let d=Math.hypot(t.x-c.x,t.y-c.y);if(d<bd){bd=d;best=t}}
   if(best){s.eChain=null;if(magic(u,best,at(q.damage,u,2)+q.ap_ratio*(u.ap||0),c.event,2,'e')){core.emit('AbilityHit',u,best,{castId:c.event?.castId,abilityId:2});if(!ccImmune(best))m.control(best,'stun',q.stun,u,{abilityId:2})}
-   let back=Math.atan2(u.y-best.y,u.x-best.x),to={x:best.x+Math.cos(back)*((best.radius||22)+(u.radius||22)),y:best.y+Math.sin(back)*((best.radius||22)+(u.radius||22))};core.startDisplacement(u,to,{type:'DASH',duration:q.pull_time,source:u,abilityId:2});fx(u,{kind:'lash',x0:u.x,y0:u.y,x1:best.x,y1:best.y,life:q.pull_time+.1,thick:true});return}
+   anim(u,'e2pull');u.angle=Math.atan2(best.y-u.y,best.x-u.x);let back=Math.atan2(u.y-best.y,u.x-best.x),to={x:best.x+Math.cos(back)*((best.radius||22)+(u.radius||22)),y:best.y+Math.sin(back)*((best.radius||22)+(u.radius||22))};core.startDisplacement(u,to,{type:'DASH',duration:q.pull_time,source:u,abilityId:2});fx(u,{kind:'lash',x0:u.x,y0:u.y,x1:best.x,y1:best.y,life:q.pull_time+.1,thick:true});return}
   fx(u,{kind:'chainHead',x:x1,y:y1,life:.06});if(c.travel>=q.range)s.eChain=null}
  function castR(u,t,e){let r=P.R;if(!alive(t)||t.type!=='hero'||t.team===u.team||dist(u,t)>r.range+(t.radius||0)+20)return false;S(u).r={t,start:now(),until:now()+r.duration,event:e};return true}
- function finishR(u,broke){let s=S(u),R=s.r;if(!R)return;s.r=null;let t=R.t,r=P.R;if(!alive(t))return;fx(u,{kind:broke?'snap':'shatter',x:t.x,y:t.y,x0:u.x,y0:u.y,life:.6});
+ function finishR(u,broke){let s=S(u),R=s.r;if(!R)return;s.r=null;anim(u,broke?'rSnap':'rSlam');let t=R.t,r=P.R;if(!alive(t))return;fx(u,{kind:broke?'snap':'shatter',x:t.x,y:t.y,x0:u.x,y0:u.y,life:.6});
   if(magic(u,t,at(r.damage,u,3)+r.ap_ratio*(u.ap||0),R.event,3,'r')){core.emit('AbilityHit',u,t,{castId:R.event?.castId,abilityId:3});if(!ccImmune(t))m.control(t,broke?'stun':'silence',broke?r.stun:r.silence,u,{abilityId:3})}}
 
  m.registerBehavior(ID,(u,c,sk,e)=>{let s=S(u),a=c.angle??Math.atan2((c.p?.y??u.y)-u.y,(c.p?.x??u.x+1)-u.x);s.charged=now()+P.P.window;
-  if(c.i===0){u.angle=a;castQ(u,a,e,c.p?.x!=null?Math.hypot(c.p.x-u.x,c.p.y-u.y):undefined)}
-  if(c.i===1){let t=c.p?.target||c.p;castW(u,t,e)}
-  if(c.i===2){let to={x:u.x+Math.cos(a)*P.E.dash,y:u.y+Math.sin(a)*P.E.dash};to=core.safePoint?core.safePoint(u,to,22):to;core.startDisplacement(u,to,{type:'DASH',duration:P.E.dash_time,source:u,abilityId:2});s.eRecast=now()+P.E.recast;s.eRecastAngle=a;s.eEvent=e;fx(u,{kind:'dash',x:u.x,y:u.y,a,life:.3})}
-  if(c.i===3){let t=c.p?.target||c.p;castR(u,t,e)}
+  if(c.i===0){u.angle=a;anim(u,'q');castQ(u,a,e,c.p?.x!=null?Math.hypot(c.p.x-u.x,c.p.y-u.y):undefined)}
+  if(c.i===1){let t=c.p?.target||c.p;if(castW(u,t,e))anim(u,'w')}
+  if(c.i===2){let to={x:u.x+Math.cos(a)*P.E.dash,y:u.y+Math.sin(a)*P.E.dash};to=core.safePoint?core.safePoint(u,to,22):to;anim(u,'e');core.startDisplacement(u,to,{type:'DASH',duration:P.E.dash_time,source:u,abilityId:2});s.eRecast=now()+P.E.recast;s.eRecastAngle=a;s.eEvent=e;fx(u,{kind:'dash',x:u.x,y:u.y,a,life:.3})}
+  if(c.i===3){let t=c.p?.target||c.p;if(castR(u,t,e))anim(u,'r')}
  },{attackTiming:{windup:.22,recovery:.18}});
 
  m.heroHooks[ID]={
   // E 二段：冷却中且处于再施放窗口时，按方向甩出锁链
   recast(u,i,p){let s=S(u);if(i===2&&s.eRecast>now()){let a=p&&p.x!=null?Math.atan2(p.y-u.y,p.x-u.x):(s.eRecastAngle??u.angle??0);throwE(u,a,s.eEvent);return true}return undefined},
-  attackHit(u,t,p){let s=S(u);if(s.charged>now()&&t&&t.team!==u.team&&alive(t)){s.charged=0;let lv=Math.max(1,Math.min(18,u.level||1)),v=P.P.damage[lv-1]+P.P.ap_ratio*(u.ap||0);m.deal(t,v,u,'magic',{event:p?.event,once:true,hitIndex:'chain-p',itemEffect:false,abilityId:'passive'});fx(u,{kind:'sweep',x:u.x,y:u.y,life:.3});
+  attackHit(u,t,p){let s=S(u);if(s.charged>now()&&t&&t.team!==u.team&&alive(t)){s.charged=0;anim(u,'sweep');let lv=Math.max(1,Math.min(18,u.level||1)),v=P.P.damage[lv-1]+P.P.ap_ratio*(u.ap||0);m.deal(t,v,u,'magic',{event:p?.event,once:true,hitIndex:'chain-p',itemEffect:false,abilityId:'passive'});fx(u,{kind:'sweep',x:u.x,y:u.y,life:.3});
    for(let v2 of units())if(v2!==t&&foe(u,v2)&&dist(v2,t)<=P.P.splash_radius)m.deal(v2,v*P.P.splash_ratio,u,'magic',{event:p?.event,once:true,hitIndex:'chain-p-splash',abilityId:'passive'})}},
   tick(u,dt){let s=S(u),T=now();for(let b of s.q.slice())if(T+1e-9>=b.at){s.q.splice(s.q.indexOf(b),1);blastQ(u,b)}
    if(s.eChain)stepEChain(u,dt);
-   if(s.r){let R=s.r;if(!alive(R.t)||!alive(u)){s.r=null}else if(dist(u,R.t)>P.R.break_range)finishR(u,true);else if(T>=R.until)finishR(u,false)}},
+   if(s.r){let R=s.r;if(alive(R.t))u.angle=Math.atan2(R.t.y-u.y,R.t.x-u.x);if(!alive(R.t)||!alive(u)){s.r=null}else if(dist(u,R.t)>P.R.break_range)finishR(u,true);else if(T>=R.until)finishR(u,false)}},
   interrupt(u){let s=S(u);s.eChain=null},
   reset(u){let s=S(u);s.q=[];s.eRecast=0;s.eChain=null;s.r=null;s.charged=0},
   describeExtra(u,i){let s=S(u);if(i===2&&s.eRecast>now())return '可再次施放：甩出锁链（剩余 '+(s.eRecast-now()).toFixed(1)+' 秒）。';if(i===3&&s.r)return '锁链剩余 '+Math.max(0,s.r.until-now()).toFixed(1)+' 秒。';return ''}

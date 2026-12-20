@@ -11,12 +11,11 @@ const SPEC={
  masteryi:{0:'slash',1:'buff',2:'buff',3:'buff'},
  khazix:{0:'slash',1:'throw',2:'slam',3:'buff'},
  sett:{0:'buff',1:'punch',2:'pull',3:'slam'},
- chainbreaker:{0:'throw',1:'slash',2:'pull',3:'raise'},
  darius:{1:'slam',2:'pull'},
  ana:{0:'raise',1:'draw',2:'throw',3:'draw'},
  dva:{0:'raise',1:'buff',2:'buff',3:'raise'},
  claude:{0:'raise',1:'buff',2:'throw',3:'buff'}};
-const MELEE=new Set(['garen','yasuo','masteryi','khazix','sett','darius','chainbreaker']);
+const MELEE=new Set(['garen','yasuo','masteryi','khazix','sett','darius']);
 const ease=x=>1-Math.pow(1-Math.max(0,Math.min(1,x)),3),REL=.28;
 function pose(b,kind,k,r,rel){let A=b.arms||[],L=A[0],R=A[1],W=b.weapon,body=b.body,e=ease(r);if(!R)return;
  switch(kind){
@@ -73,7 +72,7 @@ function tracerPose(b,U,I){tracerBuild(b);if(b.weapon)b.weapon.visible=false;let
  let tl=U.attackTimeline,q=(S.qUntil||0)>I;if(q||tl&&tl.started!=null&&I-tl.started<.35){let side=S.side?1:-1,k=tl?.started!=null?Math.min(1,(I-tl.started)/.12):1;R.rotation.x=-1.5+(side>0?.15*(1-k):0);if(L)L.rotation.x=-1.5+(side<0?.15*(1-k):0);body.rotation.x=-.05}}
 // 盖伦Q强化普攻：跳起往下劈（前摇期间起跳举剑，命中时劈下）
 function garenQ(b,U,I){let tl=U.attackTimeline,sn=U.pendingAttack?.snapshot;if(!tl||!(sn?.silence||sn?.empowered)||tl.started==null)return false;let w=Math.max(.05,tl.windup||.2),k=Math.max(0,Math.min(1,(I-tl.started)/w)),R=b.arms?.[1],W=b.weapon;if(R)R.rotation.x=k<.6?-2.6*(k/.6):-2.6+2.9*((k-.6)/.4);if(W)W.rotation.x=k<.6?-2.2*(k/.6):-2.2+3.2*((k-.6)/.4);if(b.arms?.[0])b.arms[0].rotation.x=-1.6*Math.sin(k*Math.PI);b.body.rotation.x=k<.6?-.2*(k/.6):-.2+.5*((k-.6)/.4);return true}
-function apply(b,U,I){let H=U.hero,spec=SPEC[H];if(H==='chainbreaker'&&b?.body){chainBuild(b);chainAnim(b,U,I)}if(H==='garen'&&b?.body){b.body.rotation.x=0;b.body.position.z=0;if(garenQ(b,U,I))return}if(H==='anvil'){anvilPose(b,U,I);return}if(H==='cassidy'){cassidyPose(b,U,I);return}if(H==='tracer'){tracerPose(b,U,I);return}if(H==='illaoi'||H==='genji'){if(b?.body)special(b,U,I);return}if(!spec||!b?.body)return;let st=b.pv20??={};if(!(H==='darius'&&U.dariusLeapVisual&&I<U.dariusLeapVisual.until)){b.body.rotation.x=0;b.body.position.z=0}
+function apply(b,U,I){let H=U.hero,spec=SPEC[H];if(H==='chainbreaker'&&b?.body){chainBuild(b);chainAnim(b,U,I);chainPose(b,U,I);return}if(H==='garen'&&b?.body){b.body.rotation.x=0;b.body.position.z=0;if(garenQ(b,U,I))return}if(H==='anvil'){anvilPose(b,U,I);return}if(H==='cassidy'){cassidyPose(b,U,I);return}if(H==='tracer'){tracerPose(b,U,I);return}if(H==='illaoi'||H==='genji'){if(b?.body)special(b,U,I);return}if(!spec||!b?.body)return;let st=b.pv20??={};if(!(H==='darius'&&U.dariusLeapVisual&&I<U.dariusLeapVisual.until)){b.body.rotation.x=0;b.body.position.z=0}
  // 普攻：身体前倾/前冲（近战）或后坐（远程）
  let tl=U.attackTimeline;if(tl&&!U.pendingCast&&tl.started!=null){let span=Math.max(.05,(tl.windup||.25)+(tl.recovery||.1)*.5),k=Math.max(0,Math.min(1,(I-tl.started)/span));let s=Math.sin(Math.min(1,k)*Math.PI);if(MELEE.has(H)){b.body.rotation.x+=.14*s;b.body.position.z=-6*s}else{b.body.rotation.x-=.06*s;b.body.position.z=2*s}}
  let pc=U.pendingCast,id=pc?.event?.castId??(pc?'p'+pc.i:null);
@@ -98,8 +97,32 @@ function chainBuild(b){if(b.chainBuilt||!b.body)return;let proto=null;b.body.tra
  for(let k=0;k<7;k++){let x=-12+k*4,y=52-k*3.2;box(5,3,2,k%2?'#3fd1b0':'#bff5e8',x,y,-11.5,b.body,0,0,k%2?.9:-.6,'#3fd1b0')}
  // 双腕青铜镣铐 + 垂下的断链
  for(let arm of (b.arms||[])){let g=new G();g.position.set(0,-20,0);arm.add(g);box(11,6,11,'#9a6b34',0,0,0,g,0,0,0,'#3a2408');box(12,1.5,12,'#c99552',0,2.5,0,g);
-  for(let k=0;k<4;k++)box(3,4,2,k%2?'#3fd1b0':'#9a6b34',0,-5-k*4,0,g,0,k%2?Math.PI/2:0,0,k%2?'#3fd1b0':null)}
+  let dl=new G();dl.position.set(0,-3,0);g.add(dl);for(let k=0;k<4;k++)box(3,4,2,k%2?'#3fd1b0':'#9a6b34',0,-2-k*4,0,dl,0,k%2?Math.PI/2:0,0,k%2?'#3fd1b0':null);(b.chainDangles??=[]).push(dl)}
  if(b.weapon)b.weapon.visible=false;b.chainGlow=glow}
 function chainAnim(b,U,I){let s=U.chainState||{},active=(s.charged||0)>I||!!s.r||!!s.eChain,k=active?.9+.4*Math.abs(Math.sin(I*6)):.35;for(let m of b.chainGlow||[])m.emissiveIntensity=k}
+
+// 缚链者专属动作：待机呼吸 + 断链摆动；普攻右臂过顶甩链；被动回旋横扫；Q 双臂后拉再交叉甩出；W 过顶抽击后回拽；E 前冲、二段甩链与被拉飞；R 拔河（距离越远身体越后仰、抖动越大）及收尾砸地/崩断后仰
+function chainPose(b,U,I){let A=b.arms||[],L=A[0],R=A[1],body=b.body;if(!R||!body)return;let S=U.chainState||{},an=S.anim,ease=x=>1-Math.pow(1-Math.max(0,Math.min(1,x)),3),sw=x=>Math.sin(Math.max(0,Math.min(1,x))*Math.PI);
+ let fy=body.rotation.y;body.rotation.x=0;body.rotation.z=0;body.position.set(0,body.position.y,0);
+ // 待机：双臂微张、轻微呼吸
+ let br=Math.sin(I*2.2);R.rotation.set(-.15+.04*br,0,.18);if(L)L.rotation.set(-.15-.04*br,0,-.18);body.position.y+=.8*br;
+ let swing=0;// 断链额外摆幅
+ const t=an?I-an.at:99,k=d=>t/d;
+ if(S.r&&S.r.t&&S.r.t.hp>0){// R 拔河
+  let dd=Math.hypot(S.r.t.x-U.x,S.r.t.y-U.y),strain=Math.min(1,dd/(GAME_CONFIG.heroParams.chainbreaker?.R?.break_range||900)),j=Math.sin(I*(18+20*strain))*.05*strain,e0=ease(k(.25));
+  R.rotation.set(-1.25*e0+j,0,-.25*e0);if(L)L.rotation.set(-1.15*e0-j,0,.25*e0);body.rotation.x=(-.14-.16*strain)*e0;body.position.z=6*strain*e0;body.position.y-=2*strain;swing=.6+strain}
+ else if(an&&an.kind==='q'&&t<.45){let p=k(.45);if(p<.35){let q=ease(p/.35);R.rotation.set(.7*q,0,.55*q);if(L)L.rotation.set(.7*q,0,-.55*q);body.rotation.x=-.12*q}else{let q=ease((p-.35)/.65);R.rotation.set(.7-2.3*q,0,.55-.9*q);if(L)L.rotation.set(.7-2.3*q,0,-.55+.9*q);body.rotation.x=-.12+.34*q;body.position.z=-6*sw(q)}swing=1}
+ else if(an&&an.kind==='w'&&t<.55){let p=k(.55);if(p<.3){let q=ease(p/.3);R.rotation.set(-2.7*q,0,.1);body.rotation.x=-.1*q}else if(p<.55){let q=ease((p-.3)/.25);R.rotation.set(-2.7+1.5*q,0,.1);body.rotation.x=-.1+.32*q;body.position.z=-7*q}else{let q=ease((p-.55)/.45);R.rotation.set(-1.2+1.6*q,0,.25*q);body.rotation.x=.22-.42*q;body.position.z=-7+11*q}if(L)L.rotation.set(-.6,0,-.3);swing=1.2}
+ else if(an&&an.kind==='e'&&t<.32){let q=sw(k(.32));body.rotation.x=.4*q;body.position.y-=4*q;R.rotation.set(.95*q,0,.2);if(L)L.rotation.set(.95*q,0,-.2);swing=1.5}
+ else if(an&&an.kind==='e2'&&t<.4&&S.eChain){let q=ease(k(.12));R.rotation.set(.6-2.2*q,0,-.1);if(L)L.rotation.set(.5,0,-.4);body.rotation.x=.2*q;swing=1}
+ else if(an&&an.kind==='e2pull'&&t<.35){let q=sw(k(.35));R.rotation.set(-1.5,0,-.15);if(L)L.rotation.set(-1.35,0,.15);body.rotation.x=.45*q;body.position.y+=6*q;swing=1.6}
+ else if(an&&an.kind==='rSlam'&&t<.5){let p=k(.5);if(p<.45){let q=ease(p/.45);R.rotation.set(-2.9*q,0,-.2*q);if(L)L.rotation.set(-2.9*q,0,.2*q);body.rotation.x=-.2*q;body.position.y+=5*q}else{let q=ease((p-.45)/.55);R.rotation.set(-2.9+2.5*q,0,-.2);if(L)L.rotation.set(-2.9+2.5*q,0,.2);body.rotation.x=-.2+.55*sw(q);body.position.y+=5*(1-q)}swing=1.4}
+ else if(an&&an.kind==='rSnap'&&t<.4){let q=sw(k(.4));body.rotation.x=-.45*q;body.position.z=8*q;R.rotation.set(-.6+.9*q,0,.6*q);if(L)L.rotation.set(-.6+.9*q,0,-.6*q);swing=2}
+ else if(an&&an.kind==='sweep'&&t<.35){let q=ease(k(.35));body.rotation.y=fy-Math.PI*2*q;R.rotation.set(-1.3,0,1.3*sw(q));if(L)L.rotation.set(-.3,0,-.4);body.position.y-=3*sw(q);swing=1.8}
+ else{let tl=U.attackTimeline;if(tl&&tl.started!=null){let w=Math.max(.05,tl.windup||.22),rr=tl.recovery||.18,p=(I-tl.started);if(p>=0&&p<w+rr){if(p<w){let q=ease(p/w);R.rotation.set(-2.5*q,0,.15);body.rotation.x=-.08*q}else{let q=ease((p-w)/rr);R.rotation.set(-2.5+1.6*q,0,.15);body.rotation.x=-.08+.2*sw(q);body.position.z=-5*sw(q)}swing=.8}}}
+ // 本模型正面朝 -z：上面按“负值=向前”书写，这里统一翻转为模型坐标（手臂/身体绕 x 轴正值才是向前）
+ R.rotation.x*=-1;if(L)L.rotation.x*=-1;body.rotation.x*=-1;
+ // 断链：随时间摆动，动作越大摆得越厉害
+ (b.chainDangles||[]).forEach((d,i)=>{let sd=i?1:-1;d.rotation.x=Math.sin(I*(3+2*swing)+i)*.12*(1+swing)-.25*swing;d.rotation.z=sd*(.08+Math.sin(I*2.4+i*1.7)*.08*(1+swing))})}
 window.HeroPoseV20=apply;window.HeroPoseV20.SPEC=SPEC;
 })();
