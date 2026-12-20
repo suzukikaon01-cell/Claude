@@ -138,7 +138,7 @@ window.installAnvil=function(m,env){
  function qPreview(ctx,u,angle){let s=S(u),emp=qEmp(u),k=chargeRatio(u),max=emp?P.Q.empowered_range:P.Q.dash_range,r=max*(P.Q.min_charge_ratio+(1-P.Q.min_charge_ratio)*k);
   ctx.save();ctx.translate(u.x,u.y);ctx.rotate(angle);ctx.fillStyle='#e0a05218';ctx.strokeStyle='#e0a05266';ctx.lineWidth=2;ctx.setLineDash([10,8]);ctx.strokeRect(0,-55,max,110);ctx.setLineDash([]);
   ctx.fillStyle=emp?'#7fc8ff40':'#ffb34740';ctx.fillRect(0,-55,r,110);ctx.strokeStyle=emp?'#bfe6ff':'#ffd27a';ctx.lineWidth=3;ctx.strokeRect(0,-55,r,110);if(emp){ctx.beginPath();ctx.arc(r,0,P.Q.splash_radius,0,Math.PI*2);ctx.strokeStyle='#9fd8ff88';ctx.setLineDash([6,6]);ctx.stroke();ctx.setLineDash([])}ctx.restore()}
- function draw(ctx,viewer){for(let u of units())if(u.hero===ID&&alive(u)){let s=S(u),t=now();
+ function draw(ctx,viewer){for(let u of units())if((u.hero===ID||u.chainState?.borrow?.hero===ID)&&alive(u)){let s=S(u),t=now();
    if(s.block&&!s.block.broken){let a=s.block.angle,flash=s.blockFlash&&t-s.blockFlash<.15,prog=Math.min(1,(s.blockedIncoming||0)/blockNeed(u));
     ctx.save();let g=ctx.createRadialGradient(u.x,u.y,30,u.x,u.y,230);g.addColorStop(0,flash?'#ffe9b0aa':'#ffd27a66');g.addColorStop(1,'#ffd27a00');sector(ctx,u.x,u.y,a,230,P.W.arc_degrees,g,null);
     sector(ctx,u.x,u.y,a,230,P.W.arc_degrees,null,'#ffd27a88',2);ctx.beginPath();ctx.arc(u.x,u.y,95,a-P.W.arc_degrees*Math.PI/360,a+P.W.arc_degrees*Math.PI/360);ctx.strokeStyle=flash?'#fff6d8':'#ffd27a';ctx.lineWidth=14;ctx.lineCap='round';ctx.stroke();

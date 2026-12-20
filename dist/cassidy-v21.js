@@ -126,7 +126,7 @@ window.installCassidy=function(m,env){
  };
 
  // ---- 绘制：弹药、弹道、枪口火焰、翻滚残影、闪光弹、神枪手锁定 ----
- function draw(ctx,viewer){let T=now();for(let u of units()){if(u.hero!==ID)continue;let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;
+ function draw(ctx,viewer){let T=now();for(let u of units()){if((u.hero!==ID&&u.chainState?.borrow?.hero!==ID&&u.pendingCast?.loan?.hero!==ID))continue;let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;
   s.fx=s.fx.filter(f=>T-f.start<f.life);
   for(let f of s.fx){let k=(T-f.start)/f.life;ctx.save();ctx.globalAlpha=1-k;
    if(f.kind==='tracer'||f.kind==='deadShot'){ctx.strokeStyle=f.kind==='deadShot'?'#ffe9a8':'#fff2c6';ctx.lineWidth=f.kind==='deadShot'?6:2.5;ctx.beginPath();ctx.moveTo(f.x0,f.y0);ctx.lineTo(f.x1,f.y1);ctx.stroke();if(f.hit||f.kind==='deadShot'){ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(f.x1,f.y1,f.kind==='deadShot'?22*(1-k)+6:8*(1-k)+3,0,TAU);ctx.fill()}}
@@ -155,7 +155,7 @@ window.installCassidy=function(m,env){
    ctx.restore()}}
   hud(viewer)}
  // ---- DOM：技能栏旁的弹药/锁定/蓄力显示 + 神枪手镜头暗角 ----
- function hud(viewer){if(typeof document==='undefined'||!document.body)return;let el=document.getElementById('cassidyHud'),vg=document.getElementById('cassidyVignette');if(!viewer||viewer.hero!==ID||!alive(viewer)){if(el)el.style.display='none';if(vg)vg.style.opacity=0;return}
+ function hud(viewer){if(typeof document==='undefined'||!document.body)return;let el=document.getElementById('cassidyHud'),vg=document.getElementById('cassidyVignette');if(!viewer||(viewer.hero!==ID&&viewer.chainState?.borrow?.hero!==ID)||!alive(viewer)){if(el)el.style.display='none';if(vg)vg.style.opacity=0;return}
   let s=S(viewer),host=document.getElementById('abilityControls')||document.body;if(!el){el=document.createElement('div');el.id='cassidyHud';el.style.cssText='position:absolute;right:210px;bottom:178px;z-index:40;padding:4px 8px;border-radius:6px;background:rgba(10,14,22,.82);border:1px solid #c9643c99;color:#ffd27a;font:bold 12px "Microsoft YaHei",sans-serif;pointer-events:none;white-space:nowrap';host.appendChild(el)}
   if(!vg){vg=document.createElement('div');vg.id='cassidyVignette';vg.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:20;transition:opacity .25s;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(90,10,0,.55) 100%)';document.body.appendChild(vg)}
   el.style.display='';let pips='';for(let i=0;i<P.P.magazine;i++)pips+='<span style="display:inline-block;width:6px;height:12px;margin-right:2px;border-radius:2px;background:'+(i<s.ammo?'#ffd27a':'#3a3f46')+'"></span>';
