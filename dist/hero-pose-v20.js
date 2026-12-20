@@ -108,10 +108,12 @@ function chainPose(b,U,I){let A=b.arms||[],L=A[0],R=A[1],body=b.body;if(!R||!bod
  let br=Math.sin(I*2.2);R.rotation.set(-.15+.04*br,0,.18);if(L)L.rotation.set(-.15-.04*br,0,-.18);body.position.y+=.8*br;
  let swing=0;// 断链额外摆幅
  const t=an?I-an.at:99,k=d=>t/d;
- if(S.r&&S.r.t&&S.r.t.hp>0){// R 拔河
+ if(S.rChain&&S.rChain.t&&S.rChain.t.hp>0){// R 甩出窃魂锁链（锁链飞行期间双臂前伸）
+  let e0=ease(k(.15));R.rotation.set(-1.6*e0,0,-.1);if(L)L.rotation.set(-.9*e0,0,-.3);body.rotation.x=-.18*e0;swing=1.2}
+ else if(false){// 旧 R 拔河（保留结构）
   let dd=Math.hypot(S.r.t.x-U.x,S.r.t.y-U.y),strain=Math.min(1,dd/(GAME_CONFIG.heroParams.chainbreaker?.R?.break_range||900)),j=Math.sin(I*(18+20*strain))*.05*strain,e0=ease(k(.25));
   R.rotation.set(-1.25*e0+j,0,-.25*e0);if(L)L.rotation.set(-1.15*e0-j,0,.25*e0);body.rotation.x=(-.14-.16*strain)*e0;body.position.z=6*strain*e0;body.position.y-=2*strain;swing=.6+strain}
- else if(an&&an.kind==='q'&&t<.45){let p=k(.45);if(p<.35){let q=ease(p/.35);R.rotation.set(.7*q,0,.55*q);if(L)L.rotation.set(.7*q,0,-.55*q);body.rotation.x=-.12*q}else{let q=ease((p-.35)/.65);R.rotation.set(.7-2.3*q,0,.55-.9*q);if(L)L.rotation.set(.7-2.3*q,0,-.55+.9*q);body.rotation.x=-.12+.34*q;body.position.z=-6*sw(q)}swing=1}
+ else if(an&&an.kind==='q'&&t<.6){let p=k(.5);if(p<.2){let q=ease(p/.2);R.rotation.set(.7*q,0,.55*q);if(L)L.rotation.set(.7*q,0,-.55*q);body.rotation.x=-.12*q}else if(p<.6){let q=ease((p-.2)/.4);R.rotation.set(.7-3.4*q,0,.55-.75*q);if(L)L.rotation.set(.7-3.4*q,0,-.55+.75*q);body.rotation.x=-.12-.08*q}else{let q=ease(Math.min(1,(p-.6)/.4));R.rotation.set(-2.7+2.1*q,0,-.2);if(L)L.rotation.set(-2.7+2.1*q,0,.2);body.rotation.x=-.2+.45*q;body.position.z=-6*q;body.position.y-=3*q}swing=1.2}
  else if(an&&an.kind==='w'&&t<.55){let p=k(.55);if(p<.3){let q=ease(p/.3);R.rotation.set(-2.7*q,0,.1);body.rotation.x=-.1*q}else if(p<.55){let q=ease((p-.3)/.25);R.rotation.set(-2.7+1.5*q,0,.1);body.rotation.x=-.1+.32*q;body.position.z=-7*q}else{let q=ease((p-.55)/.45);R.rotation.set(-1.2+1.6*q,0,.25*q);body.rotation.x=.22-.42*q;body.position.z=-7+11*q}if(L)L.rotation.set(-.6,0,-.3);swing=1.2}
  else if(an&&an.kind==='e'&&t<.32){let q=sw(k(.32));body.rotation.x=.4*q;body.position.y-=4*q;R.rotation.set(.95*q,0,.2);if(L)L.rotation.set(.95*q,0,-.2);swing=1.5}
  else if(an&&an.kind==='e2'&&t<.4&&S.eChain){let q=ease(k(.12));R.rotation.set(.6-2.2*q,0,-.1);if(L)L.rotation.set(.5,0,-.4);body.rotation.x=.2*q;swing=1}
