@@ -4,13 +4,15 @@
 //       node scripts/optimize-builds.cjs --hero ashe （单个英雄，输出 JSON）
 // 评分：13级英雄按固定技能循环（技能就绪即放、穿插普攻）打 12 秒木桩（3000生命/护甲80/魔抗60），
 //       score = DPS^a × 有效生命^(1-a)（输出位 a=0.7、战士 0.5、坦克 0.35）。
-// 选装：候选为英雄伤害类型的传说装备 + 防御装；每一步选择"单位金币带来的评分提升"最大的装备（前2件限伤害装；坦克只选防御装且首件心之钢），共6件；
+// 选装：候选为英雄伤害类型的传说装备 + 防御装；每一步选择"单位金币带来的评分提升"最大的装备（前3件限伤害装，刺客/射手/法师整套最多1件防御装；坦克只选防御装且首件心之钢；输出按脆皮+坦克两种木桩平均），共6件；
 //       结果不如原出装时保留原出装；英雄专属装备固定在第2件。
 'use strict';
 const path=require('path'),fs=require('fs'),cp=require('child_process');
 const ROOT=path.resolve(__dirname,'..');process.chdir(ROOT);
 const SIG={genji:'DRAGON_EDGE',anvil:'SEISMIC_GAUNTLET',dva:'DEFENSE_MATRIX',ana:'NANO_RIFLE',cassidy:'PEACEKEEPER',claude:'MULTIMODAL_PRISM',tracer:'CHRONO_PISTOLS'};
 // 坦克/肉装英雄：只从防御装中选，第1件固定心之钢。
+// 以法强爆发为主的近战英雄：按法师出装（前三件输出、整套最多一件防御装）
+const AP_BURST=['chainbreaker'];
 const TANKS=['garen','sett','dva','zarya','anvil','great_sword','illaoi'];
 const args=process.argv.slice(2),hi=args.indexOf('--hero');
 if(hi>=0){optimizeHero(args[hi+1]);return}
@@ -26,7 +28,7 @@ function optimizeHero(id){
  const make=require(path.join(ROOT,'test-harness.cjs'));const h=make(),I=h.env.ItemSystem,C=h.C;
  // 原出装：跳过 V21 出装表，取更早的推荐
  const prev=window_prev(h);const cur=(prev(id)||[]).filter(x=>I.get(x)).slice(0,6);
- const role=String(C.heroes[id].role||''),tank=TANKS.includes(id),fighter=!tank&&/战士|斗士|先手/.test(role);
+ const role=String(C.heroes[id].role||''),tank=TANKS.includes(id),fighter=!tank&&/战士|斗士|先手/.test(role)&&!AP_BURST.includes(id);
  const dmgType=(()=>{let n={physical:0,magic:0};for(let x of cur)if(n[I.get(x)?.category]!=null)n[I.get(x).category]++;let sk=(C.heroes[id].skills||[]).filter(x=>x.damageType);if(sk.length&&sk.every(x=>x.damageType==='magic')&&C.heroes[id].stats?.mana>0)return 'magic';if(!cur.length){for(let x of sk)if(n[x.damageType]!=null)n[x.damageType]++}return n.magic>n.physical?'magic':'physical'})();
  const A=tank?.35:fighter?.5:.7;
  const all=C.items.filter(i=>i.tier==='LEGENDARY'&&!i.boots&&!i.shopHidden&&(i.availableModes||['SR']).includes('SR')&&(tank?i.category==='defense':(i.category===dmgType||i.category==='defense'))).map(i=>i.id);
@@ -37,18 +39,21 @@ function optimizeHero(id){
  const f=I.get(cur[0]),boots=f?.category==='magic'?'B_3020':f?.category==='defense'?'B_3047':'B_3006';
  const evalB=b=>{let r=score(h,id,[boots,...b]);return Math.pow(Math.max(1,r.dps),A)*Math.pow(r.ehp,1-A)};
  let build=tank?['heartsteel']:[],s0=evalB(build);
- for(let k=build.length;k<6;k++){let best=null,bv=-Infinity,bs=s0;for(let x of all){if(!ok(build,x))continue;if(!tank&&k<2&&I.get(x).category!==dmgType)continue;let v=evalB([...build,x]),eff=(v/s0-1)/(I.get(x).cost/1000);if(eff>bv){bv=eff;best=x;bs=v}}if(!best)break;build.push(best);s0=bs}
+ for(let k=build.length;k<6;k++){let best=null,bv=-Infinity,bs=s0;for(let x of all){if(!ok(build,x))continue;if(!tank&&k<3&&I.get(x).category!==dmgType)continue;if(!tank&&!fighter&&I.get(x).category==='defense'&&build.filter(y=>I.get(y).category==='defense').length>=1)continue;let v=evalB([...build,x]),eff=(v/s0-1)/(I.get(x).cost/1000);if(eff>bv){bv=eff;best=x;bs=v}}if(!best)break;build.push(best);s0=bs}
  let sc=evalB(build),cs=evalB(cur);if(sc<cs&&!tank)build=cur.slice();
  let sig=SIG[id];if(sig&&I.get(sig)){let rest=build.filter(x=>x!==sig);build=[rest[0],sig,...rest.slice(1)].slice(0,6)}
  console.log(JSON.stringify({id,build,cur:Math.round(cs),score:Math.round(Math.max(sc,cs))}));
 }
 function window_prev(h){const I=h.env.ItemSystem;let rec=I.recommended;return id=>{let t=h.env.RECOMMENDED_BUILDS_V21;let saved=t?.[id];if(t)delete t[id];let r=rec(id);if(t&&saved)t[id]=saved;return r}}
 function score(h,id,items,secs=12){
+ // 同时对脆皮和坦克两种木桩评估输出（各打 secs 秒取平均），避免穿甲/破甲装被低估
+ let a=score1(h,id,items,secs,{hp:3000,armor:80,mr:60}),b=score1(h,id,items,secs,{hp:5500,armor:300,mr:200});return {dps:(a.dps+b.dps)/2,ehp:a.ehp}}
+function score1(h,id,items,secs,T){
  let u=h.a.reset(id);u.level=13;u.skillRanks=[5,4,3,2];if((u.skills[3]?.maxRank||3)<2)u.skillRanks[3]=1;u.skillPoints=0;u.items=[...items];
  for(let i=0;i<4;i++)try{h.a.m.onLearn(u,i)}catch(e){}h.a.recalc(u);u.hp=u.maxHp;u.mp=u.maxMana;if(u.resourceType==='ENERGY')u.energy=u.maxEnergy;u.gold=0;
- let t=h.a.enemy('garen',u.x+200,u.y);t.hp=t.maxHp=3000;t.armor=80;t.mr=60;t.baseArmor=80;t.baseMr=60;
+ let t=h.a.enemy('garen',u.x+200,u.y);t.hp=t.maxHp=T.hp;t.armor=T.armor;t.mr=T.mr;t.baseArmor=T.armor;t.baseMr=T.mr;
  let dealt=0;h.a.m.core.on('DamageApplied',e=>{if(e.sourceId===u.id&&e.targetId===t.id)dealt+=e.amount||0});
- for(let k=0;k<secs/.05;k++){if(t.hp<600)t.hp=3000;u.hp=u.maxHp;if(u.mp<u.maxMana*.5)u.mp=u.maxMana;
+ for(let k=0;k<secs/.05;k++){if(t.hp<T.hp*.2)t.hp=T.hp;t.armor=T.armor;t.mr=T.mr;u.hp=u.maxHp;if(u.mp<u.maxMana*.5)u.mp=u.maxMana;
   for(let i of [3,0,2,1]){if(u.skillRanks[i]>0&&!u.pendingCast&&!(u.castWindup>0)){try{if((h.a.m.abilityCooldownRemaining?.(u,i)??u.cd?.[i]??0)<=0)h.a.cast(u,i,{x:t.x,y:t.y,target:t})}catch(e){}}}
   if(!u.pendingAttack&&u.attackCd<=0){try{h.a.attack(u,t)}catch(e){}}
   if(Math.hypot(u.x-t.x,u.y-t.y)>200){u.x=t.x-180;u.y=t.y}

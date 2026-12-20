@@ -23,7 +23,7 @@
   out.critDamageBonus=list.some(it=>it.id==='infinity')?ip('infinity','standard_crit_multiplier')-C.baseCritMultiplier:0;out.criticalDamage=(C.baseCritMultiplier||2)+out.critDamageBonus;
   out.healingAmplification=out.shieldAmplification=list.some(it=>it.id==='warmog')?ip('warmog','heal_shield_amp'):0;
   out.bonusAS+=dyn.bonusAS||0;out.attackSpeedMultiplier=dyn.attackSpeedMultiplier??1;out.omnivamp=dyn.omnivamp||0;out.itemTenacity=dyn.tenacity||0;out.slowResistance=dyn.slowResistance||0;out.itemModelScale=dyn.modelScale||1;
-  if(dyn.natureFull){out.bonusMr+=ip('nature','max_stack_bonus_mr');out.mr+=ip('nature','max_stack_bonus_mr')}if(dyn.twinguardFull){out.armor+=out.bonusArmor*ip('twinguard','bonus_armor_amp');out.mr+=out.bonusMr*ip('twinguard','bonus_mr_amp');out.bonusArmor*=1+ip('twinguard','bonus_armor_amp');out.bonusMr*=1+ip('twinguard','bonus_mr_amp')}
+  if(dyn.natureFull){out.bonusMr+=ip('nature','max_stack_bonus_mr');out.mr+=ip('nature','max_stack_bonus_mr')}if(dyn.twinguardFull){out.armor+=out.bonusArmor*ip('twinguard','bonus_armor_amp');out.mr+=out.bonusMr*ip('twinguard','bonus_mr_amp');out.bonusArmor*=1+ip('twinguard','bonus_armor_amp');out.bonusMr*=1+ip('twinguard','bonus_mr_amp');out._resAmp=Math.max(ip('twinguard','bonus_armor_amp'),ip('twinguard','bonus_mr_amp'))}
   if(resource&&list.some(it=>['archangel','seraph'].includes(it.id)))out.mana+=s.tearMana||0;
   if(list.some(it=>it.id==='riftmaker'))out.ap+=out.bonusHp*ip('riftmaker','bonus_hp_to_ap');
   if(resource&&list.some(it=>it.id==='archangel'))out.ap+=out.mana*ip('archangel','max_mana_to_ap');
