@@ -52,4 +52,8 @@ test('items registered at 3000 gold',()=>{let h=make(),I=h.env.ItemSystem;for(le
 test('Storm Edge chains on 4th attack',()=>{let h=make(),u=h.a.reset('ashe');u.items=['STORM_EDGE'];h.a.recalc(u);let t=h.a.enemy('garen',u.x+200,u.y),m=h.a.enemy('garen',u.x+300,u.y);t.hp=t.maxHp=m.hp=m.maxHp=1e5;let hp=m.hp;for(let i=0;i<4;i++){u.attackCd=0;u.attackRecovery=0;u.pendingAttack=null;h.a.attack(u,t);h.step(.6,.02)}assert(hp-m.hp>0)});
 test('Siege Maul reduces damage when alone',()=>{let h=make(),g=h.a.reset('garen');g.items=['SIEGE_MAUL'];h.a.recalc(g);let x=h.a.enemy('ashe',g.x+100,g.y),hp=g.hp;h.a.m.deal(g,100,x,'physical',{});let a=hp-g.hp;let g2=make().a.reset('garen'),h2=make();assert(a<100)});
 test('Recoil Arc refunds 15% R cooldown on takedown',()=>{let{h,u,t}=fx();u.items=['RECOIL_ARC'];h.a.recalc(u);u.cd[3]=100;h.a.m.deal(t,1e6,u,'true',{});h.step(.1,.02);assert(u.cd[3]<85)});
+test('stolen R survives death and respawn; only expiry removes it',()=>{let{h,u}=fx();let v=h.a.enemy('lux',u.x+400,u.y);for(let i=0;i<4;i++)v.skillRanks[i]=1;h.ready(u,3);assert(h.a.cast(u,3,v));h.step(.4,.02);let K=h.a.m.chainbreaker,b=K.state(u).stolen;assert.equal(b?.hero,'lux');
+ let skill=u.skills[3];u.hp=0;h.a.die(u,v);assert(!(u.hp>0),'dead');assert.equal(K.state(u).stolen,b,'kept after death');assert.equal(u.skills[3],skill);
+ u.death=.01;h.step(.1,.02);assert(u.hp>0,'respawned');assert.equal(K.state(u).stolen,b,'kept after respawn');assert.equal(u.skills[3],skill);
+ h.step(Math.max(0,b.until-h.a.time)+.1,.05);assert.equal(K.state(u).stolen,null,'expired');assert.notEqual(u.skills[3],skill)});
 console.log(n+' chainbreaker/item tests passed');

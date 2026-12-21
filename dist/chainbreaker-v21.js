@@ -506,7 +506,11 @@ window.installChainbreaker=function(m,env){
   interrupt(u,reason){S(u).rChain=null;interruptLoan(u,reason)},
   reset(u){
    let s=S(u);s.q=[];s.w=null;s.eRecast=0;s.eChain=null;s.eQueued=null;s.queuedAttack=null;
-   s.rChain=null;s.charges=0;s.charged=0;finish(u,'reset');u.skills[3]=ownR()
+   s.rChain=null;s.charges=0;s.charged=0;
+   // 死亡/复活不会丢失尚未使用的窃取大招，只有借用时间耗尽才失效（到期在复活后的第一次结算处理）。
+   let dying=u.hp<=0||u.death>0||u._killedLife===(u._life||0);
+   if(s.stolen&&!s.borrow&&dying&&s.stolen.until>now())return;
+   finish(u,'reset');u.skills[3]=ownR()
   },
   describeExtra(u,i){let s=S(u);if(i===2&&s.eRecast>now())return '可再次施放：甩出锁链（剩余 '+(s.eRecast-now()).toFixed(1)+' 秒）。';return ''}
  };
