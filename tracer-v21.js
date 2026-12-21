@@ -1,8 +1,8 @@
 /* V21 新英雄「闪光 · 时空特工」（AD 刺客 / 机动射手，原著：守望先锋 Tracer，全部原创绘制）。
  * 数值参照本项目已平衡的 400 码射手（艾希、麦克雷）设定：低生命、低单发、高攻速、高机动；全部放在 heroParams.tracer，可配置。
  * 被动 时间加速：对敌方英雄造成伤害获得时间能量（普攻每轮 +2；每次Q期间首次命中 +8；技能命中 +6/每次施放一次），上限100，脱战5秒后每秒+3。满100时消耗全部能量，为闪现额外提供1层充能（最多储存1层）。
- * 弹匣：20 发，普攻消耗 1 发，打空自动装填 1.3 秒；闪现不耗弹；闪回恢复到记录时的弹药。
- * Q 双枪速射：2.5 秒内攻速 +35%，普攻伤害为 90%，可暴击，仍消耗弹药。
+ * 弹匣：40 发，打空或 1.5 秒未开火自动装填 0.6 秒；闪现不耗弹；闪回结束时弹匣自动填满，并回复固定值+额外攻击力比例的生命。
+ * Q 近战打击：无前后摇，对前方 130 码内最近敌人造成 40~120+100%AD 物理伤害，打完立即换弹。
  * W 闪现：瞬间朝指定方向移动 300 码（BLINK：可越过薄墙但不能停在墙内/地图外），初始 2 层、最多 3 层充能，每层 8 秒。
  * E 闪回：回到 3 秒前（每 0.1 秒记录一次）的位置，恢复当时的生命值与弹药，清除这 3 秒内新获得的普通负面状态（压制/击飞等不可解除效果除外）；0.25 秒不可选取。不恢复冷却、充能、金币等，不回滚其他单位。
  * R 脉冲炸弹：投掷 500 码，附着在第一个命中的敌方英雄（不可选取/无敌目标除外），未命中则落地；1 秒后爆炸，300 码内敌人受到真实伤害：附着目标 100%，其余按距离衰减至最低 50%。 */
@@ -10,10 +10,10 @@
 const ID='tracer',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
 const P={
  BASE:{hp_base:560,hp_growth:92,mana_base:0,mana_growth:0,ad_base:54,ad_growth:2.8,armor_base:26,armor_growth:4.9,mr_base:30,mr_growth:1.8,as_base:.7,as_ratio:.7,as_growth:.03,move_speed:226,attack_range:285,is_ranged:1,hero_name:'闪光'},
- P:{magazine:40,empty_time:1.25,bullet_ad_ratio:.05,as_scaling:1,on_hit_scale:.05,rune_every:4,idle_reload_delay:1.5,reload:.75,energy_max:100,energy_aa:.25,energy_q:8,energy_skill:6,energy_ooc_regen:3,ooc_delay:5,bonus_blink_max:1,projectile_speed:2600},
- Q:{cooldown:[12,11,10,9,8],duration:2.5,bonus_as:.35,aa_damage_ratio:.9},
+ P:{magazine:40,empty_time:.75,bullet_ad_ratio:.035,as_scaling:0,as_to_ad:.5,on_hit_scale:.05,rune_every:4,idle_reload_delay:1.5,reload:.6,energy_max:100,energy_aa:.25,energy_q:8,energy_skill:6,energy_ooc_regen:3,ooc_delay:5,bonus_blink_max:1,projectile_speed:2600},
+ Q:{cooldown:[6,5.5,5,4.5,4],range:130,half_angle:Math.PI/3,damage:[40,60,80,100,120],ad_ratio:1}, // 近战打击：无前后摇，打完立即换弹
  W:{distance:300,charges_initial:2,charges_max:3,recharge:8},
- E:{cooldown:[24,22,20,18,16],rewind:3,sample:.1,anim:.75},
+ E:{cooldown:[24,22,20,18,16],rewind:3,sample:.1,anim:.75,heal:[60,90,120,150,180],heal_bonus_ad_ratio:.6},
  R:{cooldown:[120,100,80],range:500,speed:1000,radius:300,fuse:1,damage:[125,250,375],bonus_ad_ratio:.75,min_falloff:.5,hit_radius:40}
 };
 C.heroParams[ID]=P;
@@ -21,14 +21,14 @@ const skill=o=>({maxRank:5,windup:0,recovery:0,damageType:'physical',heroOnly:fa
 C.heroes[ID]={name:'闪光',title:'时空特工',role:'AD 刺客 / 机动射手',color:'#ff9a2e',
  stats:{hp:P.BASE.hp_base,mana:0,attack:P.BASE.ad_base,ap:0,armor:P.BASE.armor_base,mr:P.BASE.mr_base,baseAS:P.BASE.as_base,asRatio:P.BASE.as_ratio,speed:P.BASE.move_speed,range:P.BASE.attack_range,hpRegen:3.5,manaRegen:0,
   growth:{hp:P.BASE.hp_growth,mana:0,attack:P.BASE.ad_growth,armor:P.BASE.armor_growth,mr:P.BASE.mr_growth,as:P.BASE.as_growth,hpRegen:.55,manaRegen:0}},
- passive:{name:'时间加速',desc:'对敌方英雄造成伤害获得时间能量：普攻每发命中+0.25，每次双枪速射期间首次命中+8，技能命中+6（每次施放一次）；上限100，脱战5秒后每秒+3。能量满100时自动转化为1层额外闪现充能（最多储存1层）。普攻为双冲锋枪连射（射程285）：弹匣40发，1.25秒打完（随攻速加快），每发单独结算，造成5%AD物理伤害，所有普攻特效（含纳沃利迅刃等非伤害效果）按5%效果触发（符文每4发触发/叠加一次），心之钢除外；打空或1.5秒未开火自动装填0.75秒。',params:P.P},
+ passive:{name:'时间加速',desc:'对敌方英雄造成伤害获得时间能量：普攻每发命中+0.25，技能命中+6（每次施放一次，近战打击同样计入）；上限100，脱战5秒后每秒+3。能量满100时自动转化为1层额外闪现充能（最多储存1层）。普攻为双冲锋枪连射（射程285）：弹匣40发，固定0.75秒打完（不受攻速影响；额外攻速每1%转化为0.5点攻击力），每发单独结算，造成3.5%AD物理伤害，所有普攻特效（含纳沃利迅刃等非伤害效果）按5%效果触发（符文每4发触发/叠加一次），心之钢除外；打空或1.5秒未开火自动装填0.6秒。',params:P.P},
  skills:[
-  skill({key:'Q',name:'双枪速射',icon:'速',target:'self',range:0,cd:P.Q.cooldown,damage:0,
-   desc:'2.5秒内攻击速度提高35%，期间普攻造成90%伤害（可暴击，仍消耗弹药，不能跳过装填）。射程不变。'}),
+  skill({key:'Q',name:'近战打击',icon:'拳',target:'direction',range:P.Q.range,cd:P.Q.cooldown,damage:P.Q.damage,adRatio:P.Q.ad_ratio,windup:0,recovery:0,
+   desc:'立即向前方挥拳（无前摇、无后摇），对130码内前方最近的一名敌人造成40/60/80/100/120+100%AD物理伤害；打完立即进入换弹（0.6秒，弹匣已满时不换弹）。可打断普攻连射。'}),
   skill({key:'W',name:'闪现',icon:'闪',target:'direction',range:P.W.distance,cd:0,damage:0,
    desc:'瞬间朝指定方向移动300码（可越过薄墙，但不能停在墙内或地图外；不消耗弹药）。初始2层、最多3层充能，每层8秒恢复；可连续使用。被动满能量时额外获得1层充能。'}),
   skill({key:'E',name:'闪回',icon:'回',target:'self',range:0,cd:P.E.cooldown,damage:0,
-   desc:'回到3秒前的位置，并恢复当时的生命值与弹药，同时回复1层闪现；清除这3秒内新获得的减速、持续伤害等普通负面状态（压制、击飞等不可解除效果除外）。原地播放0.75秒闪回特效（我方蓝色、敌方红色），期间无法被选中、不受伤害、不能行动，结束时直接回到3秒前的位置并恢复生命与弹药。不恢复技能冷却、闪现充能、金币与经验，也不影响其他单位。'}),
+   desc:'回到3秒前的位置，回复60/90/120/150/180+60%额外AD的生命值，弹匣自动填满，同时回复1层闪现；清除这3秒内新获得的减速、持续伤害等普通负面状态（压制、击飞等不可解除效果除外）。原地播放0.75秒闪回特效（我方蓝色、敌方红色），期间无法被选中、不受伤害、不能行动，结束时直接回到3秒前的位置并回复生命、填满弹匣。不恢复技能冷却、闪现充能、金币与经验，也不影响其他单位。'}),
   skill({key:'R',name:'脉冲炸弹',icon:'炸',target:'direction',damageType:'true',range:P.R.range,radius:P.R.radius,cd:P.R.cooldown,damage:P.R.damage,maxRank:3,
    desc:'向指定方向投掷脉冲炸弹（500码），附着在第一个命中的敌方英雄身上（不可选取/无敌目标除外），未命中则落地。1秒后爆炸：300码内敌人受到 125/250/375+75%额外AD 真实伤害，附着目标承受100%，其余目标按距离衰减至最低50%。可被风墙、格挡等防御机制挡下。'})]
 };
@@ -62,10 +62,11 @@ window.installTracer=function(m,env){
   if(k>=1)finishRecall(u)}
  function finishRecall(u){let s=S(u),R=s.rewind;if(!R)return;s.rewind=null;let rec=R.rec,dest=legalNear(u,rec)||legalNear(u,R.from)||R.from;
   u.x=dest.x;u.y=dest.y;core.spatial?.update?.(u);u.displacement=null;
-  let healed=Math.max(0,Math.min(u.maxHp,rec.hp)-u.hp);u.hp=Math.max(1,Math.min(u.maxHp,rec.hp));if(healed>0)env.float?.(u,'+'+Math.round(healed),'#7fd6ff');
-  s.ammo=rec.ammo;s.reloadUntil=rec.reloadUntil&&rec.reloadUntil>now()?rec.reloadUntil:0;if(s.ammo<=0&&!s.reloadUntil)startReload(u);if(s.charges<P.W.charges_max){s.charges++;if(s.charges>=P.W.charges_max)s.nextCharge=0;else if(!s.nextCharge)s.nextCharge=now()+P.W.recharge}
+  // 闪回结束：弹匣自动填满（取消正在进行的装填）；生命改为固定值+额外攻击力比例的治疗（在清除负面状态后结算）。
+  s.ammo=P.P.magazine;s.reloadUntil=0;if(s.charges<P.W.charges_max){s.charges++;if(s.charges>=P.W.charges_max)s.nextCharge=0;else if(!s.nextCharge)s.nextCharge=now()+P.W.recharge}
   // 清除记录点之后新获得的普通负面状态（压制/击飞等不可解除效果保留）
   core.remove?.(u,x=>x.startTime>rec.t&&x.sourceId!==u.id&&x.dispelCategory==='normal'&&['SLOW','STUN','ROOT','SILENCE','BLIND','TAUNT','FEAR','CHARM','SLEEP','HEAL_REDUCTION','GROUNDED','DOT','BURN','POISON','BLEED','ARMOR_SHRED','MR_SHRED'].includes(x.type),'recalled');core.sync?.(u);
+  {let amount=at(P.E.heal,u,2)+P.E.heal_bonus_ad_ratio*bonusAD(u),before=u.hp;if(m.heal)m.heal(u,amount,u,{abilityId:2,tag:'tracer-recall'});else u.hp=Math.min(u.maxHp,u.hp+amount);let healed=u.hp-before;if(healed>0)env.float?.(u,'+'+Math.round(healed),'#7fd6ff')}
   if((u.groundedUntil||0)>now())u.groundedUntil=0;
   u.untargetable=0;fx(u,{kind:'recallTo',x:u.x,y:u.y,life:.55});s.history=[];sample(u)}
  // ---- R：脉冲炸弹 ----
@@ -83,10 +84,16 @@ window.installTracer=function(m,env){
   for(let t of units()){if(!foeUnit(u,t)||t.untargetable>0)continue;let d=dist(t,b);if(d>r.radius+(t.radius||0))continue;let k=t===b.target?1:Math.max(r.min_falloff,1-(1-r.min_falloff)*Math.min(1,d/r.radius));
    if(m.deal(t,base*k,u,'true',{event:b.event,once:true,hitIndex:'pulse:'+t.id,abilityId:3})){core.emit('AbilityHit',u,t,{castId:b.event?.castId,abilityId:3});if(t.type==='hero')hitHero=true}}
   if(hitHero&&!s.skillHitCast.has(b.event?.castId)){s.skillHitCast.add(b.event?.castId);gain(u,P.P.energy_skill)}}
+ // Q 近战打击：前方扇形内最近的一个敌人；不消耗弹药，结束后立即换弹。
+ function melee(u,a,e){let s=S(u),q=P.Q;u.pendingAttack=null;u.attackRecovery=0;u.angle=a;
+  let best=null,bd=1e9;for(let t of units()){if(!foeUnit(u,t)||t.untargetable>0||!live(t))continue;let d=dist(u,t);if(d>q.range+(t.radius||0))continue;
+   let da=Math.abs(((Math.atan2(t.y-u.y,t.x-u.x)-a)%TAU+TAU*1.5)%TAU-Math.PI);if(da>q.half_angle&&d>(u.radius||22)+(t.radius||0))continue;if(d<bd){bd=d;best=t}}
+  if(best){let dmg=at(q.damage,u,0)+q.ad_ratio*(u.attack||0);if(m.deal(best,dmg,u,'physical',{event:e,once:true,hitIndex:'melee:'+best.id,abilityId:0})){core.emit('AbilityHit',u,best,{castId:e?.castId,abilityId:0});if(best.type==='hero'){s.lastCombat=now();if(!s.skillHitCast.has(e?.castId)){s.skillHitCast.add(e?.castId);gain(u,P.P.energy_skill)}}}}
+  fx(u,{kind:'melee',x:u.x,y:u.y,angle:a,life:.25});if(s.ammo<P.P.magazine){s.reloadUntil=0;startReload(u)}sound(u,180,.08)}
  let audio=null;function sound(u,f,d,type='square'){if(!u?.player||typeof AudioContext==='undefined')return;try{audio??=new AudioContext();let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.value=.02;g.gain.exponentialRampToValueAtTime(.0005,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
  m.registerBehavior(ID,(u,c,sk,e)=>{let s=S(u),a=c.angle??Math.atan2((c.p?.y??u.y)-u.y,(c.p?.x??u.x+1)-u.x);
-  if(c.i===0){s.qUntil=now()+P.Q.duration;s.qHit=false;m.recalc(u);fx(u,{kind:'q',x:u.x,y:u.y,life:P.Q.duration});sound(u,700,.15)}
+  if(c.i===0)melee(u,a,e);
   if(c.i===1){u.cd[1]=0;if(s.bonusBlink>0)s.bonusBlink--;else{if(s.charges>=P.W.charges_max)s.nextCharge=now()+P.W.recharge;s.charges=Math.max(0,s.charges-1);if(!s.nextCharge)s.nextCharge=now()+P.W.recharge}
    let from={x:u.x,y:u.y},to={x:u.x+Math.cos(a)*P.W.distance,y:u.y+Math.sin(a)*P.W.distance};u.pendingAttack=null;core.startDisplacement(u,to,{type:'BLINK',duration:0,source:u,abilityId:1});u.angle=a;fx(u,{kind:'blink',x0:from.x,y0:from.y,x1:u.x,y1:u.y,life:.45});sound(u,1400,.06,'sine')}
   if(c.i===2){recall(u,e);sound(u,500,.3,'sine')}
@@ -97,14 +104,15 @@ window.installTracer=function(m,env){
   cooldownRemaining:(u,i,v)=>i===1?(totalCharges(u)>0?0:Math.max(0,S(u).nextCharge-now())):v,
   prepare(u,i){let s=S(u);if(s.rewind)return false;if(i===1&&totalCharges(u)<=0)return false},
   canMove:u=>!S(u).rewind,
-  bonusAS:u=>S(u).qUntil>now()?P.Q.bonus_as:0,
   beforeAttack(u){let s=S(u);if(s.rewind)return false;if(s.reloadUntil||s.ammo<=0){startReload(u);return false}},
+  // 射速固定：0.75 秒打完 40 发，不受攻速影响；额外攻速按每 1% 转化 as_to_ad 点攻击力。
+  derive(u){let b=Math.max(0,u.bonusAS||0);u.tracerAsAd=b*100*P.P.as_to_ad;u.attack=(u.attack||0)+u.tracerAsAd},
   attackProfile:()=>({windup:.03,recovery:.03,projectileSpeed:P.P.projectile_speed}),
-  // 冲锋枪：每 0.25 秒（随攻速缩短）一轮 8 发，一个弹匣 40 发 1.25 秒打完；每轮按一次普攻结算（触发普攻特效/装备）
+  // 冲锋枪：固定 0.75 秒打完 40 发（不随攻速变化）；每发按一次普攻结算（普攻特效按 on_hit_scale 比例生效）
   attackInterval:(u)=>P.P.empty_time/P.P.magazine*Math.min(1,Math.pow((u.baseAS||P.BASE.as_base)/Math.max(.01,u.attackSpeed),P.P.as_scaling)),
-  attackPacket(u,t,p){if(!p||!Number.isFinite(p.damage))return;let s=S(u);p.bullets=1;p.onHitScale=P.P.on_hit_scale;p.runeEvery=P.P.rune_every;p.damage*=P.P.bullet_ad_ratio;if(s.qUntil>now())p.damage*=P.Q.aa_damage_ratio},
+  attackPacket(u,t,p){if(!p||!Number.isFinite(p.damage))return;let s=S(u);p.bullets=1;p.onHitScale=P.P.on_hit_scale;p.runeEvery=P.P.rune_every;p.damage*=P.P.bullet_ad_ratio},
   attackRelease(u,t,p){let s=S(u);if(t?.type==='hero'&&t.team!==u.team)s.lastCombat=now();let per=P.P.empty_time/P.P.magazine*Math.min(1,Math.pow((u.baseAS||P.BASE.as_base)/Math.max(.01,u.attackSpeed),P.P.as_scaling)),gap=now()-(s.lastShot??-99),n=gap>.25?1:Math.max(1,Math.min(4,Math.round(gap/per)));n=Math.min(n,s.ammo);s.ammo=Math.max(0,s.ammo-n);s.lastShot=now();for(let k=1;k<n;k++){if(!live(t))break;m.basicImpact(u,t,{...p,impacted:false,event:{...p.event,attackProcClaimed:false},hitIndex:'tracer-b'+k+'-'+now()})}if(s.ammo<=0)startReload(u);s.side=!s.side;fx(u,{kind:'burst',x:u.x,y:u.y,tx:t.x,ty:t.y,n:1,side:(s.side=!s.side)?1:-1,life:.08});sound(u,s.qUntil>now()?1500:1200,.025)},
-  attackHit(u,t,p){if(t?.type!=='hero'||t.team===u.team)return;let s=S(u);s.lastCombat=now();if(s.qUntil>now()&&!s.qHit){s.qHit=true;gain(u,P.P.energy_q)}else gain(u,P.P.energy_aa)},
+  attackHit(u,t,p){if(t?.type!=='hero'||t.team===u.team)return;let s=S(u);s.lastCombat=now();gain(u,P.P.energy_aa)},
   reduceDamage(t,value,src){if(S(t).rewind)return 0;if(src&&src.team!==t.team)S(t).lastCombat=now();return value},
   tick(u,dt){let s=S(u),t=now();
    if(s.rewind){rewindTick(u);return}
@@ -112,7 +120,6 @@ window.installTracer=function(m,env){
    if(!s.reloadUntil&&s.ammo<P.P.magazine&&!s.rewind&&t-(s.lastShot??-99)>=P.P.idle_reload_delay&&!u.pendingAttack)startReload(u);
    if(s.reloadUntil&&t+1e-9>=s.reloadUntil){s.ammo=P.P.magazine;s.reloadUntil=0;core.emit('ReloadCompleted',u,u)}
    if(s.charges<P.W.charges_max&&s.nextCharge&&t+1e-9>=s.nextCharge){s.charges++;s.nextCharge=s.charges<P.W.charges_max?s.nextCharge+P.W.recharge:0}
-   if(s.qUntil&&t>=s.qUntil){s.qUntil=0;m.recalc(u)}
    if(s.untargetUntil&&t>=s.untargetUntil){s.untargetUntil=0;u.untargetable=0}
    if(t-s.lastCombat>=P.P.ooc_delay)gain(u,P.P.energy_ooc_regen*dt);
    bombTick(u,dt)},
@@ -134,7 +141,7 @@ window.installTracer=function(m,env){
    else if(f.kind==='recallTrail'&&f.pts?.length>1){ctx.strokeStyle='#5ec8ff';ctx.lineWidth=5;ctx.setLineDash?.([10,8]);ctx.beginPath();f.pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.setLineDash?.([])}
    else if(f.kind==='boom'){ctx.fillStyle='rgba(255,150,40,'+(.45*(1-k))+')';ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.4+.6*Math.min(1,k*2)),0,TAU);ctx.fill();ctx.strokeStyle='#5ec8ff';ctx.lineWidth=6;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.3+.8*k),0,TAU);ctx.stroke()}
    else if(f.kind==='stick'||f.kind==='bonus'||f.kind==='bombBlocked'){ctx.strokeStyle=f.kind==='bombBlocked'?'#9aa4b2':'#5ec8ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y,20+30*k,0,TAU);ctx.stroke()}
-   else if(f.kind==='q'&&seen&&alive(u)){ctx.globalAlpha=.6;ctx.strokeStyle='#5ec8ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(u.x,u.y,(u.radius||22)+14,T*10,T*10+4);ctx.stroke()}
+   else if(f.kind==='melee'&&seen){ctx.globalAlpha=.75*(1-k);ctx.strokeStyle='#bfeaff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(f.x,f.y,P.Q.range*(.55+.45*k),f.angle-P.Q.half_angle*.8,f.angle+P.Q.half_angle*.8);ctx.stroke()}
    ctx.restore()}
   if(s.rewind&&alive(u)){let R=s.rewind,k=Math.min(1,(T-R.start)/(R.end-R.start)),ally=!viewer||u.team===viewer.team,c1=ally?'94,200,255':'255,80,80',c2=ally?'191,234,255':'255,190,190';ctx.save();
    let g=ctx.createRadialGradient?ctx.createRadialGradient(u.x,u.y,4,u.x,u.y,70):null;if(g){g.addColorStop(0,'rgba('+c2+',.55)');g.addColorStop(1,'rgba('+c1+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(u.x,u.y,70,0,TAU);ctx.fill()}
