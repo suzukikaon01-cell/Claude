@@ -10,18 +10,18 @@
 const ID='tracer',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
 const P={
  BASE:{hp_base:560,hp_growth:92,mana_base:0,mana_growth:0,ad_base:54,ad_growth:2.8,armor_base:26,armor_growth:4.9,mr_base:30,mr_growth:1.8,as_base:.7,as_ratio:.7,as_growth:.03,move_speed:226,attack_range:285,is_ranged:1,hero_name:'闪光'},
- P:{magazine:40,empty_time:.75,bullet_base:5,bullet_per_level:3,bullet_bonus_ad_ratio:.08,as_scaling:0,as_to_ad:.5,on_hit_scale:.08,rune_every:4,idle_reload_delay:1.5,reload:.6,energy_max:100,energy_aa:.25,energy_q:8,energy_skill:6,energy_ooc_regen:3,ooc_delay:5,bonus_blink_max:1,projectile_speed:2600},
+ P:{magazine:40,empty_time:.75,bullet_base:3,bullet_per_level:1,bullet_bonus_ad_ratio:.1,as_scaling:0,as_to_ad:.5,on_hit_scale:.1,rune_every:4,idle_reload_delay:1.5,reload:.6,energy_max:100,energy_aa:.25,energy_q:8,energy_skill:6,energy_ooc_regen:3,ooc_delay:5,bonus_blink_max:1,projectile_speed:2600},
  Q:{cooldown:[6,5.5,5,4.5,4],range:130,half_angle:Math.PI/3,damage:[40,60,80,100,120],ad_ratio:1}, // 近战打击：无前后摇，打完立即换弹
  W:{distance:300,charges_initial:2,charges_max:3,recharge:8},
  E:{cooldown:[24,22,20,18,16],rewind:3,sample:.1,anim:.75,heal:[60,90,120,150,180],heal_bonus_ad_ratio:1.75},
- R:{cooldown:[120,100,80],range:500,speed:1000,radius:300,fuse:1,damage:[125,250,375],bonus_ad_ratio:1.75,min_falloff:.5,hit_radius:40}
+ R:{cooldown:[120,100,80],range:500,speed:1000,radius:300,fuse:1,damage:[125,250,375],bonus_ad_ratio:2.75,min_falloff:.5,hit_radius:40}
 };
 C.heroParams[ID]=P;
 const skill=o=>({maxRank:5,windup:0,recovery:0,damageType:'physical',heroOnly:false,mana:0,...o});
 C.heroes[ID]={name:'闪光',title:'时空特工',role:'AD 刺客 / 机动射手',color:'#ff9a2e',
  stats:{hp:P.BASE.hp_base,mana:0,attack:P.BASE.ad_base,ap:0,armor:P.BASE.armor_base,mr:P.BASE.mr_base,baseAS:P.BASE.as_base,asRatio:P.BASE.as_ratio,speed:P.BASE.move_speed,range:P.BASE.attack_range,hpRegen:3.5,manaRegen:0,
   growth:{hp:P.BASE.hp_growth,mana:0,attack:P.BASE.ad_growth,armor:P.BASE.armor_growth,mr:P.BASE.mr_growth,as:P.BASE.as_growth,hpRegen:.55,manaRegen:0}},
- passive:{name:'时间加速',desc:'对敌方英雄造成伤害获得时间能量：普攻每发命中+0.25，技能命中+6（每次施放一次，近战打击同样计入）；上限100，脱战5秒后每秒+3。能量满100时自动转化为1层额外闪现充能（最多储存1层）。普攻为双冲锋枪连射（射程285）：弹匣40发，固定0.75秒打完（不受攻速影响；额外攻速每1%转化为0.5点攻击力），每发单独结算，造成5+3×英雄等级+8%额外AD物理伤害，所有普攻特效（含纳沃利迅刃等非伤害效果）按8%效果触发（符文每4发触发/叠加一次），心之钢除外；打空或1.5秒未开火自动装填0.6秒。',params:P.P},
+ passive:{name:'时间加速',desc:'对敌方英雄造成伤害获得时间能量：普攻每发命中+0.25，技能命中+6（每次施放一次，近战打击同样计入）；上限100，脱战5秒后每秒+3。能量满100时自动转化为1层额外闪现充能（最多储存1层）。普攻为双冲锋枪连射（射程285）：弹匣40发，固定0.75秒打完（不受攻速影响；额外攻速每1%转化为0.5点攻击力），每发单独结算，造成3+1×英雄等级+10%额外AD物理伤害，所有普攻特效（含纳沃利迅刃等非伤害效果）按10%效果触发（符文每4发触发/叠加一次），心之钢除外；打空或1.5秒未开火自动装填0.6秒。',params:P.P},
  skills:[
   skill({key:'Q',name:'近战打击',icon:'拳',target:'direction',range:P.Q.range,cd:P.Q.cooldown,damage:P.Q.damage,adRatio:P.Q.ad_ratio,windup:0,recovery:0,
    desc:'立即向前方挥拳（无前摇、无后摇），对130码内前方最近的一名敌人造成40/60/80/100/120+100%AD物理伤害；打完立即进入换弹（0.6秒，弹匣已满时不换弹）。可打断普攻连射。'}),
@@ -30,7 +30,7 @@ C.heroes[ID]={name:'闪光',title:'时空特工',role:'AD 刺客 / 机动射手'
   skill({key:'E',name:'闪回',icon:'回',target:'self',range:0,cd:P.E.cooldown,damage:0,
    desc:'回到3秒前的位置，生命值回到3秒前的数值或回复60/90/120/150/180+175%额外AD（取较高者），弹匣自动填满，同时回复1层闪现；清除这3秒内新获得的减速、持续伤害等普通负面状态（压制、击飞等不可解除效果除外）。原地播放0.75秒闪回特效（我方蓝色、敌方红色），期间无法被选中、不受伤害、不能行动，结束时直接回到3秒前的位置并回复生命、填满弹匣。不恢复技能冷却、闪现充能、金币与经验，也不影响其他单位。'}),
   skill({key:'R',name:'脉冲炸弹',icon:'炸',target:'direction',damageType:'true',range:P.R.range,radius:P.R.radius,cd:P.R.cooldown,damage:P.R.damage,maxRank:3,
-   desc:'向指定方向投掷脉冲炸弹（500码），附着在第一个命中的敌方英雄身上（不可选取/无敌目标除外），未命中则落地。1秒后爆炸：300码内敌人受到 125/250/375+175%额外AD 真实伤害，附着目标承受100%，其余目标按距离衰减至最低50%。可被风墙、格挡等防御机制挡下。'})]
+   desc:'向指定方向投掷脉冲炸弹（500码），附着在第一个命中的敌方英雄身上（不可选取/无敌目标除外），未命中则落地。1秒后爆炸：300码内敌人受到 125/250/375+275%额外AD 真实伤害，附着目标承受100%，其余目标按距离衰减至最低50%。可被风墙、格挡等防御机制挡下。'})]
 };
 if(window.ChampionStats)ChampionStats[ID]=C.heroes[ID].stats;
 if(window.ChampionAbilities)ChampionAbilities[ID]=C.heroes[ID].skills;
@@ -122,8 +122,8 @@ window.installTracer=function(m,env){
    if(s.charges<P.W.charges_max&&s.nextCharge&&t+1e-9>=s.nextCharge){s.charges++;s.nextCharge=s.charges<P.W.charges_max?s.nextCharge+P.W.recharge:0}
    if(s.untargetUntil&&t>=s.untargetUntil){s.untargetUntil=0;u.untargetable=0}
    if(t-s.lastCombat>=P.P.ooc_delay)gain(u,P.P.energy_ooc_regen*dt);
-   bombTick(u,dt)},
-  reset(u){let s=S(u);Object.assign(s,{rewind:null,ammo:P.P.magazine,reloadUntil:0,qUntil:0,history:[],bomb:null,untargetUntil:0});u.untargetable=0},
+   },
+  reset(u){let s=S(u);Object.assign(s,{rewind:null,ammo:P.P.magazine,reloadUntil:0,qUntil:0,history:[],untargetUntil:0});u.untargetable=0}/* 炸弹独立于英雄：回溯/死亡时继续飞行与引爆 */,
   describeExtra(u,i){let s=S(u);if(i===0)return '当前弹药 '+s.ammo+'/'+P.P.magazine+'。';if(i===1)return '闪现充能 '+s.charges+'/'+P.W.charges_max+(s.bonusBlink?' +1（时间能量）':'')+(s.nextCharge?'，下一层 '+Math.max(0,s.nextCharge-now()).toFixed(1)+' 秒':'')+'。';return ''}
  };
  // 技能命中英雄 +6 能量（每次施放一次；R 在爆炸时单独结算）
@@ -159,6 +159,15 @@ window.installTracer=function(m,env){
  function hud(viewer){if(typeof document==='undefined'||!document.body)return;let el=document.getElementById('tracerHud');if(!viewer||viewer.hero!==ID||!alive(viewer)){if(el)el.style.display='none';return}
   let s=S(viewer),host=document.getElementById('abilityControls')||document.body;if(!el){el=document.createElement('div');el.id='tracerHud';el.style.cssText='position:absolute;right:210px;bottom:178px;z-index:40;padding:4px 8px;border-radius:6px;background:rgba(10,14,22,.82);border:1px solid #5ec8ff99;color:#bfeaff;font:bold 12px "Microsoft YaHei",sans-serif;pointer-events:none;white-space:nowrap';host.appendChild(el)}
   el.style.display='';let nc=s.nextCharge?Math.max(0,s.nextCharge-now()):0;let html=(s.reloadUntil?'装填中 '+Math.max(0,s.reloadUntil-now()).toFixed(1)+'s':'弹药 '+s.ammo+'/'+P.P.magazine)+' · 闪现 '+s.charges+'/'+P.W.charges_max+(s.bonusBlink?'+1':'')+(nc?' ('+nc.toFixed(1)+'s)':'')+' · 时间能量 '+Math.floor(s.energy)+(s.qUntil>now()?' · 速射 '+(s.qUntil-now()).toFixed(1)+'s':'');if(el._last!==html){el._last=html;el.textContent=html}}
- m.tracer={state:S,draw,ammo:u=>S(u).ammo,charges:totalCharges,recall,explode,bomb:u=>S(u).bomb,energy:u=>S(u).energy,gain};
+ /* R 指示器：与实际弹道一致——沿方向飞行，碰到第一个敌方英雄附着、撞墙或到最远距离落地；在落点显示 300 码爆炸圈 */
+ function rLanding(u,a){let r=P.R,x=u.x,y=u.y,step=20,cx=Math.cos(a),sy=Math.sin(a);for(let d=0;d<r.range;d+=step){let L=Math.min(step,r.range-d),nx=x+cx*L,ny=y+sy*L;if(!los({x,y},{x:nx,y:ny}))return{x,y,target:null,wall:true};let hit=null,bd=Infinity;for(let t of units()){if(t.type!=='hero'||t.team===u.team||!alive(t)||t.untargetable>0||t.invulnerable>0)continue;if(env.visibleTo&&env.visibleTo(u,t)===false)continue;let dx=t.x-x,dy=t.y-y,along=dx*cx+dy*sy;if(along<-10||along>L+10)continue;let side=Math.abs(-dx*sy+dy*cx);if(side<=(t.radius||22)+r.hit_radius&&along<bd){bd=along;hit=t}}if(hit)return{x:hit.x,y:hit.y,target:hit};x=nx;y=ny}return{x,y,target:null}}
+ function aim(ctx,u,i,point){if(i!==3||!point)return false;let r=P.R,a=Math.atan2(point.y-u.y,point.x-u.x),L=rLanding(u,a),T=now(),pulse=.5+.5*Math.sin(T*6),c='94,200,255';ctx.save();
+  ctx.strokeStyle='rgba('+c+',.5)';ctx.lineWidth=2;ctx.setLineDash([12,9]);ctx.beginPath();ctx.arc(u.x,u.y,r.range,0,TAU);ctx.stroke();ctx.setLineDash([]);
+  let len=Math.hypot(L.x-u.x,L.y-u.y),w=r.hit_radius*2;ctx.save();ctx.translate(u.x,u.y);ctx.rotate(a);ctx.fillStyle='rgba('+c+',.2)';ctx.fillRect(0,-w/2,len,w);ctx.strokeStyle='rgba('+c+',.85)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-w/2);ctx.lineTo(len,-w/2);ctx.moveTo(0,w/2);ctx.lineTo(len,w/2);ctx.stroke();ctx.restore();
+  ctx.fillStyle='rgba('+c+',.12)';ctx.beginPath();ctx.arc(L.x,L.y,r.radius,0,TAU);ctx.fill();ctx.strokeStyle='rgba('+c+',.95)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(L.x,L.y,r.radius,0,TAU);ctx.stroke();
+  ctx.strokeStyle='rgba('+c+','+(.25+.35*pulse)+')';ctx.beginPath();ctx.arc(L.x,L.y,r.radius*(.45+.25*pulse),0,TAU);ctx.stroke();
+  if(L.target){ctx.strokeStyle='rgba(255,154,46,.95)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(L.x,L.y,(L.target.radius||22)+10,0,TAU);ctx.stroke()}
+  ctx.fillStyle='rgba(230,246,255,.95)';ctx.beginPath();ctx.arc(L.x,L.y,5,0,TAU);ctx.fill();ctx.restore();return true}
+ m.tracer={state:S,aim,landing:rLanding,worldTick(dt){for(let u of units())if(u.tracerState?.bomb)bombTick(u,dt)},draw,ammo:u=>S(u).ammo,charges:totalCharges,recall,explode,bomb:u=>S(u).bomb,energy:u=>S(u).energy,gain};
 };
 })();
