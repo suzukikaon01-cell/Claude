@@ -1,7 +1,7 @@
 /* V21 新英雄「缚链者 · 维克」（近战法术战士，原创角色：挣脱青铜枷锁的流放者，青绿色灵魂锁链）。
  * 玩法与数值按玩家给的资料表设定；基础属性按资料表（生命 525、每级 +115，不套用统一血量档位）；技能距离按本项目统一比例（约 0.65）换算，近战普攻 125、移速 218。
  * 被动 枷锁余震：每施放一个技能获得 1 层（最多 3 层，4 秒）；有层数时攻速 +125%，普攻消耗 1 层并在身边 195 码挥舞锁链。
- * Q 交叉链鞭：前摇 0.15 秒，选取 505 码内的落点，两条锁链 0.5 秒后落地交叉（伤害+减速），再过 0.5 秒交点爆炸（58.5 码），减速提升 50%。
+ * Q 交叉链鞭：无前摇，选取 505 码内的落点，两条锁链 0.5 秒后落地交叉（伤害+减速），再过 0.6 秒交点爆炸（58.5 码），减速提升 50%。
  * W 汲魂一击：跃向 260 码内的敌人造成伤害；命中英雄时回复生命，生命低于 40% 时回复翻倍。
  * E 挣断枷锁：一段位移 260 码，二段锁链 425 码，命中眩晕，突进抵达后击飞。
  * R 窃魂枷锁：用锁链锁住 620 码内一名敌方英雄，夺取对方的大招（90 秒内可施放一次，等级按自己的 R 等级）；
@@ -11,15 +11,15 @@ const ID='chainbreaker',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
 const P={
  BASE:{hp_base:525,hp_growth:115,mana_base:280,mana_growth:70,ad_base:61,ad_growth:3,armor_base:27,armor_growth:4,mr_base:32,mr_growth:1.75,as_base:.645,as_ratio:.645,as_growth:.035,move_speed:218,attack_range:125,is_ranged:0,hero_name:'缚链者'},
  P:{max_charges:3,duration:4,bonus_as:1.25,radius:195,ad_ratio:1.3,ap_ratio:.3,minion_ad_ratio:.4,minion_ap_ratio:.2,minion_execute:25},
- Q:{windup:0,cooldown:[9,8,7,6,5],mana:55,range:505,width:70,spread:110,damage:[40,70,100,130,160],ap_ratio:.4,slow:[.15,.2,.25,.3,.35],slow_duration:1.5,land:.5,delay:.35,radius:58.5,blast:[80,140,200,260,320],blast_ap:.8,blast_slow_mult:1.5,blast_pve_ratio:.35},
+ Q:{windup:0,cooldown:[9,8,7,6,5],mana:55,range:505,width:70,spread:110,damage:[40,70,100,130,160],ap_ratio:.4,slow:[.15,.2,.25,.3,.35],slow_duration:1.5,land:.5,delay:.6,radius:58.5,blast:[80,140,200,260,320],blast_ap:.8,blast_slow_mult:1.5,blast_pve_ratio:.35},
  W:{cooldown:[12,10,8,6,5],mana:[50,60,70,80,90],range:260,leap_time:.2,damage:[75,125,175,225,275],ap_ratio:.9,heal:[30,60,90,120,150],heal_ap:.5,low_hp:.4,low_hp_mult:2},
  E:{cooldown:[12,11,10,9,8],mana:[55,60,65,70,75],dash:260,dash_time:.2,recast:3.5,range:425,speed:1350,width:60,damage:[80,130,180,230,280],ap_ratio:.8,stun:.5,knockup:.5,pull_time:.35},
- R:{cooldown:[80,65,50],mana:75,range:620,chain_speed:2200,hold:90,lockout_mult:2,lockout_floor:1,lockout_min:40,ap_to_bonus_ad:.4,ap_to_total_ad:.6}
+ R:{cooldown:[80,55,30],mana:75,range:620,chain_speed:2200,hold:90,lockout_mult:2,lockout_floor:1,lockout_min:40,ap_to_bonus_ad:.4,ap_to_total_ad:.6}
 };
 C.heroParams[ID]=P;
 const skill=o=>({maxRank:5,windup:0,recovery:0,damageType:'magic',heroOnly:false,...o});
 const R_SKILL={key:'R',name:'窃魂枷锁',icon:'窃',target:'unit',heroOnly:true,range:P.R.range,cd:P.R.cooldown,mana:P.R.mana,damage:null,maxRank:3,windup:0,recovery:0,damageType:'magic',
- desc:'向 620 码内一名敌方英雄甩出锁链，夺取对方的大招：90 秒内可施放一次，效果与原大招相同，技能等级按自己的 R 等级计算；施放后进入本技能冷却（80/65/50 秒）。同一目标的窃取间隔为所借大招基础冷却的 200%，享受自身冷却缩减，最低 100% 且不少于 40 秒。敌方缚链者只有持有外来大招时才能被窃取。纯攻击力收益的伤害每 100% 额外攻击力加成附加 '+P.R.ap_to_bonus_ad*100+'% 法强，每 100% 总攻击力加成附加 '+P.R.ap_to_total_ad*100+'% 法强。自带法强加成的大招不重复转化。'};
+ desc:'向 620 码内一名敌方英雄甩出锁链，夺取对方的大招：90 秒内可施放一次，效果与原大招相同，技能等级按自己的 R 等级计算；施放后进入本技能冷却（80/55/30 秒）。同一目标的窃取间隔为所借大招基础冷却的 200%，享受自身冷却缩减，最低 100% 且不少于 40 秒。敌方缚链者只有持有外来大招时才能被窃取。纯攻击力收益的伤害每 100% 额外攻击力加成附加 '+P.R.ap_to_bonus_ad*100+'% 法强，每 100% 总攻击力加成附加 '+P.R.ap_to_total_ad*100+'% 法强。自带法强加成的大招不重复转化。'};
 C.heroes[ID]={name:'缚链者',title:'挣脱枷锁的流放者',role:'近战法术战士',tagline:'锁链牵制 · 汲魂续航 · 窃取大招',primaryRole:'FIGHTER',secondaryRole:'MAGE',color:'#3fd1b0',resourceType:'MANA',
  stats:{hp:P.BASE.hp_base,mana:P.BASE.mana_base,attack:P.BASE.ad_base,ap:0,armor:P.BASE.armor_base,mr:P.BASE.mr_base,baseAS:P.BASE.as_base,asRatio:P.BASE.as_ratio,speed:P.BASE.move_speed,range:P.BASE.attack_range,hpRegen:9,manaRegen:7,
   growth:{hp:P.BASE.hp_growth,mana:P.BASE.mana_growth,attack:P.BASE.ad_growth,armor:P.BASE.armor_growth,mr:P.BASE.mr_growth,as:P.BASE.as_growth,hpRegen:.9,manaRegen:.8}},
@@ -55,16 +55,16 @@ window.installChainbreaker=function(m,env){
  // ---- Q：落点交叉 + 延迟爆炸 ----
  function castQ(u,e,px,py){let q=P.Q,a=Math.atan2(py-u.y,px-u.x),r=Math.max(60,Math.hypot(px-u.x,py-u.y)),tx=u.x+Math.cos(a)*r,ty=u.y+Math.sin(a)*r,nx=-Math.sin(a)*q.spread,ny=Math.cos(a)*q.spread,ext=.3,
    ends=[[u.x+nx,u.y+ny,tx+(tx-u.x-nx)*ext,ty+(ty-u.y-ny)*ext],[u.x-nx,u.y-ny,tx+(tx-u.x+nx)*ext,ty+(ty-u.y+ny)*ext]];
-  S(u).q.push({x:tx,y:ty,ends,land:now()+q.land,at:now()+q.land+q.delay,event:e,landed:false});fx(u,{kind:'qthrow',ends,life:q.land})}
+  S(u).q.push({x:tx,y:ty,ends,land:now()+q.land,at:now()+q.land+q.delay,event:e,landed:false});fx(u,{kind:'qguide',ends,life:.16});fx(u,{kind:'scorch',ends,life:q.land+q.delay+.5,land:q.land});fx(u,{kind:'qthrow',ends,life:q.land})}
  // 锁链落地：结算锁链命中伤害与减速，并显示爆炸范围（0.5 秒后爆炸）
- function landQ(u,b){let q=P.Q,hit=new Set,e=b.event;b.landed=true;for(let [x0,y0,x1,y1] of b.ends){fx(u,{kind:'lash',x0,y0,x1,y1,life:q.delay+.1});for(let t of units())if(foe(u,t)&&!hit.has(t.id)&&segHit(u,x0,y0,x1,y1,q.width,t)){hit.add(t.id);if(magic(u,t,at(q.damage,u,0)+q.ap_ratio*(u.ap||0),e,0,'q-lash')){core.emit('AbilityHit',u,t,{castId:e?.castId,abilityId:0});if(!ccImmune(t))m.slow(t,at(q.slow,u,0),q.slow_duration,u,null,'chain-q')}}}
-  fx(u,{kind:'mark',x:b.x,y:b.y,r:q.radius,life:q.delay})}
- function blastQ(u,b){let q=P.Q;fx(u,{kind:'blast',x:b.x,y:b.y,r:q.radius,life:.45});for(let t of units()){if(!foe(u,t)||dist(t,b)>q.radius+(t.radius||0))continue;let v=(at(q.blast,u,0)+q.blast_ap*(u.ap||0))*(pve(t)?q.blast_pve_ratio:1);
+ function landQ(u,b){let q=P.Q,hit=new Set,e=b.event;b.landed=true;for(let [x0,y0,x1,y1] of b.ends){fx(u,{kind:'qlash',x0,y0,x1,y1,life:.42});for(let t of units())if(foe(u,t)&&!hit.has(t.id)&&segHit(u,x0,y0,x1,y1,q.width,t)){hit.add(t.id);if(magic(u,t,at(q.damage,u,0)+q.ap_ratio*(u.ap||0),e,0,'q-lash')){core.emit('AbilityHit',u,t,{castId:e?.castId,abilityId:0});if(!ccImmune(t))m.slow(t,at(q.slow,u,0),q.slow_duration,u,null,'chain-q')}}}
+  fx(u,{kind:'flash',x:b.x,y:b.y,life:.18});fx(u,{kind:'ember',x:b.x,y:b.y,r:q.radius,life:q.delay})}
+ function blastQ(u,b){let q=P.Q;fx(u,{kind:'blast',x:b.x,y:b.y,r:q.radius,life:.5});fx(u,{kind:'smoke',x:b.x,y:b.y,r:q.radius,life:.9});for(let t of units()){if(!foe(u,t)||dist(t,b)>q.radius+(t.radius||0))continue;let v=(at(q.blast,u,0)+q.blast_ap*(u.ap||0))*(pve(t)?q.blast_pve_ratio:1);
   if(magic(u,t,v,b.event,0,'q-blast')){core.emit('AbilityHit',u,t,{castId:b.event?.castId,abilityId:0});if(!ccImmune(t))m.slow(t,Math.min(.9,at(q.slow,u,0)*q.blast_slow_mult),q.slow_duration,u,null,'chain-q')}}}
  // ---- W：跃击 + 汲魂 ----
  function castW(u,t,e){let w=P.W;if(!foe(u,t))return false;u.angle=Math.atan2(t.y-u.y,t.x-u.x);let back=Math.atan2(u.y-t.y,u.x-t.x),gap=(t.radius||22)+(u.radius||22),to={x:t.x+Math.cos(back)*gap,y:t.y+Math.sin(back)*gap};
   if(dist(u,t)>gap+5)core.startDisplacement(u,to,{type:'LEAP',duration:w.leap_time,source:u,abilityId:1});S(u).w={t,at:now()+w.leap_time,event:e};fx(u,{kind:'dash',x:u.x,y:u.y,a:u.angle,life:.25});return true}
- function landW(u){let s=S(u),W=s.w,w=P.W;s.w=null;if(!W||!alive(W.t))return;let t=W.t;fx(u,{kind:'lash',x0:u.x,y0:u.y,x1:t.x,y1:t.y,life:.3,thick:true});
+ function landW(u){let s=S(u),W=s.w,w=P.W;s.w=null;if(!W||!alive(W.t))return;let t=W.t;fx(u,{kind:'slash',x:t.x,y:t.y,a:u.angle||0,life:.35});
   if(magic(u,t,at(w.damage,u,1)+w.ap_ratio*(u.ap||0),W.event,1,'w')){core.emit('AbilityHit',u,t,{castId:W.event?.castId,abilityId:1});if(active(u)?.hero==='illaoi')run(u,active(u),()=>m.illaoi.command(u,t));if(t.type==='hero'){let mult=u.hp<u.maxHp*w.low_hp?w.low_hp_mult:1;m.heal?.(u,(at(w.heal,u,1)+w.heal_ap*(u.ap||0))*mult,u,{event:W.event,abilityId:1});fx(u,{kind:'drain',x:t.x,y:t.y,life:.5})}}}
  // ---- E：冲刺 / 锁链拉拽 ----
  function throwE(u,a,e){let s=S(u);s.eRecast=0;u.angle=a;anim(u,'e2');gainCharge(u);s.eChain={x:u.x,y:u.y,a,travel:0,event:e};fx(u,{kind:'throw',x:u.x,y:u.y,life:.15})}
@@ -74,7 +74,7 @@ window.installChainbreaker=function(m,env){
    s.eChain=null;anim(u,'e2pull');u.angle=Math.atan2(best.y-u.y,best.x-u.x);
    const gap=(best.radius||22)+(u.radius||22),step=Math.max(0,dist(u,best)-gap);
    const to={x:u.x+Math.cos(u.angle)*step,y:u.y+Math.sin(u.angle)*step};
-   fx(u,{kind:'lash',x0:u.x,y0:u.y,x1:best.x,y1:best.y,life:q.pull_time+.1,thick:true});
+   fx(u,{kind:'lash',x0:u.x,y0:u.y,x1:best.x,y1:best.y,life:q.pull_time+.1,thick:true,pal:'gold'});fx(u,{kind:'flash',x:best.x,y:best.y,life:.16});
    // 链头只结算一次伤害。拉近是已命中技能的后续动作，不再受新施法或控制的位移限制。
    const life=best._life;
    if(magic(u,best,at(q.damage,u,2)+q.ap_ratio*(u.ap||0),c.event,2,'e')){
@@ -220,7 +220,7 @@ window.installChainbreaker=function(m,env){
    case 'herrscher_of_the_void':Object.assign(m.hov.state(u),{fragments:v.fragments,earned:Number(v.enhanced)});break;
    case 'claude':{let z=m.claude.state(u);if(v.form)z.form=v.form;u.energy=v.energy;u.maxEnergy=C.heroParams.claude.BASE.max_energy;break}
   }
-  fx(u,{kind:'steal',x:t.x,y:t.y,life:.7});anim(u,'r');core.emit('UltimateStolen',u,t,{hero:src,rank})
+  fx(u,{kind:'steal',x:t.x,y:t.y,life:.8});anim(u,'r');core.emit('UltimateStolen',u,t,{hero:src,rank})
  }
  function finish(u,reason){
   let s=S(u),b=s.borrow||s.stolen;if(!b)return;
@@ -516,22 +516,34 @@ window.installChainbreaker=function(m,env){
  };
  // 允许 E 在冷却中再次施放（与闪光等英雄的二段技能一致，由 recast 钩子处理）
  const COL='63,209,176',BRONZE='205,150,80';
- function chainLine(ctx,x0,y0,x1,y1,w,a){let L=Math.hypot(x1-x0,y1-y0),n=Math.max(2,Math.floor(L/18)),ang=Math.atan2(y1-y0,x1-x0);ctx.save();ctx.globalAlpha=a;ctx.strokeStyle='rgba('+COL+',.35)';ctx.lineWidth=w*3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
-  for(let i=0;i<n;i++){let k=i/n,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k;ctx.save();ctx.translate(x,y);ctx.rotate(ang+(i%2?Math.PI/2:0));ctx.strokeStyle=i%2?'rgba('+BRONZE+',1)':'rgba(190,255,235,1)';ctx.lineWidth=w;ctx.beginPath();ctx.ellipse(0,0,8,i%2?3:4.5,0,0,TAU);ctx.stroke();ctx.restore()}ctx.restore()}
+ // 锁链配色：默认青绿；gold = Q/E 的烈焰金链（视频里的金色锁链），void = R 的紫色窃魂链
+ const PAL={teal:['63,209,176','190,255,235',BRONZE],gold:['255,140,40','255,236,150','200,120,40'],void:['170,80,255','235,200,255','120,60,200']};
+ function chainLine(ctx,x0,y0,x1,y1,w,a,pal){let [glow,lit,dark]=PAL[pal]||PAL.teal,L=Math.hypot(x1-x0,y1-y0),n=Math.max(2,Math.floor(L/18)),ang=Math.atan2(y1-y0,x1-x0);ctx.save();ctx.globalAlpha=a;ctx.strokeStyle='rgba('+glow+','+(pal?.5:.35)+')';ctx.lineWidth=w*(pal?4:3);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  for(let i=0;i<n;i++){let k=i/n,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k;ctx.save();ctx.translate(x,y);ctx.rotate(ang+(i%2?Math.PI/2:0));ctx.strokeStyle=i%2?'rgba('+dark+',1)':'rgba('+lit+',1)';ctx.lineWidth=w;ctx.beginPath();ctx.ellipse(0,0,8,i%2?3:4.5,0,0,TAU);ctx.stroke();ctx.restore()}ctx.restore()}
+ const sparks=(ctx,x,y,r,k,n,col,seed)=>{ctx.fillStyle='rgba('+col+','+(1-k)+')';for(let i=0;i<n;i++){let a=(i*2.399+seed)%TAU,d=r*(.3+.7*((i*.618+seed)%1))*(.4+.8*k);ctx.beginPath();ctx.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,2.6*(1-k)+.6,0,TAU);ctx.fill()}};
+ const glowDot=(ctx,x,y,r,inner,outer,a)=>{let g=ctx.createRadialGradient?ctx.createRadialGradient(x,y,0,x,y,r):null;ctx.globalAlpha=a;if(g){g.addColorStop(0,'rgba('+inner+',1)');g.addColorStop(.45,'rgba('+outer+',.85)');g.addColorStop(1,'rgba('+outer+',0)');ctx.fillStyle=g}else ctx.fillStyle='rgba('+outer+',.7)';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.globalAlpha=1};
  function draw(ctx,viewer){let T=now();for(let u of units()){if(u.hero!==ID)continue;let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;s.fx=s.fx.filter(f=>T-f.start<f.life);
   for(let f of s.fx){let k=(T-f.start)/f.life;ctx.save();
-   if(f.kind==='lash')chainLine(ctx,f.x0,f.y0,f.x1,f.y1,f.thick?3.5:2.5,1-k*k);
-   else if(f.kind==='qthrow'){let e2=1-Math.pow(1-k,2);for(let [x0,y0,x1,y1] of f.ends){let hx=x0+(x1-x0)*e2,hy=y0+(y1-y0)*e2;chainLine(ctx,x0,y0,hx,hy,2.5,.95);ctx.fillStyle='rgba(190,255,235,.95)';ctx.beginPath();ctx.arc(hx,hy,6,0,TAU);ctx.fill()}}
-   else if(f.kind==='mark'){ctx.strokeStyle='rgba('+COL+','+(.4+.5*k)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(1.2-.2*k),0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(f.x,f.y,f.r*k,0,TAU);ctx.stroke()}
-   else if(f.kind==='blast'){ctx.globalAlpha=1-k;ctx.fillStyle='rgba('+COL+',.35)';ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.5+.5*k),0,TAU);ctx.fill();ctx.strokeStyle='rgba(200,255,240,.95)';ctx.lineWidth=5*(1-k)+1;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.6+.5*k),0,TAU);ctx.stroke();for(let i=0;i<8;i++){let a=i*TAU/8;chainLine(ctx,f.x,f.y,f.x+Math.cos(a)*f.r*k,f.y+Math.sin(a)*f.r*k,2,1-k)}}
+   if(f.kind==='lash')chainLine(ctx,f.x0,f.y0,f.x1,f.y1,f.thick?3.5:2.5,1-k*k,f.pal);
+   // Q：施放瞬间两道细火线射到尽头 → 地面留下焦黑预警轨迹 → 锁链高举后在落地时砸下（金色烈焰链）→ 交点余烬 → 火球爆炸 + 黑烟
+   else if(f.kind==='qguide'){ctx.lineCap='round';for(let [x0,y0,x1,y1] of f.ends){let e=Math.min(1,k*2.2);ctx.strokeStyle='rgba(255,170,60,'+(1-k*.6)+')';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+(x1-x0)*e,y0+(y1-y0)*e);ctx.stroke();ctx.strokeStyle='rgba(255,240,180,'+(1-k)+')';ctx.lineWidth=1.2;ctx.stroke()}}
+   else if(f.kind==='scorch'){let el=T-f.start,a=el<f.land?Math.min(1,el/.12)*.55:.55*Math.max(0,1-(el-f.land)/(f.life-f.land));ctx.lineCap='round';for(let [x0,y0,x1,y1] of f.ends){ctx.strokeStyle='rgba(30,18,12,'+a+')';ctx.lineWidth=16;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.strokeStyle='rgba(120,40,10,'+a*.8+')';ctx.lineWidth=4;ctx.beginPath();let n=8;for(let j=0;j<=n;j++){let t=j/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t,o=(j%2?5:-5)*(j&&j<n?1:0),L=Math.hypot(x1-x0,y1-y0)||1;x+=-(y1-y0)/L*o;y+=(x1-x0)/L*o;j?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}}
+   else if(f.kind==='qthrow'){if(k>.72){let e=Math.pow((k-.72)/.28,2);for(let [x0,y0,x1,y1] of f.ends){let hx=x0+(x1-x0)*e,hy=y0+(y1-y0)*e;chainLine(ctx,x0,y0,hx,hy,2.6,.95,'gold');glowDot(ctx,hx,hy,14,'255,250,210','255,150,40',.9)}}
+    else if(seen){let q=k/.72;ctx.strokeStyle='rgba(170,90,255,'+(.35+.4*q)+')';ctx.lineWidth=3;for(let sd of[-1,1]){let a=(u.angle||0)+Math.PI+sd*(.6+.5*q);ctx.beginPath();ctx.arc(u.x,u.y,(u.radius||22)+8+14*q,a-.5,a+.5);ctx.stroke()}}}
+   else if(f.kind==='qlash'){let L=Math.hypot(f.x1-f.x0,f.y1-f.y0)||1;chainLine(ctx,f.x0,f.y0,f.x1,f.y1,3.2,1-k*k,'gold');for(let j=0;j<6;j++){let t=(j/6+k*.7)%1;sparks(ctx,f.x0+(f.x1-f.x0)*t,f.y0+(f.y1-f.y0)*t,22,k,3,'255,210,90',j+L)}}
+   else if(f.kind==='flash'){glowDot(ctx,f.x,f.y,30+40*k,'255,255,235','255,170,60',1-k)}
+   else if(f.kind==='ember'){let p=.85+.15*Math.sin(T*28);glowDot(ctx,f.x,f.y,f.r*.55*p,'255,240,170','255,110,30',.85);ctx.strokeStyle='rgba(255,140,50,.75)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,TAU);ctx.stroke();ctx.strokeStyle='rgba(255,230,150,.95)';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(f.x,f.y,f.r,-Math.PI/2,-Math.PI/2+TAU*(1-k));ctx.stroke();sparks(ctx,f.x,f.y,f.r*.8,(k*3)%1,5,'255,200,80',Math.floor(k*3))}
+   else if(f.kind==='blast'){glowDot(ctx,f.x,f.y,f.r*(.9+.9*k),'255,255,225','255,120,30',1-k);ctx.globalAlpha=1-k;ctx.strokeStyle='rgba(255,200,110,.95)';ctx.lineWidth=6*(1-k)+1;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.7+.8*k),0,TAU);ctx.stroke();ctx.globalAlpha=1;sparks(ctx,f.x,f.y,f.r*1.9,k,14,'255,190,70',1.3);for(let i=0;i<6;i++){let a=i*TAU/6+.4;chainLine(ctx,f.x,f.y,f.x+Math.cos(a)*f.r*1.3*k,f.y+Math.sin(a)*f.r*1.3*k,1.8,1-k,'gold')}}
+   else if(f.kind==='smoke'&&k>=.35){let kk=(k-.35)/.65;ctx.fillStyle='rgba(25,18,15,'+(.3*Math.sin(Math.PI*kk))+')';for(let i=0;i<6;i++){let a=i*TAU/6+k,d=f.r*(.3+.6*k);ctx.beginPath();ctx.arc(f.x+Math.cos(a)*d,f.y+Math.sin(a)*d-12*k,f.r*(.45+.3*k),0,TAU);ctx.fill()}}
+   else if(f.kind==='slash'){ctx.lineCap='round';for(let j=0;j<2;j++){let kk=Math.min(1,k*1.6-j*.25);if(kk<=0)continue;let a0=f.a+(j?2.4:-2.4)*.5,sweep=2.2*kk;ctx.strokeStyle='rgba(255,215,110,'+(1-kk)+')';ctx.lineWidth=7*(1-kk)+2;ctx.beginPath();ctx.arc(f.x,f.y,34+12*j,a0-(j?sweep:0),a0+(j?0:sweep),false);ctx.stroke()}glowDot(ctx,f.x,f.y,26*(1-k)+6,'255,250,220','120,90,255',(1-k)*.8)}
    else if(f.kind==='drain'&&seen){ctx.globalAlpha=1-k;let x=f.x+(u.x-f.x)*k,y=f.y+(u.y-f.y)*k;ctx.fillStyle='rgba(120,255,200,.9)';for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(x+Math.sin(T*20+i)*10,y+Math.cos(T*17+i)*10,4,0,TAU);ctx.fill()}}
    else if(f.kind==='dash'&&seen){ctx.globalAlpha=(1-k)*.5;ctx.fillStyle='rgba('+COL+',1)';for(let j=1;j<=3;j++){ctx.beginPath();ctx.arc(f.x+Math.cos(f.a)*100*j*k,f.y+Math.sin(f.a)*100*j*k,(u.radius||22)*.8,0,TAU);ctx.fill()}}
    else if(f.kind==='sweep'&&seen){ctx.globalAlpha=1-k;ctx.strokeStyle='rgba('+COL+',1)';ctx.lineWidth=6;ctx.beginPath();ctx.arc(u.x,u.y,P.P.radius*.8,(u.angle||0)-1.6+3.2*k-1,(u.angle||0)-1.6+3.2*k);ctx.stroke()}
-   else if(f.kind==='steal'){ctx.globalAlpha=1-k;ctx.strokeStyle='rgba(255,215,120,.95)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,30+50*k,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(u.x,u.y);ctx.stroke()}
+   else if(f.kind==='steal'){chainLine(ctx,u.x,u.y,f.x,f.y,3.5,1-k,'void');glowDot(ctx,f.x,f.y,40+40*k,'240,210,255','150,60,255',1-k);let x=f.x+(u.x-f.x)*Math.min(1,k*1.4),y=f.y+(u.y-f.y)*Math.min(1,k*1.4);glowDot(ctx,x,y,22,'255,240,255','190,90,255',1-k*.6);ctx.globalAlpha=1-k;ctx.strokeStyle='rgba(200,140,255,.95)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y,30+50*k,0,TAU);ctx.stroke()}
    else if(f.kind==='shatter'||f.kind==='snap'){ctx.globalAlpha=1-k;ctx.fillStyle=f.kind==='snap'?'rgba(255,150,80,.5)':'rgba('+COL+',.5)';ctx.beginPath();ctx.arc(f.x,f.y,40+60*k,0,TAU);ctx.fill();for(let i=0;i<10;i++){let a=i*TAU/10;ctx.fillStyle='rgba('+BRONZE+',1)';ctx.fillRect(f.x+Math.cos(a)*70*k-3,f.y+Math.sin(a)*70*k-3,6,6)}}
    ctx.restore()}
-  if(s.eChain){let c=s.eChain;chainLine(ctx,u.x,u.y,c.x+Math.cos(c.a)*c.travel,c.y+Math.sin(c.a)*c.travel,3,1)}
-  if(s.rChain&&alive(s.rChain.t)){let c=s.rChain,t=c.t,L=dist(u,t),k=Math.min(1,c.travel/Math.max(1,L));chainLine(ctx,u.x,u.y,u.x+(t.x-u.x)*k,u.y+(t.y-u.y)*k,3.5,1)}
+  if(s.eChain){let c=s.eChain,hx=c.x+Math.cos(c.a)*c.travel,hy=c.y+Math.sin(c.a)*c.travel;chainLine(ctx,u.x,u.y,hx,hy,3,1,'gold');glowDot(ctx,hx,hy,13,'255,250,210','255,150,40',.95)}
+  if(s.rChain&&alive(s.rChain.t)){let c=s.rChain,t=c.t,L=dist(u,t),k=Math.min(1,c.travel/Math.max(1,L));chainLine(ctx,u.x,u.y,u.x+(t.x-u.x)*k,u.y+(t.y-u.y)*k,3.5,1,'void');glowDot(ctx,u.x+(t.x-u.x)*k,u.y+(t.y-u.y)*k,16,'250,230,255','170,80,255',.95)}
   if(seen&&alive(u)&&(s.stolen||s.borrow)){ctx.save();ctx.fillStyle='rgba(255,215,120,.95)';ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText('⛓ '+(s.stolen||s.borrow).name+' · '+(s.stolen?'R':panel(u,3).title),u.x,u.y-(u.radius||22)-74);ctx.restore()}
   if(seen&&alive(u)&&(s.charges||0)>0&&s.charged>T){ctx.save();ctx.strokeStyle='rgba('+COL+','+(.5+.3*Math.sin(T*10))+')';ctx.lineWidth=2.5;for(let i=0;i<s.charges;i++){let a=T*3+i*TAU/3;ctx.beginPath();ctx.arc(u.x,u.y,(u.radius||22)+10,a,a+1.2);ctx.stroke()}ctx.restore()}}}
  // 技能指示器（按各技能实际判定绘制，青绿/青铜配色）：Q 落点爆炸圈 + 两条从身体两侧连到落点的直线锁链；W 跃击目标与连线；E 冲刺箭头 / 二段锁链射程条；R 锁定目标
@@ -544,12 +556,20 @@ window.installChainbreaker=function(m,env){
   let s=S(u),T=now(),q=P.Q,col='63,209,176',br='205,150,80',px=pt?.x??u.x+1,py=pt?.y??u.y,a=Math.atan2(py-u.y,px-u.x);ctx.save();ctx.lineCap='round';
   const ring=(x,y,r,fill)=>{ctx.beginPath();ctx.arc(x,y,r,0,TAU);if(fill){ctx.fillStyle='rgba('+col+','+fill+')';ctx.fill()}ctx.strokeStyle='rgba('+col+',.9)';ctx.lineWidth=2.5;ctx.stroke()};
   const pick=(range,heroOnly)=>env.targetFor?.(u,range,heroOnly?'hero':'unit',{x:px,y:py,dragged:!!pt?.dragged},!!pt?.dragged);
+  // 视频样式：青色细线 + 发光；Q 两条线从身体两侧汇聚到准星并越过交点（末端箭头），准星 = 爆炸范围圈 + 刻度 + 黄色十字
+  const glowLine=(x0,y0,x1,y1,w)=>{ctx.strokeStyle='rgba(80,240,220,.25)';ctx.lineWidth=w*3.5;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.strokeStyle='rgba(120,255,235,.95)';ctx.lineWidth=w;ctx.stroke()};
+  const head=(x,y,ang,sz)=>{ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.strokeStyle='rgba(140,255,240,.95)';ctx.lineWidth=2.5;for(let j=0;j<2;j++){ctx.beginPath();ctx.moveTo(-sz-j*9,-sz*.7);ctx.lineTo(-j*9,0);ctx.lineTo(-sz-j*9,sz*.7);ctx.stroke()}ctx.restore()};
+  const reticle=(x,y,r)=>{ctx.fillStyle='rgba(80,240,220,.12)';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.strokeStyle='rgba(120,255,235,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();ctx.lineWidth=3;for(let j=0;j<4;j++){let an=j*Math.PI/2+T*.8;ctx.beginPath();ctx.moveTo(x+Math.cos(an)*(r-7),y+Math.sin(an)*(r-7));ctx.lineTo(x+Math.cos(an)*(r+5),y+Math.sin(an)*(r+5));ctx.stroke()}
+   ctx.strokeStyle='rgba(255,230,60,.98)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,10,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(x-15,y);ctx.lineTo(x+15,y);ctx.moveTo(x,y-15);ctx.lineTo(x,y+15);ctx.stroke()};
   if(i===0){let d=Math.min(q.range,Math.max(60,Math.hypot(px-u.x,py-u.y))),tx=u.x+Math.cos(a)*d,ty=u.y+Math.sin(a)*d,nx=-Math.sin(a)*q.spread,ny=Math.cos(a)*q.spread;
-   for(let sd of[-1,1]){let x0=u.x+nx*sd,y0=u.y+ny*sd,x1=tx+(tx-x0)*.3,y1=ty+(ty-y0)*.3;ctx.strokeStyle='rgba('+col+',.22)';ctx.lineWidth=q.width;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.setLineDash?.([10,8]);ctx.lineDashOffset=-T*40;ctx.strokeStyle='rgba('+br+',.95)';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.setLineDash?.([])}
-   ring(tx,ty,q.radius,.18);ctx.strokeStyle='rgba(220,255,245,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tx-10,ty-10);ctx.lineTo(tx+10,ty+10);ctx.moveTo(tx+10,ty-10);ctx.lineTo(tx-10,ty+10);ctx.stroke();ctx.restore();return true}
-  if(i===1){let t=pick(P.W.range,false);if(t){ring(t.x,t.y,(t.radius||22)+14,.15);ctx.setLineDash?.([8,6]);ctx.strokeStyle='rgba('+col+',.9)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.quadraticCurveTo((u.x+t.x)/2,(u.y+t.y)/2-40,t.x,t.y);ctx.stroke();ctx.setLineDash?.([])}ctx.restore();return true}
-  if(i===2){if(s.eRecast>T){let L=P.E.range,w=P.E.width;ctx.translate(u.x,u.y);ctx.rotate(a);ctx.fillStyle='rgba('+col+',.16)';ctx.fillRect(0,-w/2,L,w);ctx.strokeStyle='rgba('+br+',.95)';ctx.lineWidth=2;ctx.strokeRect(0,-w/2,L,w);for(let x=20;x<L;x+=24){ctx.beginPath();ctx.ellipse(x,0,7,x/24%2?3:4.5,0,0,TAU);ctx.stroke()}}
-   else{let L=P.E.dash;ctx.translate(u.x,u.y);ctx.rotate(a);ctx.fillStyle='rgba('+col+',.2)';ctx.fillRect(0,-22,L-24,44);ctx.beginPath();ctx.moveTo(L-24,-34);ctx.lineTo(L,0);ctx.lineTo(L-24,34);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba('+col+',.9)';ctx.lineWidth=2.5;ctx.strokeRect(0,-22,L-24,44)}ctx.restore();return true}
+   for(let sd of[-1,1]){let x0=u.x+nx*sd,y0=u.y+ny*sd,x1=tx+(tx-x0)*.3,y1=ty+(ty-y0)*.3;ctx.strokeStyle='rgba(80,240,220,.08)';ctx.lineWidth=q.width;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();glowLine(x0,y0,x1,y1,2);head(x1,y1,Math.atan2(y1-y0,x1-x0),10)}
+   reticle(tx,ty,q.radius);ctx.restore();return true}
+  if(i===1){let t=pick(P.W.range,false);if(t){reticle(t.x,t.y,(t.radius||22)+16);ctx.setLineDash?.([8,6]);ctx.strokeStyle='rgba(120,255,235,.85)';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.quadraticCurveTo((u.x+t.x)/2,(u.y+t.y)/2-40,t.x,t.y);ctx.stroke();ctx.setLineDash?.([])}ctx.restore();return true}
+  if(i===2){if(s.eRecast>T){// 二段：细长直线 + 末端箭头，命中预判的首个敌人用准星标出
+    let L=P.E.range,w=P.E.width,ex=u.x+Math.cos(a)*L,ey=u.y+Math.sin(a)*L,hit=null,bd=Infinity;for(let t of units()){if(!foe(u,t)||env.visibleTo?.(u,t)===false||!segHit(u,u.x,u.y,ex,ey,w,t))continue;let dd=dist(u,t);if(dd<bd){bd=dd;hit=t}}
+    let L2=hit?bd:L;ctx.strokeStyle='rgba(80,240,220,.08)';ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(ex,ey);ctx.stroke();glowLine(u.x,u.y,u.x+Math.cos(a)*L2,u.y+Math.sin(a)*L2,2);if(hit){ctx.strokeStyle='rgba(120,255,235,.3)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(hit.x,hit.y);ctx.lineTo(ex,ey);ctx.stroke();reticle(hit.x,hit.y,(hit.radius||22)+12)}head(ex,ey,a,12)}
+   else{// 一段：短宽条 + 流动的 >>> 箭头
+    let L=P.E.dash;ctx.translate(u.x,u.y);ctx.rotate(a);ctx.fillStyle='rgba(80,240,220,.16)';ctx.fillRect(0,-20,L,40);ctx.strokeStyle='rgba(120,255,235,.9)';ctx.lineWidth=2;ctx.strokeRect(0,-20,L,40);ctx.strokeStyle='rgba(140,255,240,.95)';ctx.lineWidth=3.5;for(let j=0;j<3;j++){let x=40+((j*.33+T*1.2)%1)*(L-70);ctx.globalAlpha=Math.sin(Math.PI*(x-40)/(L-70));ctx.beginPath();ctx.moveTo(x,-11);ctx.lineTo(x+12,0);ctx.lineTo(x,11);ctx.stroke()}ctx.globalAlpha=1;ctx.fillStyle='rgba(140,255,240,.9)';ctx.beginPath();ctx.moveTo(L-4,-20);ctx.lineTo(L+10,0);ctx.lineTo(L-4,20);ctx.closePath();ctx.fill()}ctx.restore();return true}
   if(i===3&&!s.stolen&&!s.borrow){let t=pick(P.R.range,true);if(t&&!sourceOf(t)){ctx.fillStyle='#ffd6b5';ctx.font='bold 14px Arial';ctx.textAlign='center';ctx.fillText('未持有外来大招',t.x,t.y-45)}else if(t){ring(t.x,t.y,(t.radius||22)+18,.12);let k=(T*2)%1;ctx.strokeStyle='rgba('+br+',.95)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(t.x,t.y,(t.radius||22)+26,-Math.PI/2,-Math.PI/2+TAU*k);ctx.stroke();ctx.setLineDash?.([10,6]);ctx.strokeStyle='rgba('+col+',.9)';ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(t.x,t.y);ctx.stroke();ctx.setLineDash?.([]);if(lockedOut(u,t)){ctx.fillStyle='rgba(255,120,100,.95)';ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText('冷却中：'+Math.ceil((S(u).lockout[t.id]||0)-T)+' 秒内不能再夺取',t.x,t.y-(t.radius||22)-34)}}ctx.restore();return true}
   ctx.restore();return false}
  // 读档会从英雄表重建技能栏，再按此局借用状态恢复按钮和二段释放。
