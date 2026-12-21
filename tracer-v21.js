@@ -14,7 +14,7 @@ const P={
  Q:{cooldown:[6,5.5,5,4.5,4],range:130,half_angle:Math.PI/3,damage:[40,60,80,100,120],ad_ratio:1}, // 近战打击：无前后摇，打完立即换弹
  W:{distance:300,charges_initial:2,charges_max:3,recharge:8},
  E:{cooldown:[24,22,20,18,16],rewind:3,sample:.1,anim:.75,heal:[60,90,120,150,180],heal_bonus_ad_ratio:1.75},
- R:{cooldown:[120,100,80],range:500,speed:1000,radius:300,fuse:1,damage:[125,250,375],bonus_ad_ratio:2.75,min_falloff:.5,hit_radius:40}
+ R:{cooldown:[120,100,80],range:500,speed:750,radius:300,fuse:1,damage:[125,250,375],bonus_ad_ratio:2,min_falloff:.5,hit_radius:40}
 };
 C.heroParams[ID]=P;
 const skill=o=>({maxRank:5,windup:0,recovery:0,damageType:'physical',heroOnly:false,mana:0,...o});
@@ -30,7 +30,7 @@ C.heroes[ID]={name:'闪光',title:'时空特工',role:'AD 刺客 / 机动射手'
   skill({key:'E',name:'闪回',icon:'回',target:'self',range:0,cd:P.E.cooldown,damage:0,
    desc:'回到3秒前的位置，生命值回到3秒前的数值或回复60/90/120/150/180+175%额外AD（取较高者），弹匣自动填满，同时回复1层闪现；清除这3秒内新获得的减速、持续伤害等普通负面状态（压制、击飞等不可解除效果除外）。原地播放0.75秒闪回特效（我方蓝色、敌方红色），期间无法被选中、不受伤害、不能行动，结束时直接回到3秒前的位置并回复生命、填满弹匣。不恢复技能冷却、闪现充能、金币与经验，也不影响其他单位。'}),
   skill({key:'R',name:'脉冲炸弹',icon:'炸',target:'direction',damageType:'true',range:P.R.range,radius:P.R.radius,cd:P.R.cooldown,damage:P.R.damage,maxRank:3,
-   desc:'向指定方向投掷脉冲炸弹（500码），附着在第一个命中的敌方英雄身上（不可选取/无敌目标除外），未命中则落地。1秒后爆炸：300码内敌人受到 125/250/375+275%额外AD 真实伤害，附着目标承受100%，其余目标按距离衰减至最低50%（对建筑无效）。可被风墙、格挡等防御机制挡下。'})]
+   desc:'向指定方向投掷脉冲炸弹（500码），附着在第一个命中的敌方英雄身上（不可选取/无敌目标除外），未命中则落地。1秒后爆炸：300码内敌人受到 125/250/375+200%额外AD 真实伤害，附着目标承受100%，其余目标按距离衰减至最低50%（对建筑无效）。可被风墙、格挡等防御机制挡下。'})]
 };
 if(window.ChampionStats)ChampionStats[ID]=C.heroes[ID].stats;
 if(window.ChampionAbilities)ChampionAbilities[ID]=C.heroes[ID].skills;
