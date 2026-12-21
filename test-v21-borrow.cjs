@@ -117,7 +117,7 @@ hero('dio',({u,t,a,go,step,m})=>{
 hero('longsword_hunter',({u,t,m,go,step,events})=>{
  assert(go());step(.35);let hp=u.hp;
  m.deal(u,100,t,'physical',{event:m.event(t,0)});assert(go());step(1.1);
- assert.equal(u.hp,hp);assert(t.hp<1e5);assert.equal(events('LSPerfectCounter').length,1);assert(u.cd[3]>65)
+ assert.equal(u.hp,hp);assert(t.hp<1e5);assert.equal(events('LSPerfectCounter').length,1);assert(u.cd[3]>60,'cd '+u.cd[3]) // 缚链者 R 2级冷却 65 秒
 });
 hero('herrscher_of_the_void',({u,t,go,step,events,h,m,a})=>{
  assert(go());step(.8);assert.equal(t.hp,1e5);assert.equal(u.hovState.judgement.phase,'WINDUP');
@@ -266,7 +266,7 @@ test('stolenScaling',()=>{
    illaoi:250+.5*extra,anvil:500+1.25*total+.15*hp,longsword_hunter:1.5*total/2,xuefeng:total,
    lux:475+1.3*ap,claude:100+.3*ad+.35*ap};
   assert(hits.length,id);h.close(hits[0].rawAmount,expected[id]);
-  if(id==='genji')h.close(hits.find(e=>e.hitIndex==='chain-p').rawAmount,1.3*ad+.25*ap);
+  if(id==='genji')h.close(hits.find(e=>e.hitIndex==='chain-p').rawAmount,1.3*ad+.3*ap);
   if(id==='xuefeng'){
    const strikes=hits.filter(e=>e.hitIndex===0);assert.equal(strikes.length,4);
    for(const strike of strikes)h.close(strike.rawAmount,total);

@@ -61,7 +61,7 @@ for(const scenario of ['success','miss','escape','stun','root','suppression','kn
  }
  step(.29);assert(!t.airborne);
  if(scenario==='miss'){assert(!t.stun&&!u.displacement);continue}
- assert(t.stun>.3&&t.stun<=.35&&u.committedDash,scenario);
+ assert(t.stun>.45&&t.stun<=.5&&u.committedDash,scenario); // E2 眩晕 0.5 秒
  const start=u.committedDash.startTime;
  if(['stun','root','suppression'].includes(scenario))m.control(u,scenario,1,t);
  if(scenario==='knockback')assert(!m.core.startDisplacement(u,{x:u.x-250,y:u.y},{type:'KNOCKBACK',source:t}));
@@ -72,9 +72,9 @@ for(const scenario of ['success','miss','escape','stun','root','suppression','kn
  if(scenario==='W'){step(.16);assert(a.cast(u,1,t));step(.19)}else step(.35);
  assert(!u.committedDash,scenario);
  const contact=!['death','escape'].includes(scenario);
- assert(!t.stun);assert.equal(!!t.airborne,contact,scenario);
+ assert(!(t.stun>.17),'stun left '+t.stun);assert.equal(!!t.airborne,contact,scenario);
  if(contact){
-  assert(t.airborne>.30&&t.airborne<=.35);
+  assert(t.airborne>.45&&t.airborne<=.5); // 到达时击飞 0.5 秒
   assert(Math.hypot(u.x-t.x,u.y-t.y)<50,scenario);
   h.close(launches()[0].time-start,.35,1/120+1e-6)
  }
@@ -82,7 +82,7 @@ for(const scenario of ['success','miss','escape','stun','root','suppression','kn
  if(scenario==='Q')assert(!m.core.canMove(u)&&!u.chainState.q[0].landed);
  if(scenario==='R')assert.equal(u.chainState.stolen.hero,'lux');
  if(scenario==='borrowedR')assert(u.hovState.judgement);
- step(.4);assert(!t.airborne);assert.equal(launches().length,Number(contact),scenario);
+ step(.55);assert(!t.airborne);assert.equal(launches().length,Number(contact),scenario);
  if(scenario==='W')assert(m.core.history().some(e=>e.hitIndex==='w'&&e.type==='DamageApplied'));
  if(scenario==='Q')assert(m.core.canMove(u));
  assert.equal(m.core.history().filter(e=>e.type==='DamageApplied'&&e.hitIndex==='e'&&e.targetId===t.id).length,1)
