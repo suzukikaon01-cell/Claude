@@ -1,7 +1,7 @@
 /* V21 新英雄「闪光 · 时空特工」（AD 刺客 / 机动射手，原著：守望先锋 Tracer，全部原创绘制）。
  * 数值参照本项目已平衡的 400 码射手（艾希、麦克雷）设定：低生命、低单发、高攻速、高机动；全部放在 heroParams.tracer，可配置。
  * 被动 时间加速：对敌方英雄造成伤害获得时间能量（普攻每轮 +2；每次Q期间首次命中 +8；技能命中 +6/每次施放一次），上限100，脱战5秒后每秒+3。满100时消耗全部能量，为闪现额外提供1层充能（最多储存1层）。
- * 弹匣：40 发，打空或 1.5 秒未开火自动装填 0.6 秒；闪现不耗弹；闪回结束时弹匣自动填满，并回复固定值+额外攻击力比例的生命。
+ * 弹匣：40 发，打空或 1.5 秒未开火自动装填 0.6 秒；闪现不耗弹；闪回结束时弹匣自动填满，生命回到3秒前或回复固定值+175%额外攻击力（取较高者）。
  * Q 近战打击：无前后摇，对前方 130 码内最近敌人造成 40~120+100%AD 物理伤害，打完立即换弹。
  * W 闪现：瞬间朝指定方向移动 300 码（BLINK：可越过薄墙但不能停在墙内/地图外），初始 2 层、最多 3 层充能，每层 8 秒。
  * E 闪回：回到 3 秒前（每 0.1 秒记录一次）的位置，恢复当时的生命值与弹药，清除这 3 秒内新获得的普通负面状态（压制/击飞等不可解除效果除外）；0.25 秒不可选取。不恢复冷却、充能、金币等，不回滚其他单位。
@@ -13,7 +13,7 @@ const P={
  P:{magazine:40,empty_time:.75,bullet_ad_ratio:.035,as_scaling:0,as_to_ad:.5,on_hit_scale:.05,rune_every:4,idle_reload_delay:1.5,reload:.6,energy_max:100,energy_aa:.25,energy_q:8,energy_skill:6,energy_ooc_regen:3,ooc_delay:5,bonus_blink_max:1,projectile_speed:2600},
  Q:{cooldown:[6,5.5,5,4.5,4],range:130,half_angle:Math.PI/3,damage:[40,60,80,100,120],ad_ratio:1}, // 近战打击：无前后摇，打完立即换弹
  W:{distance:300,charges_initial:2,charges_max:3,recharge:8},
- E:{cooldown:[24,22,20,18,16],rewind:3,sample:.1,anim:.75,heal:[60,90,120,150,180],heal_bonus_ad_ratio:.6},
+ E:{cooldown:[24,22,20,18,16],rewind:3,sample:.1,anim:.75,heal:[60,90,120,150,180],heal_bonus_ad_ratio:1.75},
  R:{cooldown:[120,100,80],range:500,speed:1000,radius:300,fuse:1,damage:[125,250,375],bonus_ad_ratio:.75,min_falloff:.5,hit_radius:40}
 };
 C.heroParams[ID]=P;
@@ -28,7 +28,7 @@ C.heroes[ID]={name:'闪光',title:'时空特工',role:'AD 刺客 / 机动射手'
   skill({key:'W',name:'闪现',icon:'闪',target:'direction',range:P.W.distance,cd:0,damage:0,
    desc:'瞬间朝指定方向移动300码（可越过薄墙，但不能停在墙内或地图外；不消耗弹药）。初始2层、最多3层充能，每层8秒恢复；可连续使用。被动满能量时额外获得1层充能。'}),
   skill({key:'E',name:'闪回',icon:'回',target:'self',range:0,cd:P.E.cooldown,damage:0,
-   desc:'回到3秒前的位置，回复60/90/120/150/180+60%额外AD的生命值，弹匣自动填满，同时回复1层闪现；清除这3秒内新获得的减速、持续伤害等普通负面状态（压制、击飞等不可解除效果除外）。原地播放0.75秒闪回特效（我方蓝色、敌方红色），期间无法被选中、不受伤害、不能行动，结束时直接回到3秒前的位置并回复生命、填满弹匣。不恢复技能冷却、闪现充能、金币与经验，也不影响其他单位。'}),
+   desc:'回到3秒前的位置，生命值回到3秒前的数值或回复60/90/120/150/180+175%额外AD（取较高者），弹匣自动填满，同时回复1层闪现；清除这3秒内新获得的减速、持续伤害等普通负面状态（压制、击飞等不可解除效果除外）。原地播放0.75秒闪回特效（我方蓝色、敌方红色），期间无法被选中、不受伤害、不能行动，结束时直接回到3秒前的位置并回复生命、填满弹匣。不恢复技能冷却、闪现充能、金币与经验，也不影响其他单位。'}),
   skill({key:'R',name:'脉冲炸弹',icon:'炸',target:'direction',damageType:'true',range:P.R.range,radius:P.R.radius,cd:P.R.cooldown,damage:P.R.damage,maxRank:3,
    desc:'向指定方向投掷脉冲炸弹（500码），附着在第一个命中的敌方英雄身上（不可选取/无敌目标除外），未命中则落地。1秒后爆炸：300码内敌人受到 125/250/375+75%额外AD 真实伤害，附着目标承受100%，其余目标按距离衰减至最低50%。可被风墙、格挡等防御机制挡下。'})]
 };
@@ -62,11 +62,11 @@ window.installTracer=function(m,env){
   if(k>=1)finishRecall(u)}
  function finishRecall(u){let s=S(u),R=s.rewind;if(!R)return;s.rewind=null;let rec=R.rec,dest=legalNear(u,rec)||legalNear(u,R.from)||R.from;
   u.x=dest.x;u.y=dest.y;core.spatial?.update?.(u);u.displacement=null;
-  // 闪回结束：弹匣自动填满（取消正在进行的装填）；生命改为固定值+额外攻击力比例的治疗（在清除负面状态后结算）。
+  // 闪回结束：弹匣自动填满（取消正在进行的装填）；生命回到3秒前或固定值+175%额外攻击力的治疗，取较高者（在清除负面状态后结算）。
   s.ammo=P.P.magazine;s.reloadUntil=0;if(s.charges<P.W.charges_max){s.charges++;if(s.charges>=P.W.charges_max)s.nextCharge=0;else if(!s.nextCharge)s.nextCharge=now()+P.W.recharge}
   // 清除记录点之后新获得的普通负面状态（压制/击飞等不可解除效果保留）
   core.remove?.(u,x=>x.startTime>rec.t&&x.sourceId!==u.id&&x.dispelCategory==='normal'&&['SLOW','STUN','ROOT','SILENCE','BLIND','TAUNT','FEAR','CHARM','SLEEP','HEAL_REDUCTION','GROUNDED','DOT','BURN','POISON','BLEED','ARMOR_SHRED','MR_SHRED'].includes(x.type),'recalled');core.sync?.(u);
-  {let amount=at(P.E.heal,u,2)+P.E.heal_bonus_ad_ratio*bonusAD(u),before=u.hp;if(m.heal)m.heal(u,amount,u,{abilityId:2,tag:'tracer-recall'});else u.hp=Math.min(u.maxHp,u.hp+amount);let healed=u.hp-before;if(healed>0)env.float?.(u,'+'+Math.round(healed),'#7fd6ff')}
+  {let amount=Math.max(Math.min(u.maxHp,rec.hp||0)-u.hp,at(P.E.heal,u,2)+P.E.heal_bonus_ad_ratio*bonusAD(u))/* 回到3秒前血量与加成回血取较高者 */,before=u.hp;if(m.heal)m.heal(u,amount,u,{abilityId:2,tag:'tracer-recall'});else u.hp=Math.min(u.maxHp,u.hp+amount);let healed=u.hp-before;if(healed>0)env.float?.(u,'+'+Math.round(healed),'#7fd6ff')}
   if((u.groundedUntil||0)>now())u.groundedUntil=0;
   u.untargetable=0;fx(u,{kind:'recallTo',x:u.x,y:u.y,life:.55});s.history=[];sample(u)}
  // ---- R：脉冲炸弹 ----
