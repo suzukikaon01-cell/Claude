@@ -114,7 +114,7 @@ function chainPose(b,U,I){let A=b.arms||[],L=A[0],R=A[1],body=b.body;if(!R||!bod
  else if(false){// 旧 R 拔河（保留结构）
   let dd=Math.hypot(S.r.t.x-U.x,S.r.t.y-U.y),strain=Math.min(1,dd/(GAME_CONFIG.heroParams.chainbreaker?.R?.break_range||900)),j=Math.sin(I*(18+20*strain))*.05*strain,e0=ease(k(.25));
   R.rotation.set(-1.25*e0+j,0,-.25*e0);if(L)L.rotation.set(-1.15*e0-j,0,.25*e0);body.rotation.x=(-.14-.16*strain)*e0;body.position.z=6*strain*e0;body.position.y-=2*strain;swing=.6+strain}
- else if(an&&an.kind==='q'&&t<.8){let p=t;// 视频节奏：双臂把锁链高举过头（约 0.38 秒）→ 落地瞬间猛砸 → 收回
+ else if(an&&an.kind==='q'&&t<.8){let p=t*.5/(GAME_CONFIG.heroParams.chainbreaker?.Q?.land||.5);// 视频节奏：双臂把锁链高举过头（约 0.38 秒）→ 落地瞬间猛砸 → 收回
   if(p<.38){let q=ease(p/.38);R.rotation.set(-2.8*q,0,.35*q);if(L)L.rotation.set(-2.8*q,0,-.35*q);body.rotation.x=-.15*q;body.position.y+=3*q}
   else if(p<.5){let q=ease((p-.38)/.12);R.rotation.set(-2.8+2*q,0,.35-.45*q);if(L)L.rotation.set(-2.8+2*q,0,-.35+.45*q);body.rotation.x=-.15+.45*q;body.position.z=-6*q;body.position.y+=3*(1-q)}
   else{let q=ease((p-.5)/.3);R.rotation.set(-.8+.65*q,0,-.1+.28*q);if(L)L.rotation.set(-.8+.65*q,0,.1-.28*q);body.rotation.x=.3-.3*q;body.position.z=-6+6*q}swing=1.6}

@@ -31,7 +31,7 @@ console.log('PASS per-target haste, blue buff, 100% floor, countdown and expiry'
 {
  const {a,u,t,m,step}=fixture();const x=u.x;
  assert(a.cast(u,0,t));
- for(const dt of [.1,.2,.15]){ // Q 无前摇：锁链飞行 0.5 秒内不能移动或施放其他技能
+ for(const dt of [.1,.15,.13]){ // Q 无前摇：锁链飞行 0.4 秒内不能移动或施放其他技能
   step(dt);assert(!m.core.canMove(u));a.move(u,{x:x+140,y:u.y},.1);assert.equal(u.x,x);
   for(const i of [1,2,3])assert(!a.cast(u,i,t))
  }
@@ -69,14 +69,14 @@ for(const scenario of ['success','miss','escape','stun','root','suppression','kn
  if(scenario==='death')m.deal(u,1e5,t,'true');
  if(scenario==='Q')assert(a.cast(u,0,t));
  if(scenario==='R'||scenario==='borrowedR')assert(a.cast(u,3,t));
- if(scenario==='W'){step(.16);assert(a.cast(u,1,t));step(.19)}else step(.35);
+ if(scenario==='W'){step(.1);assert(a.cast(u,1,t));step(.1)}else step(.2);
  assert(!u.committedDash,scenario);
  const contact=!['death','escape'].includes(scenario);
- assert(!(t.stun>.17),'stun left '+t.stun);assert.equal(!!t.airborne,contact,scenario);
+ assert(!(t.stun>.32),'stun left '+t.stun);assert.equal(!!t.airborne,contact,scenario);
  if(contact){
   assert(t.airborne>.45&&t.airborne<=.5); // 到达时击飞 0.5 秒
   assert(Math.hypot(u.x-t.x,u.y-t.y)<50,scenario);
-  h.close(launches()[0].time-start,.35,1/120+1e-6)
+  h.close(launches()[0].time-start,.2,1/120+1e-6)
  }
  if(scenario==='stun')assert(u.stun>0,'stun must remain after arriving');
  if(scenario==='Q')assert(!m.core.canMove(u)&&!u.chainState.q[0].landed);

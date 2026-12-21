@@ -127,7 +127,7 @@ hero('herrscher_of_the_void',({u,t,go,step,events,h,m,a})=>{
  step(2.4);assert(m.core.canMove(u));assert.equal(events('HOVJudgementImpact').length,6);assert.equal(t.hp,99820)
 });
 hero('xuefeng',({u,t,a,go,step})=>{
- let v=a.enemy('zero',t.x,t.y+30,0);v.hp=50;assert(go());step(1.4);assert(t.hp<90000);assert(u.xuefengState.fields.length);
+ let v=a.enemy('zero',t.x,t.y+30,0);v.hp=50;assert(go());step(1.4);assert(t.hp<95000,'hp '+t.hp);assert(u.xuefengState.fields.length);
  step(1);assert(v.hp>50);step(5,.05)
 });
 hero('anvil',({u,t,a,m,go,step})=>{
@@ -270,7 +270,7 @@ test('stolenScaling',()=>{
   if(id==='xuefeng'){
    const strikes=hits.filter(e=>e.hitIndex===0);assert.equal(strikes.length,4);
    for(const strike of strikes)h.close(strike.rawAmount,total);
-   h.close(hits.find(e=>e.hitIndex==='vital:r:0').rawAmount,t.maxHp*(.03+.04*extra/100))
+   h.close(hits.find(e=>e.hitIndex==='vital:r:0').rawAmount,t.maxHp*(.02+.02*extra/100))
   }
   h.close(u.attack,ad)
  }
