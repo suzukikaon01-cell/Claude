@@ -1,7 +1,7 @@
 /* V21 新英雄「缚链者 · 维克」（近战法术战士，原创角色：挣脱青铜枷锁的流放者，青绿色灵魂锁链）。
  * 玩法与数值按玩家给的资料表设定；基础属性按资料表（生命 525、每级 +115，不套用统一血量档位）；技能距离按本项目统一比例（约 0.65）换算，近战普攻 125、移速 218。
  * 被动 枷锁余震：每施放一个技能获得 1 层（最多 3 层，4 秒）；有层数时攻速 +125%，普攻消耗 1 层并在身边 195 码挥舞锁链。
- * Q 交叉链鞭：前摇 0.15 秒，选取 505 码内的落点，两条锁链 0.5 秒后落地交叉（伤害+减速），再过 0.5 秒交点爆炸（117 码），减速提升 50%。
+ * Q 交叉链鞭：前摇 0.15 秒，选取 505 码内的落点，两条锁链 0.5 秒后落地交叉（伤害+减速），再过 0.5 秒交点爆炸（58.5 码），减速提升 50%。
  * W 汲魂一击：跃向 260 码内的敌人造成伤害；命中英雄时回复生命，生命低于 40% 时回复翻倍。
  * E 挣断枷锁：一段位移 260 码，二段锁链 425 码，命中眩晕，突进抵达后击飞。
  * R 窃魂枷锁：用锁链锁住 620 码内一名敌方英雄，夺取对方的大招（90 秒内可施放一次，等级按自己的 R 等级）；
@@ -11,7 +11,7 @@ const ID='chainbreaker',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
 const P={
  BASE:{hp_base:525,hp_growth:115,mana_base:280,mana_growth:70,ad_base:61,ad_growth:3,armor_base:27,armor_growth:4,mr_base:32,mr_growth:1.75,as_base:.645,as_ratio:.645,as_growth:.035,move_speed:218,attack_range:125,is_ranged:0,hero_name:'缚链者'},
  P:{max_charges:3,duration:4,bonus_as:1.25,radius:195,ad_ratio:1.3,ap_ratio:.25,minion_ad_ratio:.4,minion_ap_ratio:.2,minion_execute:25},
- Q:{windup:.15,cooldown:[10,9,8,7,6],mana:55,range:505,width:70,spread:110,damage:[40,60,80,100,120],ap_ratio:.4,slow:[.15,.2,.25,.3,.35],slow_duration:2,land:.5,delay:.5,radius:117,blast:[60,115,170,225,280],blast_ap:.8,blast_slow_mult:1.5,blast_pve_ratio:.4},
+ Q:{windup:.15,cooldown:[10,9,8,7,6],mana:55,range:505,width:70,spread:110,damage:[40,60,80,100,120],ap_ratio:.4,slow:[.15,.2,.25,.3,.35],slow_duration:2,land:.5,delay:.5,radius:58.5,blast:[60,115,170,225,280],blast_ap:.8,blast_slow_mult:1.5,blast_pve_ratio:.4},
  W:{cooldown:[13,11.5,10,8.5,7],mana:[70,80,90,100,110],range:260,leap_time:.2,damage:[70,105,140,175,210],ap_ratio:.9,heal:[70,90,110,130,150],heal_ap:.5,low_hp:.4,low_hp_mult:2},
  E:{cooldown:[14,13,12,11,10],mana:[55,60,65,70,75],dash:260,dash_time:.2,recast:3.5,range:425,speed:1350,width:60,damage:[80,130,180,230,280],ap_ratio:1,stun:.35,knockup:.35,pull_time:.35},
  R:{cooldown:[100,70,40],mana:75,range:620,chain_speed:2200,hold:90,lockout_mult:2,lockout_floor:1,lockout_min:20,ap_to_bonus_ad:.4,ap_to_total_ad:.6}
@@ -26,7 +26,7 @@ C.heroes[ID]={name:'缚链者',title:'挣脱枷锁的流放者',role:'近战法�
  passive:{name:'枷锁余震',desc:'每施放一个技能获得 1 层余震（最多 3 层，4 秒内未再施放则清空）。有余震时攻击速度 +125%；借用大招或变身期间同样生效。每次普攻命中消耗 1 层，在身边 195 码挥舞锁链：对敌方英雄和野怪造成 130%攻击力+25%AP 魔法伤害，对其他小兵造成 40%攻击力+20%AP，并直接斩杀生命低于 25 的小兵。',params:P.P},
  skills:[
   skill({key:'Q',name:'交叉链鞭',icon:'鞭',target:'area',windup:P.Q.windup,range:P.Q.range,radius:P.Q.radius,width:P.Q.width,cd:P.Q.cooldown,mana:P.Q.mana,damage:P.Q.damage,apRatio:P.Q.ap_ratio,
-   desc:'锁链落地前不能移动或使用其他技能。选取 505 码内的一个落点，前摇 '+P.Q.windup+' 秒后两条锁链从身体两侧笔直甩出，'+P.Q.land+' 秒后落地并在落点交叉：锁链压到的敌人受到 40/60/80/100/120+40%AP 魔法伤害，并减速 15/20/25/30/35%，持续 2 秒。锁链落地时显示爆炸范围，'+P.Q.delay+' 秒后交叉点爆炸（117 码），造成 60/115/170/225/280+80%AP 魔法伤害（对小兵和野怪 40%），被炸到的敌人减速提升 50%。'}),
+   desc:'锁链落地前不能移动或使用其他技能。选取 505 码内的一个落点，前摇 '+P.Q.windup+' 秒后两条锁链从身体两侧笔直甩出，'+P.Q.land+' 秒后落地并在落点交叉：锁链压到的敌人受到 40/60/80/100/120+40%AP 魔法伤害，并减速 15/20/25/30/35%，持续 2 秒。锁链落地时显示爆炸范围，'+P.Q.delay+' 秒后交叉点爆炸（'+P.Q.radius+' 码），造成 60/115/170/225/280+80%AP 魔法伤害（对小兵和野怪 40%），被炸到的敌人减速提升 50%。'}),
   skill({key:'W',name:'汲魂一击',icon:'汲',target:'unit',range:P.W.range,cd:P.W.cooldown,mana:P.W.mana,damage:P.W.damage,apRatio:P.W.ap_ratio,heroOnly:false,
    desc:'跃向 260 码内的一名敌人，造成 70/105/140/175/210+90%AP 魔法伤害。命中敌方英雄时回复 70/90/110/130/150+50%AP 生命；自身生命低于 40% 时回复翻倍。'}),
   skill({key:'E',name:'挣断枷锁',icon:'挣',target:'direction',range:P.E.dash,cd:P.E.cooldown,mana:P.E.mana,damage:P.E.damage,apRatio:P.E.ap_ratio,
