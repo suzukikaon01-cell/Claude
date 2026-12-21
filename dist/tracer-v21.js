@@ -10,7 +10,7 @@
 const ID='tracer',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
 const P={
  BASE:{hp_base:560,hp_growth:92,mana_base:0,mana_growth:0,ad_base:54,ad_growth:2.8,armor_base:26,armor_growth:4.9,mr_base:30,mr_growth:1.8,as_base:.7,as_ratio:.7,as_growth:.03,move_speed:226,attack_range:285,is_ranged:1,hero_name:'闪光'},
- P:{magazine:40,empty_time:.75,bullet_base:3,bullet_per_level:1,bullet_bonus_ad_ratio:.1,as_scaling:0,as_to_ad:.5,on_hit_scale:.1,rune_every:4,idle_reload_delay:1.5,reload:.6,energy_max:100,energy_aa:.25,energy_q:8,energy_skill:6,energy_ooc_regen:3,ooc_delay:5,bonus_blink_max:1,projectile_speed:2600},
+ P:{magazine:40,empty_time:.75,bullet_base:1,bullet_per_level:.5,bullet_bonus_ad_ratio:.05,as_scaling:0,as_to_ad:.5,on_hit_scale:.1,rune_every:4,idle_reload_delay:1.5,reload:.6,energy_max:100,energy_aa:.25,energy_q:8,energy_skill:6,energy_ooc_regen:3,ooc_delay:5,bonus_blink_max:1,projectile_speed:2600},
  Q:{cooldown:[6,5.5,5,4.5,4],range:130,half_angle:Math.PI/3,damage:[40,60,80,100,120],ad_ratio:1}, // 近战打击：无前后摇，打完立即换弹
  W:{distance:300,charges_initial:2,charges_max:3,recharge:8},
  E:{cooldown:[24,22,20,18,16],rewind:3,sample:.1,anim:.75,heal:[60,90,120,150,180],heal_bonus_ad_ratio:1.75},
@@ -21,7 +21,7 @@ const skill=o=>({maxRank:5,windup:0,recovery:0,damageType:'physical',heroOnly:fa
 C.heroes[ID]={name:'闪光',title:'时空特工',role:'AD 刺客 / 机动射手',color:'#ff9a2e',
  stats:{hp:P.BASE.hp_base,mana:0,attack:P.BASE.ad_base,ap:0,armor:P.BASE.armor_base,mr:P.BASE.mr_base,baseAS:P.BASE.as_base,asRatio:P.BASE.as_ratio,speed:P.BASE.move_speed,range:P.BASE.attack_range,hpRegen:3.5,manaRegen:0,
   growth:{hp:P.BASE.hp_growth,mana:0,attack:P.BASE.ad_growth,armor:P.BASE.armor_growth,mr:P.BASE.mr_growth,as:P.BASE.as_growth,hpRegen:.55,manaRegen:0}},
- passive:{name:'时间加速',desc:'对敌方英雄造成伤害获得时间能量：普攻每发命中+0.25，技能命中+6（每次施放一次，近战打击同样计入）；上限100，脱战5秒后每秒+3。能量满100时自动转化为1层额外闪现充能（最多储存1层）。普攻为双冲锋枪连射（射程285）：弹匣40发，固定0.75秒打完（不受攻速影响；额外攻速每1%转化为0.5点攻击力），每发单独结算，造成3+1×英雄等级+10%额外AD物理伤害，所有普攻特效（含纳沃利迅刃等非伤害效果）按10%效果触发（符文每4发触发/叠加一次），心之钢除外；打空或1.5秒未开火自动装填0.6秒。',params:P.P},
+ passive:{name:'时间加速',desc:'对敌方英雄造成伤害获得时间能量：普攻每发命中+0.25，技能命中+6（每次施放一次，近战打击同样计入）；上限100，脱战5秒后每秒+3。能量满100时自动转化为1层额外闪现充能（最多储存1层）。普攻为双冲锋枪连射（射程285）：弹匣40发，固定0.75秒打完（不受攻速影响；额外攻速每1%转化为0.5点攻击力），每发单独结算，造成1+0.5×英雄等级+5%额外AD物理伤害，所有普攻特效（含纳沃利迅刃等非伤害效果）按10%效果触发（符文每4发触发/叠加一次），心之钢除外；打空或1.5秒未开火自动装填0.6秒。',params:P.P},
  skills:[
   skill({key:'Q',name:'近战打击',icon:'拳',target:'direction',range:P.Q.range,cd:P.Q.cooldown,damage:P.Q.damage,adRatio:P.Q.ad_ratio,windup:0,recovery:0,
    desc:'立即向前方挥拳（无前摇、无后摇），对130码内前方最近的一名敌人造成40/60/80/100/120+100%AD物理伤害；打完立即进入换弹（0.6秒，弹匣已满时不换弹）。可打断普攻连射。'}),
@@ -30,7 +30,7 @@ C.heroes[ID]={name:'闪光',title:'时空特工',role:'AD 刺客 / 机动射手'
   skill({key:'E',name:'闪回',icon:'回',target:'self',range:0,cd:P.E.cooldown,damage:0,
    desc:'回到3秒前的位置，生命值回到3秒前的数值或回复60/90/120/150/180+175%额外AD（取较高者），弹匣自动填满，同时回复1层闪现；清除这3秒内新获得的减速、持续伤害等普通负面状态（压制、击飞等不可解除效果除外）。原地播放0.75秒闪回特效（我方蓝色、敌方红色），期间无法被选中、不受伤害、不能行动，结束时直接回到3秒前的位置并回复生命、填满弹匣。不恢复技能冷却、闪现充能、金币与经验，也不影响其他单位。'}),
   skill({key:'R',name:'脉冲炸弹',icon:'炸',target:'direction',damageType:'true',range:P.R.range,radius:P.R.radius,cd:P.R.cooldown,damage:P.R.damage,maxRank:3,
-   desc:'向指定方向投掷脉冲炸弹（500码），附着在第一个命中的敌方英雄身上（不可选取/无敌目标除外），未命中则落地。1秒后爆炸：300码内敌人受到 125/250/375+275%额外AD 真实伤害，附着目标承受100%，其余目标按距离衰减至最低50%。可被风墙、格挡等防御机制挡下。'})]
+   desc:'向指定方向投掷脉冲炸弹（500码），附着在第一个命中的敌方英雄身上（不可选取/无敌目标除外），未命中则落地。1秒后爆炸：300码内敌人受到 125/250/375+275%额外AD 真实伤害，附着目标承受100%，其余目标按距离衰减至最低50%（对建筑无效）。可被风墙、格挡等防御机制挡下。'})]
 };
 if(window.ChampionStats)ChampionStats[ID]=C.heroes[ID].stats;
 if(window.ChampionAbilities)ChampionAbilities[ID]=C.heroes[ID].skills;
@@ -81,7 +81,7 @@ window.installTracer=function(m,env){
   if(now()+1e-9>=b.fuseAt)explode(u)}
  function explode(u){let s=S(u),b=s.bomb;if(!b)return;s.bomb=null;let r=P.R,base=at(r.damage,u,3)+r.bonus_ad_ratio*ChampionRules.ultimateAD(u,'bonus'),hitHero=false;
   fx(u,{kind:'boom',x:b.x,y:b.y,r:r.radius,life:.6});
-  for(let t of units()){if(!foeUnit(u,t)||t.untargetable>0)continue;let d=dist(t,b);if(d>r.radius+(t.radius||0))continue;let k=t===b.target?1:Math.max(r.min_falloff,1-(1-r.min_falloff)*Math.min(1,d/r.radius));
+  for(let t of units()){if(!foeUnit(u,t)||t.untargetable>0||['tower','nexus','inhibitor'].includes(t.type))continue;/* 炸弹不对建筑生效 */let d=dist(t,b);if(d>r.radius+(t.radius||0))continue;let k=t===b.target?1:Math.max(r.min_falloff,1-(1-r.min_falloff)*Math.min(1,d/r.radius));
    if(m.deal(t,base*k,u,'true',{event:b.event,once:true,hitIndex:'pulse:'+t.id,abilityId:3})){core.emit('AbilityHit',u,t,{castId:b.event?.castId,abilityId:3});if(t.type==='hero')hitHero=true}}
   if(hitHero&&!s.skillHitCast.has(b.event?.castId)){s.skillHitCast.add(b.event?.castId);gain(u,P.P.energy_skill)}}
  // Q 近战打击：前方扇形内最近的一个敌人；不消耗弹药，结束后立即换弹。

@@ -162,6 +162,18 @@ window.installCassidy=function(m,env){
   let txt=s.reloadUntil?'换弹中 '+Math.max(0,s.reloadUntil-now()).toFixed(1)+'s':'弹药 '+s.ammo+'/'+P.P.magazine+' · Q 可倾泻 '+s.ammo+' 发';
   if(s.dead)txt='神枪手 · 锁定 '+s.dead.locks.filter(L=>!L.lost&&(L.prog||0)>=P.R.lock_time).length+'/'+s.dead.locks.length+' · 最高 ×'+chargeMult(viewer).toFixed(1)+' · 普攻键开火 / 再按 R 取消';
   let html=pips+' '+txt;if(el._last!==html){el._last=html;el.innerHTML=html}let op=s.dead?'1':'0';if(vg.style.opacity!==op)vg.style.opacity=op}
- m.cassidy={lethal,killRatio,state:S,draw,ammo:u=>S(u).ammo,reloading:u=>!!S(u).reloadUntil,deadeye:u=>S(u).dead,volley:u=>S(u).volley,chargeMult,targetMult,fireDeadeye,refill};
+ /* R 指示器：180°×1200 码扇形 + 可锁定目标标记（最多5名，按距离），子弹被阻挡时显示阻挡点；数字为未叠伤时的预计伤害 */
+ function aim(ctx,u,i,point){if(i!==3||!point)return false;let r=P.R,a=Math.atan2(point.y-u.y,point.x-u.x),hc=r.cone_deg*Math.PI/360,T=now(),pulse=.5+.5*Math.sin(T*6);ctx.save();
+  let g=ctx.createRadialGradient?ctx.createRadialGradient(u.x,u.y,0,u.x,u.y,r.range):null;if(g){g.addColorStop(0,'rgba(255,90,60,.03)');g.addColorStop(1,'rgba(255,90,60,.16)');ctx.fillStyle=g}else ctx.fillStyle='rgba(255,90,60,.08)';
+  ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.arc(u.x,u.y,r.range,a-hc,a+hc);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(255,90,60,.85)';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.strokeStyle='rgba(255,200,120,.6)';ctx.lineWidth=2;ctx.setLineDash?.([10,8]);ctx.lineDashOffset=-T*40;ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(u.x+Math.cos(a)*r.range,u.y+Math.sin(a)*r.range);ctx.stroke();ctx.setLineDash?.([]);
+  let list=[];for(let t of units()){if(!(alive(t)&&t.type==='hero'&&t.team!==u.team&&!(t.untargetable>0)&&!(t.invulnerable>0)&&!(t.invisible>0)&&!t.clone&&dist(u,t)<=r.range))continue;if(env.visibleTo&&env.visibleTo(u,t)===false)continue;let da=Math.atan2(t.y-u.y,t.x-u.x)-a;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)<=hc)list.push(t)}
+  list.sort((p,q)=>dist(u,p)-dist(u,q));list=list.slice(0,r.max_targets);
+  for(let t of list){let b=null;try{b=blocker(u,t)}catch(e){}let bp=b&&b!==t?b:(!los(u,t)?wallPoint(u,t):null),end=bp||t;ctx.strokeStyle=bp?'rgba(170,170,170,.7)':'rgba(255,90,60,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(end.x,end.y);ctx.stroke();
+   let rr=(t.radius||22)+10+4*pulse;ctx.strokeStyle=bp?'rgba(170,170,170,.9)':'rgba(255,70,50,.95)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(t.x,t.y,rr,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(t.x-rr-8,t.y);ctx.lineTo(t.x-rr+6,t.y);ctx.moveTo(t.x+rr-6,t.y);ctx.lineTo(t.x+rr+8,t.y);ctx.moveTo(t.x,t.y-rr-8);ctx.lineTo(t.x,t.y-rr+6);ctx.moveTo(t.x,t.y+rr-6);ctx.lineTo(t.x,t.y+rr+8);ctx.stroke();
+   if(bp){ctx.fillStyle='rgba(200,200,200,.9)';ctx.beginPath();ctx.arc(bp.x,bp.y,6,0,TAU);ctx.fill()}
+   else if(ctx.fillText){let dmg=0;try{dmg=previewDamage(u,t,null)}catch(e){}ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(255,230,200,.95)';ctx.fillText(Math.round(dmg)+'+',t.x,t.y-rr-12)}}
+  ctx.restore();return true}
+ m.cassidy={aim,lethal,killRatio,state:S,draw,ammo:u=>S(u).ammo,reloading:u=>!!S(u).reloadUntil,deadeye:u=>S(u).dead,volley:u=>S(u).volley,chargeMult,targetMult,fireDeadeye,refill};
 };
 })();
