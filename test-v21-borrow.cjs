@@ -117,7 +117,7 @@ hero('dio',({u,t,a,go,step,m})=>{
 hero('longsword_hunter',({u,t,m,go,step,events})=>{
  assert(go());step(.35);let hp=u.hp;
  m.deal(u,100,t,'physical',{event:m.event(t,0)});assert(go());step(1.1);
- assert.equal(u.hp,hp);assert(t.hp<1e5);assert.equal(events('LSPerfectCounter').length,1);assert(u.cd[3]>60,'cd '+u.cd[3]) // 缚链者 R 2级冷却 65 秒
+ assert.equal(u.hp,hp);assert(t.hp<1e5);assert.equal(events('LSPerfectCounter').length,1);assert(u.cd[3]>50,'cd '+u.cd[3]) // 缚链者 R 2级冷却 55 秒
 });
 hero('herrscher_of_the_void',({u,t,go,step,events,h,m,a})=>{
  assert(go());step(.8);assert.equal(t.hp,1e5);assert.equal(u.hovState.judgement.phase,'WINDUP');
