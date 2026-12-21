@@ -1,7 +1,7 @@
 // 用改动前的配置作基准，检查缩放是否漏算或重复应用。
 const assert=require('node:assert/strict'),make=require('./test-harness.cjs');
 const h=make(),{C,a,close}=h;
-const unchanged={chainbreaker:505,zero:475,genji:475,ana:0,dva:575,zarya:425,dio:275,
+const unchanged={sett:0,chainbreaker:505,zero:475,genji:475,ana:0,dva:575,zarya:425,dio:275,
   longsword_hunter:250,herrscher_of_the_void:400,xuefeng:300,anvil:500,great_sword:300,
   claude:700,cassidy:400,tracer:0};
 const affected={
@@ -11,20 +11,20 @@ const affected={
   yasuo:[0,{range:250,width:30,tornadoRange:475,projectileSpeed:1100}],
   masteryi:[0,{range:600,chainRadius:550}],
   khazix:[1,{range:450,radius:180,projectileSpeed:1200}],
-  sett:[2,{range:225,width:175}],
   illaoi:[2,{range:600,width:100,projectileSpeed:1900}]
 };
 assert.deepEqual(Array.from(C.skillScaleV21.ids).sort(),Object.keys(affected).sort());
 for(const [id,[slot,fields]] of Object.entries(affected)){
   for(const [key,before] of Object.entries(fields))close(C.heroes[id].skills[slot][key],before*.65);
 }
+{const S=C.heroes.sett.skills;assert.deepEqual([S[1].range,S[1].width,S[2].range,S[2].width,S[2].totalLength,S[3].range,S[3].radius,S[3].travel],[400,375,225,175,450,375,450,600],'sett original sizes')}
 for(const [id,range] of Object.entries(unchanged))assert.equal(C.heroes[id].skills[0].range,range,id);
 assert.equal(C.heroes.ashe.stats.range,400);
 assert.equal(C.heroParams.illaoi.W.tentacle_command_range,617.5);
 assert.equal(C.heroParams.chainbreaker.E.speed,1350);
 assert.equal(C.heroParams.chainbreaker.E.range,425);
 assert.equal(C.heroes.zarya.skills[3].projectileSpeed,1000);
-console.log('PASS 8 scaled kits, 15 unchanged kits, basic attack and chain speed');
+console.log('PASS 7 scaled kits, 16 unchanged kits, basic attack and chain speed');
 // 边界判定直接走战斗循环。目标中心与旋转中心距离只相差 1 码。
 const g=h.reset('garen'),t1=a.enemy('lux',g.x+211,g.y),t2=a.enemy('lux',g.x+212,g.y);
 for(const t of [t1,t2]){t.stun=999;t.hp=t.maxHp=10000}

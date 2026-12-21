@@ -1,7 +1,7 @@
-// 已采用缚链者的距离基准。只缩放下列八人的技能，不改变普攻弹速、移速、地图或其他角色。
+// 已采用缚链者的距离基准。只缩放下列七人的技能（腕豪按玩家要求恢复原始技能大小），不改变普攻弹速、移速、地图或其他角色。
 // 在旧版本平衡补丁执行完后、创建任何对战单位之前运行。借来的大招从此处复制，不再次乘算。
 (()=>{
- const C=window.GAME_CONFIG,ids=['ashe','garen','lux','yasuo','masteryi','khazix','sett','illaoi'];
+ const C=window.GAME_CONFIG,ids=['ashe','garen','lux','yasuo','masteryi','khazix','illaoi'];
  if(!C||C.skillScaleV21)return;
  const factor=.65,scaled=x=>+(x*factor).toFixed(6),H=C.heroes,P=C.heroParams;
  C.skillScaleV21={factor,ids};
@@ -19,7 +19,7 @@
  }
  const skill=(id,i)=>H[id].skills[i];
  const [aQ,aW,aE,aR]=H.ashe.skills,[yQ,yW,yE,yR]=H.yasuo.skills,
-  [kQ,kW,kE]=H.khazix.skills,[sQ,sW,sE,sR]=H.sett.skills,[dQ,dW,dE,dR]=H.darius.skills,
+  [kQ,kW,kE]=H.khazix.skills,[dQ,dW,dE,dR]=H.darius.skills,
   [iQ,iW,iE,iR]=H.illaoi.skills,[lQ,lW,lE,lR]=H.lux.skills;
  aW.projectileRadius=scaled(8);
  aR.projectileRadius=scaled(P.ashe.R.arrow_radius);
@@ -29,13 +29,12 @@
  yW.offset=scaled(120);yR.radius=scaled(350);
  yW.desc=yW.desc.replace(/宽度[\d/]+，/,'');yE.desc=yE.desc.replace('位移275码','位移'+yE.range+'码');
  yR.desc=yR.desc.replace('1400码',yR.range+'码');
+ H.sett.skills[3].travel=600; // 腕豪 R 保持原始 600 码位移（不缩放）。
  skill('masteryi',0).chainRadius=scaled(550);
  kW.projectileRadius=scaled(12);
  const kBonus=scaled(P.khazix.Q.evolve_range_bonus),eBonus=scaled(P.khazix.E.evolve_range_bonus);
  kQ.desc=kQ.desc.replace('Q基础距离150，进化Q增加30=180','进化距离 '+(kQ.range+kBonus)+' 码');
  kW.desc=kW.desc.replace('射程450；','');kE.desc=kE.desc.replace(/射程[\d.]+，进化后[\d.]+；落地伤害半径[\d.]+/,'进化射程 '+(kE.range+eBonus)+' 码');
- sW.desc=sW.desc.replace(/（长度400.+?）/,'');sE.desc=sE.desc.replace(/（总长度450.+?，宽175）/,'');
- sR.travel=scaled(600);
  // 诺手恢复缩放前的射程和位移。斧柄与总半径按端游 240/460 换算，只在显示时取两位小数。
  dQ.range=dQ.radius=P.darius.Q.outer_radius;
  dQ.innerRadius=dQ.radius*240/460;
@@ -59,7 +58,6 @@
  sync('yasuo','R',{cast_range:yR.range});
  sync('khazix','Q',{range:kQ.range,evolve_range_bonus:kBonus,evolve_range_total:kQ.range+kBonus});
  sync('khazix','E',{range:kE.range,evolve_range_bonus:eBonus});
- sync('sett','E',{width:sE.width,length:sE.totalLength});
  sync('darius','Q',{outer_radius:dQ.radius,inner_radius:dQ.innerRadius});
  sync('darius','E',{range:dE.range,pull_distance_in_front:pull});
  sync('darius','R',{range:dR.range,landing_target_distance:land});
