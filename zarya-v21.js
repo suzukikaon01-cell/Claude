@@ -1,24 +1,27 @@
 /* V21 查莉娅。能量最多使榴弹、激光与重力弹首击翻倍。
- * 全部伤害为旧版 2 倍；普攻固定 0.68 攻速。护盾、控制、射程不变。
+ * 榴弹/激光伤害为旧版 2 倍且能量增伤更高；重力弹伤害为旧值；普攻固定 0.86 攻速；W/E 护盾 20% 额外生命。
  * 激光消耗弹药，期间不能普攻或释放其他技能。 */
 (function(){
  const C=window.GAME_CONFIG,h=C?.heroes?.zarya,z=C?.heroParams?.zarya;
  if(!z||z._v21)return;z._v21=true;
  // 覆盖旧版本的加成。直接写入最终值，避免两个配置入口共用子对象时重复削减。
  for(const p of new Set([z,h?.params]))if(p){
-  // 伤害翻倍（榴弹/激光/重力弹/引力场全部 ×2）；普攻固定 0.68 攻速（不受攻速加成）
-  Object.assign(p.P,{aa_interval:1/.68,aa_base_min:48,aa_base_max:192,aa_ad_ratio:1.1,aa_maxhp_ratio:.04,
-   aa_ap_ratio:.7,damage_per_energy:.01,decay_per_second:2});
+  // 榴弹/激光伤害为旧版 2 倍，能量增伤每点 1.5%（满能量 +150%）；重力弹（直击+引力场）恢复旧值，能量增伤仍为每点 1%；
+  // 普攻固定 0.86 攻速（不受攻速加成）；W/E 护盾额外生命加成 12%→20%
+  Object.assign(p.P,{aa_interval:1/.86,aa_base_min:48,aa_base_max:192,aa_ad_ratio:1.1,aa_maxhp_ratio:.04,
+   aa_ap_ratio:.7,damage_per_energy:.015,decay_per_second:2});
   Object.assign(p.Q,{laser_dps:[64,96,128,160,192,224],laser_maxhp_ratio:.06,laser_ap_ratio:.80,
    laser_width_min:50,laser_width_max:140});
-  Object.assign(p.R,{maxhp_ratio:.08,base_damage:[200,340,480],ap_ratio:1,tick_damage:[20,30,40],tick_ap_ratio:.05});
+  Object.assign(p.R,{maxhp_ratio:.04,base_damage:[100,170,240],ap_ratio:.5,tick_damage:[10,15,20],tick_ap_ratio:.025,damage_per_energy:.01});
+  for(const k of['W','E'])if(p[k])p[k].bonus_hp_ratio=.2;
  }
- // 面板攻速同步显示固定的 0.68（实际出手间隔由 aa_interval 决定）
- if(h?.stats){h.stats.baseAS=h.stats.asRatio=.68;if(h.stats.growth)h.stats.growth.as=0}if(z.BASE)Object.assign(z.BASE,{as_base:.68,as_ratio:.68,as_growth:0});
+ // 面板攻速同步显示固定的 0.86（实际出手间隔由 aa_interval 决定）
+ if(h?.stats){h.stats.baseAS=h.stats.asRatio=.86;if(h.stats.growth)h.stats.growth.as=0}if(z.BASE)Object.assign(z.BASE,{as_base:.86,as_ratio:.86,as_growth:0});
  const pp=z.P,q=z.Q,r=z.R,pct=x=>Math.round(x*100)+'%';
  h.passive.params=pp;
  if(h.skills?.[3]){h.skills[3].damage=r.base_damage;h.skills[3].apRatio=r.ap_ratio}
- h.passive.desc=`普攻固定 0.68 攻速（每 ${(+pp.aa_interval).toFixed(2)} 秒发射 1 枚粒子榴弹，不受攻速加成），消耗 ${pp.aa_ammo_cost} 弹药，攻击出手时的目标位置。造成 ${pp.aa_base_min}～${pp.aa_base_max}（随等级）+${pct(pp.aa_ad_ratio)}AD+${pct(pp.aa_maxhp_ratio)}最大生命+${pct(pp.aa_ap_ratio)}AP 魔法伤害，爆炸半径随能量从 ${pp.aa_radius_min} 增至 ${pp.aa_radius_max}。\n屏障吸收伤害获得能量，每点能量使榴弹、激光和大招首击增伤 ${pct(pp.damage_per_energy)}，最多增伤 ${pct(pp.energy_max*pp.damage_per_energy)}。${pp.decay_delay} 秒未吸收伤害后每秒衰减 ${pp.decay_per_second} 点能量。`;
+ for(const i of[1,2]){let sk=h.skills?.[i];if(!sk)continue;sk.bonusHpRatio=z['QWER'[i]].bonus_hp_ratio;sk.desc=sk.desc.replace(/\d+%额外生命/,pct(sk.bonusHpRatio)+'额外生命')}
+ h.passive.desc=`普攻固定 0.86 攻速（每 ${(+pp.aa_interval).toFixed(2)} 秒发射 1 枚粒子榴弹，不受攻速加成），消耗 ${pp.aa_ammo_cost} 弹药，攻击出手时的目标位置。造成 ${pp.aa_base_min}～${pp.aa_base_max}（随等级）+${pct(pp.aa_ad_ratio)}AD+${pct(pp.aa_maxhp_ratio)}最大生命+${pct(pp.aa_ap_ratio)}AP 魔法伤害，爆炸半径随能量从 ${pp.aa_radius_min} 增至 ${pp.aa_radius_max}。\n屏障吸收伤害获得能量，每点能量使榴弹和激光增伤 ${(pp.damage_per_energy*100).toFixed(1)}%（最多 +${pct(pp.energy_max*pp.damage_per_energy)}），使重力弹直击增伤 ${pct(r.damage_per_energy)}（最多 +${pct(pp.energy_max*r.damage_per_energy)}）。${pp.decay_delay} 秒未吸收伤害后每秒衰减 ${pp.decay_per_second} 点能量。`;
  h.skills[0].desc=`按住持续扫射，每秒消耗 ${q.laser_ammo_per_second} 弹药。每秒造成 ${q.laser_dps.join('/')}+${pct(q.laser_maxhp_ratio)}最大生命+${pct(q.laser_ap_ratio)}AP 魔法伤害，每 ${q.laser_tick} 秒结算一次，享受能量增伤。只命中首个敌人，受地形及建筑阻挡。松开、弹药耗尽或受控制时结束。\n长度 ${q.laser_length} · 宽度随能量从 ${q.laser_width_min} 增至 ${q.laser_width_max}`;
  h.skills[3].desc=`重力弹命中造成 ${r.base_damage.join('/')}+${pct(r.ap_ratio)}AP+${pct(r.maxhp_ratio)}最大生命魔法伤害，享受能量增伤。随后形成 ${r.duration} 秒引力场，禁锢并持续牵引敌人，每 ${r.tick_interval} 秒造成 ${r.tick_damage.join('/')}+${r.tick_ap_ratio*100}%AP 魔法伤害，最多 ${r.tick_count} 次。持续伤害不受能量加成。\n射程 ${r.range} · 半径 ${r.radius} · 弹道速度 ${r.projectile_speed}`;
  window.installZaryaV21=function(m){let h=m.heroHooks.zarya;if(!h||h._v21)return;h._v21=true;const laser=u=>!!u.v11State?.laser;
