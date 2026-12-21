@@ -47,7 +47,7 @@ const SPECS={
   2:u=>{let p=P('sett').E,r=rk(u,2);return header(u,2)+line(u,{r,label:'伤害',base:p.damage,ad:p.total_ad_ratio,type:'physical'})+text('前摇0.25秒，双向拉拽两侧各'+n(u.skills[2].range)+'码（宽'+n(u.skills[2].width)+'）。两侧都拉到敌人：眩晕'+n(p.stun_duration)+'秒；否则减速'+pct(p.slow)+'。')},
   3:u=>{let p=P('sett').R,r=rk(u,3);return header(u,3)+line(u,{r,label:'落地伤害',base:p.damage,bad:p.bonus_ad_ratio,type:'physical',extra:list(p.victim_bonus_hp_ratio.map(v=>v*100))+'%被抓目标额外生命'})+text('压制敌方英雄并抱摔，落地范围伤害（边缘最低40%）并减速'+pct(p.slow)+'。')}},
  cassidy:{
-  0:u=>{let p=P('cassidy').Q,r=rk(u,0),ammo=u.cassidyState?.ammo??6;return header(u,0,'无消耗')+line(u,{r,label:'每发子弹',base:p.damage,ad:p.ad_ratio,type:'physical',hits:ammo,note:'当前弹匣 '+ammo+' 发，可暴击（200%）'})+text(u.skills[0].desc)},
+  0:u=>{let p=P('cassidy').Q,r=rk(u,0),ammo=u.cassidyState?.ammo??6;return header(u,0,'无消耗')+line(u,{r,label:'每发子弹',base:p.damage,ad:p.ad_ratio,type:'physical',hits:ammo,note:'当前弹匣 '+ammo+' 发，可暴击（175%）'})+text(u.skills[0].desc)},
   3:u=>{let p=P('cassidy').R,r=rk(u,3);return header(u,3,'无消耗')+line(u,{r,label:'每个目标（×1）',base:p.damage,bad:p.bonus_ad_ratio,type:'physical',extra:list((p.missing_hp_ratio||[]).map(v=>v*100))+'%目标已损失生命值',note:'基础+额外AD部分满叠伤 ×'+n(p.charge_max_mult)+'；已损失生命值部分不叠加；不能暴击'})+text(u.skills[3].desc)}},
  darius:{
   P:u=>{let p=P('darius').P;return line(u,{r:1,label:'出血（5秒）',base:+byLvl(p.bleed_base_min,p.bleed_base_max,u).toFixed(1),bad:p.bleed_bonus_ad_ratio,type:'physical',note:'每层，最多5层'})+text('叠满5层触发血怒：攻击力+'+n(byLvl(p.noxian_might_ad_min,p.noxian_might_ad_max,u))+'，持续'+n(p.noxian_might_duration)+'秒。')},

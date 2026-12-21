@@ -45,8 +45,8 @@ for(const it of C.items){const st=it.stats;if(!(st?.armorPenPct>0))continue;penI
  const ps=new Set([C.itemParams?.[it.id],it.params]);for(const pr of ps)if(pr&&pr.armor_pen_pct>0)pr.armor_pen_pct=st.armorPenPct;
  const from=Math.round(before*100)+'%',to=Math.round(st.armorPenPct*100)+'%';
  for(const k of ['statText','desc','passive'])if(typeof it[k]==='string')it[k]=it[k].split('armorPenPct +'+from).join('护甲穿透 +'+to).split('护甲穿透 +'+from).join('护甲穿透 +'+to).split(from+'护甲穿透').join(to+'护甲穿透')}
-// 无尽之刃：暴击伤害固定为「基础暴击伤害 +35 个百分点」（基础200% → 235%），并修正商店描述。
-const IE_BONUS=.35;{const ie=byId('infinity'),p=C.itemParams?.infinity,base=C.baseCritMultiplier||2,txt='完美：暴击伤害 +35%（基础'+Math.round(base*100)+'% → '+Math.round((base+IE_BONUS)*100)+'%）。';
+// 无尽之刃：暴击伤害固定为「基础暴击伤害 +35 个百分点」（基础175% → 210%），并修正商店描述。
+const IE_BONUS=.35;{const ie=byId('infinity'),p=C.itemParams?.infinity,base=C.baseCritMultiplier||1.75,txt='完美：暴击伤害 +35%（基础'+Math.round(base*100)+'% → '+Math.round((base+IE_BONUS)*100)+'%）。';
  if(p){p.standard_crit_multiplier=+(base+IE_BONUS).toFixed(4);p.__description=txt}
  if(ie){ie.passive=txt;ie.desc=(ie.statText||'')+'；'+txt;if(ie.params&&ie.params!==p){ie.params.standard_crit_multiplier=+(base+IE_BONUS).toFixed(4);ie.params.__description=txt}}}
 C.lolItemStats={ARMOR_PEN_SET,IE_BONUS,PEN_BONUS,penItems,mpenItems,PEN_SET,MAGE,MAGE_PASSIVES,HEARTSTEEL_STATS,HEARTSTEEL_PARAMS};

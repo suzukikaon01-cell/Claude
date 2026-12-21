@@ -223,9 +223,9 @@
 {let C=window.GAME_CONFIG,p=C?.itemParams?.armor,it=C?.items?.find(i=>i.id==='armor');if(p&&p.crit_damage_reduction===.3){Object.assign(p,{crit_damage_reduction:.2,rock_flat:5,rock_per_max_hp:.0035,rock_cap:.4,ms_per_stack:0,slow_resist_per_stack:0,max_stacks:0,armor:75});if(it){it.stats={...it.stats,armor:75};it.armor=75;it.active=undefined;it.passive='坚如磐石：受到的普攻伤害降低5+0.35%最大生命，至多为该次伤害的40%。暴击抵抗：受到的暴击伤害降低20%。';p.__description=it.passive}}}
 // V20.21 兰顿之兆暴击抵抗改为降低30%暴击伤害。
 {let C=window.GAME_CONFIG,p=C?.itemParams?.armor,it=C?.items?.find(i=>i.id==='armor');if(p&&p.rock_cap){p.crit_damage_reduction=.3;if(it){it.passive=it.passive.replace('受到的暴击伤害降低20%','受到的暴击伤害降低30%');p.__description=it.passive}}}
-// V20.22 全局暴击伤害：默认200%，无尽之刃+35%（235%）；亚索被动固定−10%（190%，出无尽225%）。
-{let C=window.GAME_CONFIG;if(C){C.baseCritMultiplier=2;let p=C.itemParams?.infinity;if(p)p.standard_crit_multiplier=2.35;let y=C.heroParams?.yasuo;if(y?.P)y.P.crit_damage_penalty=.1;
- let H=C.heroes?.yasuo;if(H?.passive)H.passive.desc=H.passive.desc.replace('暴击几率翻倍，暴击伤害降低；','暴击几率翻倍，暴击伤害固定−10%（默认190%，出无尽之刃225%）；')}}
+// V20.22 全局暴击伤害：默认175%，无尽之刃+35%（210%）；亚索被动固定−10%（165%，出无尽200%）。
+{let C=window.GAME_CONFIG;if(C){C.baseCritMultiplier=1.75;let p=C.itemParams?.infinity;if(p)p.standard_crit_multiplier=2.1;let y=C.heroParams?.yasuo;if(y?.P)y.P.crit_damage_penalty=.1;
+ let H=C.heroes?.yasuo;if(H?.passive)H.passive.desc=H.passive.desc.replace('暴击几率翻倍，暴击伤害降低；','暴击几率翻倍，暴击伤害固定−10%（默认165%，出无尽之刃200%）；')}}
 // V20.23 DIO：Q拳数与W飞刀数随技能等级提升 12/13/14/15/16。
 {let C=window.GAME_CONFIG,p=C?.heroParams?.dio,H=C?.heroes?.dio;if(p?.Q&&p.W){p.Q.count_by_rank=[12,13,14,15,16];p.W.count_by_rank=[12,13,14,15,16];
  let s=H?.skills;if(s){s[0].desc=s[0].desc.replace(/10～16拳/g,'12/13/14/15/16拳').replace(/275×110范围内10～16拳/,'275×110范围内12/13/14/15/16拳');s[1].desc=s[1].desc.replace(/10～16(把|枚)?飞刀/g,'12/13/14/15/16把飞刀')}}}
@@ -318,10 +318,10 @@
  if(H?.genji?.skills?.[3])H.genji.skills[3].windup=.5;
  for(let p of new Set([C?.heroParams?.ashe,H?.ashe?.params]))if(p?.R)p.R.arrow_radius=+(20*Math.cbrt(15)).toFixed(2);
  let ir=H?.illaoi?.skills?.[3];if(ir?.desc&&!ir.desc.includes('高高跃起'))ir.desc='高高跃起后砸向地面（0.25秒，期间霸体）。'+ir.desc;let gr=H?.genji?.skills?.[3];if(gr?.desc&&!gr.desc.includes('0.5秒，霸体'))gr.desc=gr.desc.replace('拔刀8秒并刷新一次E','拔刀（0.5秒，霸体且无法被打断），随后持续8秒并刷新一次E')}
-// V20.48 非单体技能吸血效率33%；源氏R：每刀固定0.75秒，伤害 120/180/240 + 125%额外AD。
+// V20.48 非单体技能吸血效率33%；源氏R：每刀固定0.75秒，伤害 120/160/200 + 125%额外AD。
 (function(){let C=window.GAME_CONFIG;if(!C)return;C.aoeVampEfficiency=.33;let p=C.heroParams?.genji?.R,s=C.heroes?.genji?.skills?.[3];
- for(let q of new Set([p,C.heroes?.genji?.params?.R]))if(q){q.attack_speed_fixed=+(1/.75).toFixed(6);q.base_hit_damage=[120,180,240];q.bonus_ad_ratio=[1.25,1.25,1.25]}
- if(s){s.damage=[120,180,240];s.bonusAdRatio=[1.25,1.25,1.25];if(s.desc)s.desc=s.desc.replace(/(100\/150\/200|120\/180\/240) \+ \d+%额外AD/,'120/180/240 + 125%额外AD').replace('固定攻速1','每刀固定0.75秒')}})();
+ for(let q of new Set([p,C.heroes?.genji?.params?.R]))if(q){q.attack_speed_fixed=+(1/.75).toFixed(6);q.base_hit_damage=[120,160,200];q.bonus_ad_ratio=[1.25,1.25,1.25]}
+ if(s){s.damage=[120,160,200];s.bonusAdRatio=[1.25,1.25,1.25];if(s.desc)s.desc=s.desc.replace(/(100\/150\/200|120\/180\/240) \+ \d+%额外AD/,'120/160/200 + 125%额外AD').replace('固定攻速1','每刀固定0.75秒')}})();
 // V20.49 瑟提W：长度 375→400，远端宽 325→375（+50），近端宽 77→102（+25），中心真伤区域按比例扩大（中心宽 90→103.8，占比不变）。
 {let s=window.GAME_CONFIG?.heroes?.sett?.skills?.[1];if(s&&s.range===375&&s.width===325){let k=375/325;s.range=400;s.width=375;s.nearWidth=(s.nearWidth||77)+25;s.centerWidth=+(s.centerWidth*k).toFixed(2);if(s.desc)s.desc=s.desc.replace('长度375，远端宽325，中心宽90','长度400，远端宽375，近端宽102，中心宽'+Math.round(s.centerWidth))}}
 // V20.50 瑟提按参考表调整：属性、被动、Q/W/E/R 数值。双抗沿用定位分档；移速/攻击距离沿用本作缩放；W 形状（V20.49）与 E 前摇 0.15 保留。
