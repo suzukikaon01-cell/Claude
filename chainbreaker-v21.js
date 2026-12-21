@@ -1,7 +1,7 @@
 /* V21 新英雄「缚链者 · 维克」（近战法术战士，原创角色：挣脱青铜枷锁的流放者，青绿色灵魂锁链）。
  * 玩法与数值按玩家给的资料表设定；基础属性按资料表（生命 525、每级 +115，不套用统一血量档位）；技能距离按本项目统一比例（约 0.65）换算，近战普攻 125、移速 218。
  * 被动 枷锁余震：每施放一个技能获得 1 层（最多 3 层，4 秒）；有层数时攻速 +125%，普攻消耗 1 层并在身边 195 码挥舞锁链。
- * Q 交叉链鞭：无前摇，选取 505 码内的落点，两条锁链 0.5 秒后落地交叉（伤害+减速），再过 0.6 秒交点爆炸（58.5 码），减速提升 50%。
+ * Q 交叉链鞭：无前摇，选取 505 码内的落点，两条锁链 0.4 秒后落地交叉（伤害+减速），再过 0.6 秒交点爆炸（58.5 码），减速提升 50%。
  * W 汲魂一击：跃向 260 码内的敌人造成伤害；命中英雄时回复生命，生命低于 40% 时回复翻倍。
  * E 挣断枷锁：一段位移 260 码，二段锁链 425 码，命中眩晕，突进抵达后击飞。
  * R 窃魂枷锁：用锁链锁住 620 码内一名敌方英雄，夺取对方的大招（90 秒内可施放一次，等级按自己的 R 等级）；
@@ -11,9 +11,9 @@ const ID='chainbreaker',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
 const P={
  BASE:{hp_base:525,hp_growth:115,mana_base:280,mana_growth:70,ad_base:61,ad_growth:3,armor_base:27,armor_growth:4,mr_base:32,mr_growth:1.75,as_base:.645,as_ratio:.645,as_growth:.035,move_speed:218,attack_range:125,is_ranged:0,hero_name:'缚链者'},
  P:{max_charges:3,duration:4,bonus_as:1.25,radius:195,ad_ratio:1.3,ap_ratio:.3,minion_ad_ratio:.4,minion_ap_ratio:.2,minion_execute:25},
- Q:{windup:0,cooldown:[9,8,7,6,5],mana:55,range:505,width:70,spread:110,damage:[40,70,100,130,160],ap_ratio:.4,slow:[.15,.2,.25,.3,.35],slow_duration:1.5,land:.5,delay:.6,radius:58.5,blast:[80,140,200,260,320],blast_ap:.8,blast_slow_mult:1.5,blast_pve_ratio:.35},
+ Q:{windup:0,cooldown:[9,8,7,6,5],mana:55,range:505,width:70,spread:110,damage:[40,70,100,130,160],ap_ratio:.4,slow:[.15,.2,.25,.3,.35],slow_duration:1.5,land:.4,delay:.6,radius:58.5,blast:[80,140,200,260,320],blast_ap:.8,blast_slow_mult:1.5,blast_pve_ratio:.35},
  W:{cooldown:[12,10,8,6,5],mana:[50,60,70,80,90],range:260,leap_time:.2,damage:[75,125,175,225,275],ap_ratio:.9,heal:[30,60,90,120,150],heal_ap:.5,low_hp:.4,low_hp_mult:2},
- E:{cooldown:[12,11,10,9,8],mana:[55,60,65,70,75],dash:260,dash_time:.2,recast:3.5,range:425,speed:1350,width:60,damage:[80,130,180,230,280],ap_ratio:.8,stun:.5,knockup:.5,pull_time:.35},
+ E:{cooldown:[12,11,10,9,8],mana:[55,60,65,70,75],dash:260,dash_time:.2,recast:3.5,range:425,speed:1350,width:60,damage:[80,130,180,230,280],ap_ratio:.8,stun:.5,knockup:.5,pull_time:.2},
  R:{cooldown:[80,55,30],mana:75,range:620,chain_speed:2200,hold:90,lockout_mult:2,lockout_floor:1,lockout_min:40,ap_to_bonus_ad:.4,ap_to_total_ad:.6}
 };
 C.heroParams[ID]=P;
