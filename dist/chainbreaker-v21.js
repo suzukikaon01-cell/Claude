@@ -2,7 +2,7 @@
  * 玩法与数值按玩家给的资料表设定；基础属性按资料表（生命 525、每级 +115，不套用统一血量档位）；技能距离按本项目统一比例（约 0.65）换算，近战普攻 125、移速 218。
  * 被动 枷锁余震：每施放一个技能获得 1 层（最多 3 层，4 秒）；有层数时攻速 +125%，普攻消耗 1 层并在身边 195 码挥舞锁链。
  * Q 交叉链鞭：无前摇，选取 505 码内的落点，两条锁链 0.4 秒后落地交叉（伤害+减速），再过 0.6 秒交点爆炸（58.5 码），减速提升 50%。
- * W 汲魂一击：跃向 260 码内的敌人造成伤害；命中英雄时回复生命，生命低于 40% 时回复翻倍。
+ * W 汲魂一击：0.1 秒跃向 260 码内的敌人造成伤害；命中英雄时回复生命（生命低于 40% 时翻倍）并立即对其普攻一次。
  * E 挣断枷锁：一段位移 260 码，二段锁链 425 码，命中眩晕，突进抵达后击飞。
  * R 窃魂枷锁：用锁链锁住 620 码内一名敌方英雄，夺取对方的大招（90 秒内可施放一次，等级按自己的 R 等级）；
  *   同一目标内置冷却为原大招的 200%，可缩减至 100%（最少 40 秒）；纯 AD 伤害按额外或总攻击力分别计入 40% / 60% 法强。 */
@@ -12,7 +12,7 @@ const P={
  BASE:{hp_base:525,hp_growth:115,mana_base:280,mana_growth:70,ad_base:61,ad_growth:3,armor_base:27,armor_growth:4,mr_base:32,mr_growth:1.75,as_base:.645,as_ratio:.645,as_growth:.035,move_speed:218,attack_range:125,is_ranged:0,hero_name:'缚链者'},
  P:{max_charges:3,duration:4,bonus_as:1.25,radius:195,ad_ratio:1.3,ap_ratio:.3,minion_ad_ratio:.4,minion_ap_ratio:.2,minion_execute:25},
  Q:{windup:0,cooldown:[9,8,7,6,5],mana:55,range:505,width:70,spread:110,damage:[40,70,100,130,160],ap_ratio:.4,slow:[.15,.2,.25,.3,.35],slow_duration:1.5,land:.4,delay:.6,radius:58.5,blast:[80,140,200,260,320],blast_ap:.8,blast_slow_mult:1.5,blast_pve_ratio:.35},
- W:{cooldown:[12,10,8,6,5],mana:[50,60,70,80,90],range:260,leap_time:.2,damage:[75,125,175,225,275],ap_ratio:.9,heal:[30,60,90,120,150],heal_ap:.5,low_hp:.4,low_hp_mult:2},
+ W:{cooldown:[12,10,8,6,5],mana:[50,60,70,80,90],range:260,leap_time:.1,damage:[75,125,175,225,275],ap_ratio:.9,heal:[30,60,90,120,150],heal_ap:.5,low_hp:.4,low_hp_mult:2},
  E:{cooldown:[12,11,10,9,8],mana:[55,60,65,70,75],dash:260,dash_time:.2,recast:3.5,range:425,speed:1350,width:60,damage:[80,130,180,230,280],ap_ratio:.8,stun:.5,knockup:.5,pull_time:.2},
  R:{cooldown:[80,55,30],mana:75,range:620,chain_speed:2200,hold:90,lockout_mult:2,lockout_floor:1,lockout_min:40,ap_to_bonus_ad:.4,ap_to_total_ad:.6}
 };
@@ -28,9 +28,9 @@ C.heroes[ID]={name:'缚链者',title:'挣脱枷锁的流放者',role:'近战法�
   skill({key:'Q',name:'交叉链鞭',icon:'鞭',target:'area',windup:P.Q.windup,range:P.Q.range,radius:P.Q.radius,width:P.Q.width,cd:P.Q.cooldown,mana:P.Q.mana,damage:P.Q.damage,apRatio:P.Q.ap_ratio,
    desc:'锁链落地前不能移动或使用其他技能。选取 505 码内的一个落点，'+(P.Q.windup?'前摇 '+P.Q.windup+' 秒后':'无前摇，')+'两条锁链从身体两侧笔直甩出，'+P.Q.land+' 秒后落地并在落点交叉：锁链压到的敌人受到 40/70/100/130/160+40%AP 魔法伤害，并减速 15/20/25/30/35%，持续 1.5 秒。锁链落地时显示爆炸范围，'+P.Q.delay+' 秒后交叉点爆炸（'+P.Q.radius+' 码），造成 80/140/200/260/320+80%AP 魔法伤害（对小兵和野怪 35%），被炸到的敌人减速提升 50%。'}),
   skill({key:'W',name:'汲魂一击',icon:'汲',target:'unit',range:P.W.range,cd:P.W.cooldown,mana:P.W.mana,damage:P.W.damage,apRatio:P.W.ap_ratio,heroOnly:false,
-   desc:'跃向 260 码内的一名敌人，造成 75/125/175/225/275+90%AP 魔法伤害。命中敌方英雄时回复 30/60/90/120/150+50%AP 生命；自身生命低于 40% 时回复翻倍。'}),
+   desc:'迅速跃向 260 码内的一名敌人，造成 75/125/175/225/275+90%AP 魔法伤害。命中敌方英雄时回复 30/60/90/120/150+50%AP 生命（自身生命低于 40% 时回复翻倍），并立即对该英雄普攻一次。'}),
   skill({key:'E',name:'挣断枷锁',icon:'挣',target:'direction',range:P.E.dash,cd:P.E.cooldown,mana:P.E.mana,damage:P.E.damage,apRatio:P.E.ap_ratio,
-   desc:`向指定方向冲刺 ${P.E.dash} 码。${P.E.recast} 秒内可再按 E 向前甩出 ${P.E.range} 码锁链（速度 ${P.E.speed} 码/秒）。命中首个敌人造成 80/130/180/230/280+80%AP 魔法伤害并眩晕 ${P.E.stun} 秒。自身用 ${P.E.pull_time} 秒冲向该目标，撞到后再击飞 ${P.E.knockup} 秒。二段出手后，施放其他技能或受到控制不会打断锁链和拉近，施法者阵亡时结束。`}),
+   desc:`向指定方向冲刺 ${P.E.dash} 码。${P.E.recast} 秒内可再按 E 向前甩出 ${P.E.range} 码锁链（速度 ${P.E.speed} 码/秒）。命中首个敌人造成 80/130/180/230/280+80%AP 魔法伤害并眩晕 ${P.E.stun} 秒。自身用 ${P.E.pull_time} 秒冲向该目标，撞到后再击飞 ${P.E.knockup} 秒；撞上的是敌方英雄时立即对其普攻一次。二段出手后，施放其他技能或受到控制不会打断锁链和拉近，施法者阵亡时结束。`}),
   skill(R_SKILL)]};
 if(window.ChampionStats)ChampionStats[ID]=C.heroes[ID].stats;
 if(window.ChampionAbilities)ChampionAbilities[ID]=C.heroes[ID].skills;
@@ -47,6 +47,8 @@ window.installChainbreaker=function(m,env){
  const segHit=(u,x0,y0,x1,y1,w,t)=>{let dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1,along=((t.x-x0)*dx+(t.y-y0)*dy)/L;if(along<0||along>L)return false;return Math.abs((-(t.x-x0)*dy+(t.y-y0)*dx)/L)<=w/2+(t.radius||20)};
  const magic=(u,t,v,e,i,idx)=>m.deal(t,v,u,'magic',{event:e,once:true,hitIndex:idx,abilityId:i});
  const pve=t=>t.type==='minion'||t.type==='monster';
+ // W 命中英雄 / E2 撞上英雄后立即对该英雄普攻一次（重置普攻计时，不需要玩家再点）
+ function autoAttack(u,t){if(!alive(u)||!alive(t)||t.type!=='hero'||t.team===u.team)return false;m.attackReset(u,'full');return m.attack(u,t,{buffer:false})}
  // ---- 被动：余震层数 ----
  // 层数变化时立即重算属性，攻速加成马上生效（并让当前普攻冷却按新攻速缩短）
  function refreshAS(u,had){let as0=u.attackSpeed||1;m.recalc?.(u);let as1=u.attackSpeed||1;if(u.attackCd>0&&as1!==as0)u.attackCd*=as0/as1}
@@ -65,7 +67,7 @@ window.installChainbreaker=function(m,env){
  function castW(u,t,e){let w=P.W;if(!foe(u,t))return false;u.angle=Math.atan2(t.y-u.y,t.x-u.x);let back=Math.atan2(u.y-t.y,u.x-t.x),gap=(t.radius||22)+(u.radius||22),to={x:t.x+Math.cos(back)*gap,y:t.y+Math.sin(back)*gap};
   if(dist(u,t)>gap+5)core.startDisplacement(u,to,{type:'LEAP',duration:w.leap_time,source:u,abilityId:1});S(u).w={t,at:now()+w.leap_time,event:e};fx(u,{kind:'dash',x:u.x,y:u.y,a:u.angle,life:.25});return true}
  function landW(u){let s=S(u),W=s.w,w=P.W;s.w=null;if(!W||!alive(W.t))return;let t=W.t;fx(u,{kind:'slash',x:t.x,y:t.y,a:u.angle||0,life:.35});
-  if(magic(u,t,at(w.damage,u,1)+w.ap_ratio*(u.ap||0),W.event,1,'w')){core.emit('AbilityHit',u,t,{castId:W.event?.castId,abilityId:1});if(active(u)?.hero==='illaoi')run(u,active(u),()=>m.illaoi.command(u,t));if(t.type==='hero'){let mult=u.hp<u.maxHp*w.low_hp?w.low_hp_mult:1;m.heal?.(u,(at(w.heal,u,1)+w.heal_ap*(u.ap||0))*mult,u,{event:W.event,abilityId:1});fx(u,{kind:'drain',x:t.x,y:t.y,life:.5})}}}
+  if(magic(u,t,at(w.damage,u,1)+w.ap_ratio*(u.ap||0),W.event,1,'w')){core.emit('AbilityHit',u,t,{castId:W.event?.castId,abilityId:1});if(active(u)?.hero==='illaoi')run(u,active(u),()=>m.illaoi.command(u,t));if(t.type==='hero'){let mult=u.hp<u.maxHp*w.low_hp?w.low_hp_mult:1;m.heal?.(u,(at(w.heal,u,1)+w.heal_ap*(u.ap||0))*mult,u,{event:W.event,abilityId:1});fx(u,{kind:'drain',x:t.x,y:t.y,life:.5});autoAttack(u,t)}}}
  // ---- E：冲刺 / 锁链拉拽 ----
  function throwE(u,a,e){let s=S(u);s.eRecast=0;u.angle=a;anim(u,'e2');gainCharge(u);s.eChain={x:u.x,y:u.y,a,travel:0,event:e};fx(u,{kind:'throw',x:u.x,y:u.y,life:.15})}
  function stepEChain(u,dt){let s=S(u),c=s.eChain,q=P.E;if(!c)return;let x0=c.x+Math.cos(c.a)*c.travel,y0=c.y+Math.sin(c.a)*c.travel;c.travel=Math.min(q.range,c.travel+q.speed*dt);let x1=c.x+Math.cos(c.a)*c.travel,y1=c.y+Math.sin(c.a)*c.travel;
@@ -420,10 +422,11 @@ window.installChainbreaker=function(m,env){
   displacementEnd(u,dash){
    const hit=dash.chainImpact;if(!hit)return;
    const t=units().find(v=>v.id===hit.id);
-   if(!foe(u,t)||t._life!==hit.life||ccImmune(t)||!alive(u))return;
+   if(!foe(u,t)||t._life!==hit.life||!alive(u))return;
    // 留一个模拟步的步行误差。目标传送离开、被击退或路径遇墙时不能隔空击飞。
    if(dist(u,t)>(u.radius||22)+(t.radius||22)+Math.max(1,(t.speed||0)/120))return;
-   m.control(t,'airborne',P.E.knockup,u,{abilityId:2})
+   if(!ccImmune(t))m.control(t,'airborne',P.E.knockup,u,{abilityId:2});
+   autoAttack(u,t)
   },
   recast(u,i,p,opts){
    let decision=loanInput(u,i,p,opts);if(decision!==undefined)return decision;

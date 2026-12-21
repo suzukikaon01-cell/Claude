@@ -55,4 +55,9 @@ test('stolen R survives death and respawn; only expiry removes it',()=>{let{h,u}
  let skill=u.skills[3];u.hp=0;h.a.die(u,v);assert(!(u.hp>0),'dead');assert.equal(K.state(u).stolen,b,'kept after death');assert.equal(u.skills[3],skill);
  u.death=.01;h.step(.1,.02);assert(u.hp>0,'respawned');assert.equal(K.state(u).stolen,b,'kept after respawn');assert.equal(u.skills[3],skill);
  h.step(Math.max(0,b.until-h.a.time)+.1,.05);assert.equal(K.state(u).stolen,null,'expired');assert.notEqual(u.skills[3],skill)});
+test('W leaps in 0.1s and auto-attacks a hit hero; minions are not auto-attacked',()=>{let{h,u,t}=fx();t.x=u.x+200;const basic=()=>h.a.m.core.history().filter(e=>e.type==='DamageApplied'&&e.targetId===t.id&&e.basic).length;
+ u.attackCd=1;h.ready(u,1);assert(h.a.cast(u,1,t));h.step(.09,.01);assert.equal(dmg(h,t,'w'),0);h.step(.02,.01);assert(dmg(h,t,'w')>0,'W lands at 0.1s');h.step(.2,.01);assert.equal(basic(),1,'auto basic on hero');
+ let{h:h2,u:u2}=fx(),mn=h2.a.enemy('garen',u2.x+200,u2.y);mn.type='minion';mn.hp=mn.maxHp=1e5;u2.attackCd=1;h2.ready(u2,1);assert(h2.a.cast(u2,1,mn));h2.step(.3,.01);assert.equal(h2.a.m.core.history().filter(e=>e.type==='DamageApplied'&&e.targetId===mn.id&&e.basic).length,0,'no auto basic on minion')});
+test('E2 auto-attacks the hero it slams into',()=>{let{h,u,t}=fx();t.x=u.x+300;u.attackCd=1;h.ready(u,2);h.release(u,2,{x:u.x,y:u.y-100});h.step(.25);assert(h.a.cast(u,2,{x:t.x,y:t.y}));h.step(.8,.01);
+ assert(dmg(h,t,'e')>0);assert(t.airborne>0||h.a.m.core.history().some(e=>e.targetId===t.id&&e.status==='AIRBORNE'));assert.equal(h.a.m.core.history().filter(e=>e.type==='DamageApplied'&&e.targetId===t.id&&e.basic).length,1,'auto basic after slam')});
 console.log(n+' chainbreaker/item tests passed');
