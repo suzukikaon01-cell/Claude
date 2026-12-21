@@ -1,7 +1,7 @@
-// 已采用缚链者的距离基准。只缩放下列七人的技能（腕豪按玩家要求恢复原始技能大小），不改变普攻弹速、移速、地图或其他角色。
+// 已采用缚链者的距离基准。只缩放下列六人的技能（腕豪、俄洛伊按玩家要求恢复原始技能距离），不改变普攻弹速、移速、地图或其他角色。
 // 在旧版本平衡补丁执行完后、创建任何对战单位之前运行。借来的大招从此处复制，不再次乘算。
 (()=>{
- const C=window.GAME_CONFIG,ids=['ashe','garen','lux','yasuo','masteryi','khazix','illaoi'];
+ const C=window.GAME_CONFIG,ids=['ashe','garen','lux','yasuo','masteryi','khazix'];
  if(!C||C.skillScaleV21)return;
  const factor=.65,scaled=x=>+(x*factor).toFixed(6),H=C.heroes,P=C.heroParams;
  C.skillScaleV21={factor,ids};
@@ -40,9 +40,9 @@
  dQ.innerRadius=dQ.radius*240/460;
  const pull=P.darius.E.pull_distance_in_front,land=P.darius.R.landing_target_distance;
  // 俄洛伊 R 的实际命中以英雄参数为准。旧的按钮半径与命中半径不同。
- iR.radius=scaled(P.illaoi.R.radius);
+ iR.radius=P.illaoi.R.radius;
  iQ.desc=iQ.desc.replace('长度650、宽度150；','');iE.desc=iE.desc.replace('射程600、弹速1900、宽100；','');
- const wRange=scaled(P.illaoi.W.range_total),command=scaled(P.illaoi.W.tentacle_command_range);
+ const wRange=P.illaoi.W.range_total,command=P.illaoi.W.tentacle_command_range; // 俄洛伊恢复原始距离（不缩放）
  iW.desc=iW.desc.replace('目标950内','目标'+command+'码内')+' 强化攻击距离 '+wRange+' 码。';
  const sync=(id,slot,values)=>{
   for(const p of new Set([P[id]?.[slot],H[id].params?.[slot]]))if(p)Object.assign(p,values);
@@ -61,11 +61,7 @@
  sync('darius','Q',{outer_radius:dQ.radius,inner_radius:dQ.innerRadius});
  sync('darius','E',{range:dE.range,pull_distance_in_front:pull});
  sync('darius','R',{range:dR.range,landing_target_distance:land});
- sync('illaoi','Q',{cast_range:iQ.range,range:iQ.range,width:iQ.width});
- sync('illaoi','W',{range_total:wRange,range_bonus:Math.max(0,wRange-H.illaoi.stats.range),tentacle_command_range:command});
- sync('illaoi','E',{range:iE.range,cast_range:iE.range,projectile_speed:iE.projectileSpeed,projectile_width:iE.width,width:iE.width});
- sync('illaoi','R',{radius:iR.radius});
- for(const id of [...ids,'darius'])for(const s of H[id].skills){
+ for(const id of [...ids,'darius','illaoi'])for(const s of H[id].skills){
   const extra=[];
   for(const [key,title] of [['range','射程'],['radius','半径'],['width','宽度'],['nearWidth','近端宽'],['centerWidth','中心宽'],
     ['innerRadius','内圈半径'],['chainRadius','连续打击半径'],['tornadoRange','旋风距离'],['eqRadius','环斩半径'],['visionRadius','侦察半径'],
