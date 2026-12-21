@@ -3,20 +3,19 @@ const make=require('./test-harness.cjs'),assert=require('assert');let n=0;const 
 const fx=()=>{let h=make(),u=h.a.reset('chainbreaker');for(let i=0;i<4;i++)u.skillRanks[i]=1;let t=h.a.enemy('garen',u.x+300,u.y);t.hp=t.maxHp=1e5;t.mr=0;t.stun=0;return{h,u,t}};
 const dmg=(h,t,idx)=>h.a.m.core.history().filter(e=>e.type==='DamageApplied'&&e.targetId===t.id&&(!idx||e.hitIndex===idx)).reduce((a,e)=>a+e.amount,0);
 test('registered with mana and scaled stats',()=>{let{u}=fx();assert.equal(u.name,'缚链者');assert.equal(u.maxHp,525);assert.equal(u.maxMana,280);assert.equal(u.range,125)});
-test('Q: 0.15s windup, 0.50s animated flight, 0.50s explosion delay',()=>{
+test('Q: no windup, 0.50s animated flight, 0.35s explosion delay',()=>{
  const {h,u,t}=fx();t.x=u.x+400;t.stun=99;h.ready(u,0);
  const start=h.a.time;assert(h.a.cast(u,0,{x:t.x,y:t.y}));
- h.step(.14);assert(u.pendingCast);assert.equal(u.chainState.q.length,0);
- h.step(.02);const q=u.chainState.q[0],flight=u.chainState.fx.find(f=>f.kind==='qthrow');
- h.close(flight.start-start,.15);h.close(flight.life,.5);h.close(q.land,flight.start+flight.life);
- h.close(q.at-q.land,.5);assert(!q.landed);
- h.step(.48);assert.equal(dmg(h,t,'q-lash'),0);assert(!h.a.m.core.canMove(u));
- h.step(.02);assert(dmg(h,t,'q-lash')>0);assert(h.a.m.core.canMove(u));
- h.step(.48);assert.equal(dmg(h,t,'q-blast'),0);
- h.step(.02);assert(dmg(h,t,'q-blast')>0);
+ h.step(.02);const q=u.chainState.q[0],flight=u.chainState.fx.find(f=>f.kind==='qthrow');assert(q,'thrown immediately');
+ assert(flight.start-start<.03,'no windup '+(flight.start-start));h.close(flight.life,.5);h.close(q.land,flight.start+flight.life);
+ h.close(q.at-q.land,.35);assert(!q.landed);
+ h.step(.46);assert.equal(dmg(h,t,'q-lash'),0);assert(!h.a.m.core.canMove(u));
+ h.step(.04);assert(dmg(h,t,'q-lash')>0);assert(h.a.m.core.canMove(u));
+ h.step(.32);assert.equal(dmg(h,t,'q-blast'),0);
+ h.step(.04);assert(dmg(h,t,'q-blast')>0);
  const hits=h.a.m.core.history().filter(e=>e.type==='DamageApplied'&&e.targetId===t.id);
- for(const [name,at] of [['q-lash',.65],['q-blast',1.15]]){
-  const events=hits.filter(e=>e.hitIndex===name);assert.equal(events.length,1);h.close(events[0].time-start,at)
+ for(const [name,at] of [['q-lash',.5],['q-blast',.85]]){
+  const events=hits.filter(e=>e.hitIndex===name);assert.equal(events.length,1);assert(Math.abs(events[0].time-start-at)<.03,name+' at '+(events[0].time-start))
  }
 });
 test('Q: clicked point beyond range is clamped to 505',()=>{let{h,u,t}=fx();t.x=u.x+505;t.stun=99;h.ready(u,0);h.a.cast(u,0,{x:u.x+900,y:u.y});h.step(1.3,.02);assert(dmg(h,t,'q-blast')>0)});
