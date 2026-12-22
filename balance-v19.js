@@ -379,3 +379,9 @@
   const lab={'阶段距离':j(q.stage_range),'阶段宽度':j(q.stage_width),'突刺距离':w.thrust_range,'突刺宽度':w.thrust_width,'兜割半径':w.helm_radius,'回砍距离':e.return_range,'回砍宽度':e.return_width,'小居合距离':r.small_iai_range,'小居合宽度':r.small_iai_width,'开刃居合距离':r.spirit_iai_range,'开刃居合宽度':r.spirit_iai_width};
   s.forEach((sk,i)=>{if(!sk?.desc)return;let d=sk.desc;for(const[l,v]of Object.entries(lab))d=d.replace(new RegExp('(^|· )'+l+' [\\d/.]+ 码','g'),'$1'+l+' '+v+' 码');
    if(i===0)d=d.replace(/(· )距离 [\d.]+ 码/,'$1距离 '+s[0].range+' 码');if(i===1)d=d.replace(/(· )距离 [\d.]+ 码/,'$1距离 '+w.thrust_range+' 码').replace(/突刺至\d+范围/,'突刺至'+w.thrust_range+'范围');sk.desc=d})}}}
+// V21 雪峰：R 不再消耗生命；回血阵治疗 -25%（每秒 56.25/82.5/93.75+45%额外AD）；弱点伤害 2%+每100额外AD 1%（R四处合计 8%+每100额外AD 4%）。
+{let C=window.GAME_CONFIG,L=C?.heroParams?.xuefeng,H=C?.heroes?.xuefeng;if(L?.R&&!L.R._v21nerf){
+ for(let p of new Set([L,H?.params]))if(p?.R){Object.assign(p.R,{_v21nerf:true,health_cost_maxhp_pct:0,vital_bonus_pct_per_100_bonus_ad:.01,heal_per_second:[56.25,82.5,93.75],heal_per_second_bonus_ad_ratio:.45});
+  if(p.R.__description)p.R.__description=p.R.__description.replace('每100额外AD 2%','每100额外AD 1%').replace('每100额外AD 8%','每100额外AD 4%').replace('75/110/125+60%额外AD','56.25/82.5/93.75+45%额外AD')}
+ const fix=d=>d.replace(/每100额外AD 2% /g,'每100额外AD 1% ').replace('每100额外AD 8%','每100额外AD 4%').replace('75/110/125+60%额外AD','56.25/82.5/93.75+45%额外AD').replace('每100额外AD增加弱点百分点 4%','每100额外AD增加弱点百分点 1%').replace(/ · 最大生命消耗 15%/,'').replace('回血阵每秒治疗 75/110/125','回血阵每秒治疗 56.25/82.5/93.75').replace('回血阵额外AD加成 60%','回血阵额外AD加成 45%').replace('弱点基础最大生命真实伤害 3%','弱点基础最大生命真实伤害 2%').replace('18级弱点基础真伤比例 3%','18级弱点基础真伤比例 2%');
+ if(H?.passive?.desc)H.passive.desc=fix(H.passive.desc);if(H?.skills?.[3]){H.skills[3].desc=fix(H.skills[3].desc);if(H.skills[3].healthCost!=null)H.skills[3].healthCost=0}}}
