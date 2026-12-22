@@ -188,16 +188,16 @@ window.ItemPassivesV20={html,parse,names,colorize,NAMED,conflict,suppressed,supp
 if(typeof document!=='undefined'&&document.head&&!document.getElementById('ipV20Style')){let st=document.createElement('style');st.id='ipV20Style';st.textContent='.ip-list{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.ip-item{padding:6px 8px;border-radius:5px;background:#ffffff0a;border-left:3px solid #c9a24f}.ip-item.ip-active{border-left-color:#5aa9ff}.ip-name{font-weight:700;color:#f3e7c4;display:flex;align-items:center;gap:6px}.ip-name em{font-style:normal;font-size:10px;font-weight:600;color:#9fb2bd;border:1px solid #ffffff22;border-radius:3px;padding:0 4px}.ip-text{margin-top:2px;color:#c9d6de;line-height:1.5;font-size:12px}.ip-none{color:#9fb2bd}.ip-warn{color:#ffb15c;font-size:12px;margin:2px 0 6px}';document.head.appendChild(st)}
 })();
 // V21 专属装备数值（所有英雄购买都生效）。属性按对应英雄实测收益最高的方向分配（穿甲/法穿/急速/生命），总量按价格定：
-// 属性金币价值×0.9 + 被动价值（实测伤害折算，护盾/重伤/移速按估值）≈ 价格×1.2，与雷鸣环刃/卢登的回声等同类装备一致。
+// 属性金币价值×0.9 + 被动价值（实测伤害折算，护盾/重伤/移速按估值）≈ 价格。被动比普通装备强，所以纯属性低于同价位装备。
 (()=>{'use strict';const C=window.GAME_CONFIG;if(!C?.items)return;
 const B=window.SIGNATURE_BUFF_V21={
- DRAGON_EDGE:{stats:{attack:70,crit:0,armorPenFlat:20,movePct:.05},params:{bonus_base:50,bonus_ad_ratio:.45},text:[['35+35%额外AD','50+45%额外AD'],['技能位移后','位移技能（不足80码的小步移动不算）后']]},
- SEISMIC_GAUNTLET:{stats:{attack:20,hp:700,armor:40,abilityHaste:15},params:{shield_base:50,shield_hp_pct:.04,punch_base:80,punch_hp_pct:.06,punch_skill:1},text:[['40+3%最大生命','50+4%最大生命'],['下一次普攻额外造成 50+4%最大生命 物理伤害','下一次普攻、或命中敌方英雄的技能，额外造成 80+6%最大生命 物理伤害']]},
- DEFENSE_MATRIX:{stats:{hp:600,armor:45,mr:45},params:{},text:[]},
- PEACEKEEPER:{stats:{attack:65,crit:.25,armorPenFlat:18},params:{proc_cd:1.5,skill_proc:1,bonus_base:40,bonus_ad_ratio:.3},text:[['每第6次普攻额外造成 70+80%额外AD 物理伤害（可暴击）','每 1.5 秒，下一次普攻或技能命中敌方英雄时额外造成 40+30%额外AD 物理伤害（普攻触发时可暴击）']]},
- CHRONO_PISTOLS:{stats:{attack:50,bonusAS:.3,crit:.25,armorPenFlat:12,movePct:.08},params:{basic_amp:.4},text:[['普攻伤害提高25%','普攻伤害提高40%']]},
- NANO_RIFLE:{stats:{ap:90,healShieldPower:.15,abilityHaste:30,magicPenFlat:15},params:{dose_base:40,dose_ap:.15,dose_cd:3},text:[['生物手雷：技能对敌方英雄造成伤害时施加40%重伤，持续2.5秒。','生物毒素：普攻或技能命中敌方英雄时施加40%重伤，持续2.5秒，并额外造成 40+15%AP 魔法伤害（每名目标每3秒一次）。'],['生物手雷','生物毒素'],['技能对敌方英雄造成伤害时施加40%重伤，持续2.5秒','普攻或技能命中敌方英雄时施加40%重伤，持续2.5秒，并额外造成 40+15%AP 魔法伤害（每名目标每3秒一次）']]},
- MULTIMODAL_PRISM:{stats:{attack:0,ap:105,abilityHaste:30,magicPenFlat:12},params:{damage_per_stack:.06,resonance_base:100,resonance_ap:.25,resonance_bonus_ad:0},text:[['每层技能伤害+4%','每层技能伤害+6%'],['60+15%AP+25%额外AD','100+25%AP']]}};
+ DRAGON_EDGE:{stats:{attack:55,crit:0,armorPenFlat:15,movePct:.05},params:{bonus_base:50,bonus_ad_ratio:.45},text:[['35+35%额外AD','50+45%额外AD'],['技能位移后','位移技能（不足80码的小步移动不算）后']]},
+ SEISMIC_GAUNTLET:{stats:{attack:20,hp:550,armor:30,abilityHaste:10},params:{shield_base:50,shield_hp_pct:.04,punch_base:80,punch_hp_pct:.06,punch_skill:1},text:[['40+3%最大生命','50+4%最大生命'],['下一次普攻额外造成 50+4%最大生命 物理伤害','下一次普攻、或命中敌方英雄的技能，额外造成 80+6%最大生命 物理伤害']]},
+ DEFENSE_MATRIX:{stats:{hp:525,armor:40,mr:45},params:{},text:[]},
+ PEACEKEEPER:{stats:{attack:50,crit:.25,armorPenFlat:10},params:{proc_cd:1.5,skill_proc:1,bonus_base:40,bonus_ad_ratio:.3},text:[['每第6次普攻额外造成 70+80%额外AD 物理伤害（可暴击）','每 1.5 秒，下一次普攻或技能命中敌方英雄时额外造成 40+30%额外AD 物理伤害（普攻触发时可暴击）']]},
+ CHRONO_PISTOLS:{stats:{attack:45,bonusAS:.3,crit:.25,movePct:.08},params:{basic_amp:.4},text:[['普攻伤害提高25%','普攻伤害提高40%']]},
+ NANO_RIFLE:{stats:{ap:80,healShieldPower:.15,abilityHaste:20,magicPenFlat:10},params:{dose_base:40,dose_ap:.15,dose_cd:3},text:[['生物手雷：技能对敌方英雄造成伤害时施加40%重伤，持续2.5秒。','生物毒素：普攻或技能命中敌方英雄时施加40%重伤，持续2.5秒，并额外造成 40+15%AP 魔法伤害（每名目标每3秒一次）。'],['生物手雷','生物毒素'],['技能对敌方英雄造成伤害时施加40%重伤，持续2.5秒','普攻或技能命中敌方英雄时施加40%重伤，持续2.5秒，并额外造成 40+15%AP 魔法伤害（每名目标每3秒一次）']]},
+ MULTIMODAL_PRISM:{stats:{attack:0,ap:90,abilityHaste:20,magicPenFlat:10},params:{damage_per_stack:.06,resonance_base:100,resonance_ap:.25,resonance_bonus_ad:0},text:[['每层技能伤害+4%','每层技能伤害+6%'],['60+15%AP+25%额外AD','100+25%AP']]}};
 const ORDER=[['attack','攻击力',0],['ap','法术强度',0],['hp','生命',0],['armor','护甲',0],['mr','魔抗',0],['bonusAS','攻速',1],['crit','暴击',1],['armorPenFlat','穿甲',0],['magicPenFlat','法术穿透',0],['abilityHaste','技能急速',0],['healShieldPower','治疗与护盾强度',1],['movePct','移速',1]];
 const fmt=st=>ORDER.filter(([k])=>st[k]).map(([k,l,pct])=>`${l} +${pct?Math.round(st[k]*100)+'%':st[k]}`).join(' · ');
 const NAMED=window.ItemPassivesV20?.NAMED;
