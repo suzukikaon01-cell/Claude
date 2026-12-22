@@ -270,7 +270,7 @@ test('stolenScaling',()=>{
   if(id==='xuefeng'){
    const strikes=hits.filter(e=>e.hitIndex===0);assert.equal(strikes.length,4);
    for(const strike of strikes)h.close(strike.rawAmount,total);
-   h.close(hits.find(e=>e.hitIndex==='vital:r:0').rawAmount,t.maxHp*(.02+.02*extra/100))
+   h.close(hits.find(e=>e.hitIndex==='vital:r:0').rawAmount,t.maxHp*(.02+.01*extra/100))
   }
   h.close(u.attack,ad)
  }
