@@ -14,8 +14,9 @@ const SIG={genji:'DRAGON_EDGE',anvil:'SEISMIC_GAUNTLET',dva:'DEFENSE_MATRIX',ana
 // 以法强爆发为主的近战英雄：按法师出装（前三件输出、整套最多一件防御装）
 const AP_BURST=['chainbreaker'];
 const TANKS=['garen','sett','dva','zarya','anvil','great_sword','illaoi'];
-// 人工指定的推荐出装（按购买顺序），重新评分时不覆盖。源氏：暴击流
-const PINNED={genji:['DIMENSION_BLADE','infinity','VERDICT_SCIMITAR','DRAGON_EDGE','RECOIL_ARC','deathdance']};
+// 人工指定的推荐出装（按购买顺序），重新评分时不覆盖。源氏：暴击流；腕豪：生命 + 攻击力
+const PINNED={genji:['DIMENSION_BLADE','infinity','VERDICT_SCIMITAR','DRAGON_EDGE','RECOIL_ARC','deathdance'],
+ sett:['SPEAR_OF_SHOJIN','BLOOD_FIST','FORGED_HEART','GIANT_MAW','trinity','SEISMIC_GAUNTLET']};
 const args=process.argv.slice(2),hi=args.indexOf('--hero');
 if(hi>=0){optimizeHero(args[hi+1]);return}
 const make=require(path.join(ROOT,'test-harness.cjs'));const heroes=Object.keys(make().C.heroes);
