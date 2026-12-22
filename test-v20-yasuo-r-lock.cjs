@@ -7,5 +7,5 @@ let x=u.x;h.a.walk(1,0);h.step(.3);h.a.walk(0,0);assert(Math.abs(u.x-x)<1,'moved
 h.step(ext-.35-.15+.02);assert(!(u.airborne>0),'yasuo landed first');assert(t.airborne>0,'enemy still airborne');assert(t.hp===hp,'no damage before enemy lands');
 x=u.x;h.a.walk(1,0);h.step(.05);h.a.walk(0,0);assert(u.x-x>1,'can move after landing');
 h.step(.12);assert(!(t.airborne>0));assert(t.hp<hp,'damage on enemy landing');
-u.attackSpeed=u.baseAS;assert(Math.abs(m.heroHooks.yasuo.windup(u,0,.4)-.25)<1e-9);u.attackSpeed=u.baseAS*3;assert(Math.abs(m.heroHooks.yasuo.windup(u,0,.4)-.1)<1e-9);
-console.log('PASS Yasuo R lock: no actions airborne, lands 0.15s before enemies then can move; Q windup 0.25->0.1');
+u.attackSpeed=u.baseAS;assert(Math.abs(m.heroHooks.yasuo.windup(u,0,.4)-.35)<1e-9);u.attackSpeed=u.baseAS+u.asRatio*1.2;assert(Math.abs(m.heroHooks.yasuo.windup(u,0,.4)-.175)<1e-9);
+console.log('PASS Yasuo R lock: no actions airborne, lands 0.15s before enemies then can move; Q windup 0.35->0.175');

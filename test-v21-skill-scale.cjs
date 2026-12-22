@@ -8,7 +8,7 @@ const affected={
   ashe:[1,{range:500,projectileSpeed:900}],
   garen:[2,{range:325,radius:325}],
   lux:[0,{range:850,projectileSpeed:1200}],
-  yasuo:[0,{range:250,width:30,tornadoRange:475,projectileSpeed:1100}],
+  yasuo:[0,{range:450,width:80,tornadoRange:1150,projectileSpeed:1200}],
   masteryi:[0,{range:600,chainRadius:550}],
   khazix:[1,{range:450,radius:180,projectileSpeed:1200}]
 };
