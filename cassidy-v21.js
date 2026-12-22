@@ -122,7 +122,7 @@ window.installCassidy=function(m,env){
      if(t>=s.dead.until)fireDeadeye(u)}}},
   interrupt(u){cancelDeadeye(u);S(u).fan=null},
   reset(u){let s=S(u);s.volley=null;s.ammo=P.P.magazine;s.reloadUntil=0;s.fan=null;s.roll=null;s.flash=[];s.dead=null},
-  describeExtra(u,i){let s=S(u);if(i===0)return '当前可倾泻 '+s.ammo+' 发。';if(i===3&&s.dead)return '已锁定 '+s.dead.locks.filter(L=>!L.lost).length+' 名，蓄力倍率 ×'+chargeMult(u).toFixed(2);return ''}
+  describeExtra(u,i){let s=S(u);if(i===3&&s.dead)return '已锁定 '+s.dead.locks.filter(L=>!L.lost).length+' 名，伤害倍率 ×'+chargeMult(u).toFixed(2);return ''}
  };
 
  // ---- 绘制：弹药、弹道、枪口火焰、翻滚残影、闪光弹、神枪手锁定 ----
@@ -138,9 +138,6 @@ window.installCassidy=function(m,env){
    ctx.restore()}
   for(let b of s.flash){let k=Math.min(1,(T-b.start)/(b.land-b.start)),x=b.x0+(b.x-b.x0)*k,y=b.y0+(b.y-b.y0)*k-Math.sin(k*Math.PI)*60;ctx.save();ctx.fillStyle='#d9dde3';ctx.strokeStyle='#3a3f46';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.fill();ctx.stroke();ctx.globalAlpha=.35;ctx.strokeStyle='#fff6c8';ctx.beginPath();ctx.arc(b.x,b.y,P.E.radius,0,TAU);ctx.stroke();ctx.restore()}
   if(!alive(u))continue;
-  if(seen){// 弹药：头顶 6 颗子弹，已消耗的变暗；换弹时显示进度环
-   ctx.save();let y=u.y-92*(u.visualScale||1)+9,bw=65,gap=2,pw=(bw-gap*(P.P.magazine-1))/P.P.magazine;ctx.fillStyle='#07121ee8';ctx.fillRect(u.x-bw/2-1,y-1,bw+2,6);for(let i=0;i<P.P.magazine;i++){ctx.fillStyle=i<s.ammo?'#ffd27a':'#3a3f46';ctx.fillRect(u.x-bw/2+i*(pw+gap),y,pw,4)}
-   if(s.reloadUntil){let k=1-(s.reloadUntil-T)/P.P.reload;ctx.strokeStyle='#ffd27a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(u.x+bw/2+9,y+2,5,-Math.PI/2,-Math.PI/2+TAU*k);ctx.stroke()}ctx.restore()}
   if(s.dead&&seen){ctx.save();let g=ctx.createRadialGradient?ctx.createRadialGradient(u.x,u.y,8,u.x,u.y,70):null;if(g){g.addColorStop(0,'rgba(255,40,20,.55)');g.addColorStop(1,'rgba(255,40,20,0)');ctx.fillStyle=g}else ctx.fillStyle='rgba(255,40,20,.3)';ctx.beginPath();ctx.arc(u.x,u.y,70+6*Math.sin(T*10),0,TAU);ctx.fill();ctx.restore()}
   if(s.dead){let d=s.dead,lockK=Math.min(1,(T-d.start)/P.R.lock_time),mult=chargeMult(u);ctx.save();
    // 敌我双方都能看到：瞄准光圈 + 扫描范围
@@ -158,10 +155,9 @@ window.installCassidy=function(m,env){
  function hud(viewer){if(typeof document==='undefined'||!document.body)return;let el=document.getElementById('cassidyHud'),vg=document.getElementById('cassidyVignette');if(!viewer||(viewer.hero!==ID&&viewer.chainState?.borrow?.hero!==ID)||!alive(viewer)){if(el)el.style.display='none';if(vg)vg.style.opacity=0;return}
   let s=S(viewer),host=document.getElementById('abilityControls')||document.body;if(!el){el=document.createElement('div');el.id='cassidyHud';el.style.cssText='position:absolute;right:210px;bottom:178px;z-index:40;padding:4px 8px;border-radius:6px;background:rgba(10,14,22,.82);border:1px solid #c9643c99;color:#ffd27a;font:bold 12px "Microsoft YaHei",sans-serif;pointer-events:none;white-space:nowrap';host.appendChild(el)}
   if(!vg){vg=document.createElement('div');vg.id='cassidyVignette';vg.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:20;transition:opacity .25s;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(90,10,0,.55) 100%)';document.body.appendChild(vg)}
-  el.style.display='';let pips='';for(let i=0;i<P.P.magazine;i++)pips+='<span style="display:inline-block;width:6px;height:12px;margin-right:2px;border-radius:2px;background:'+(i<s.ammo?'#ffd27a':'#3a3f46')+'"></span>';
-  let txt=s.reloadUntil?'换弹中 '+Math.max(0,s.reloadUntil-now()).toFixed(1)+'s':'弹药 '+s.ammo+'/'+P.P.magazine+' · Q 可倾泻 '+s.ammo+' 发';
-  if(s.dead)txt='神枪手 · 锁定 '+s.dead.locks.filter(L=>!L.lost&&(L.prog||0)>=P.R.lock_time).length+'/'+s.dead.locks.length+' · 最高 ×'+chargeMult(viewer).toFixed(1)+' · 普攻键开火 / 再按 R 取消';
-  let html=pips+' '+txt;if(el._last!==html){el._last=html;el.innerHTML=html}let op=s.dead?'1':'0';if(vg.style.opacity!==op)vg.style.opacity=op}
+  /* 弹药在血条下方的资源条里，这里只在神枪手期间显示锁定情况 */el.style.display=s.dead?'':'none';
+  if(s.dead){let txt='神枪手 · 锁定 '+s.dead.locks.filter(L=>!L.lost&&(L.prog||0)>=P.R.lock_time).length+'/'+s.dead.locks.length+' · 最高 ×'+chargeMult(viewer).toFixed(1)+' · 普攻键开火 / 再按 R 取消';if(el._last!==txt){el._last=txt;el.textContent=txt}}
+  let op=s.dead?'1':'0';if(vg.style.opacity!==op)vg.style.opacity=op}
  /* R 指示器：180°×1200 码扇形 + 可锁定目标标记（数量不限），子弹被阻挡时显示阻挡点；数字为未叠伤时的预计伤害 */
  function aim(ctx,u,i,point){if(i!==3||!point)return false;let r=P.R,a=Math.atan2(point.y-u.y,point.x-u.x),hc=r.cone_deg*Math.PI/360,T=now(),pulse=.5+.5*Math.sin(T*6);ctx.save();
   let g=ctx.createRadialGradient?ctx.createRadialGradient(u.x,u.y,0,u.x,u.y,r.range):null;if(g){g.addColorStop(0,'rgba(255,90,60,.03)');g.addColorStop(1,'rgba(255,90,60,.16)');ctx.fillStyle=g}else ctx.fillStyle='rgba(255,90,60,.08)';

@@ -207,14 +207,14 @@
 // V20.18 亚索R：冷却 60/45/30；之后15秒内暴击伤害穿透目标额外护甲（总护甲−基础与成长护甲，含装备/技能/队友/符文/龙等全部来源）的 30/40/50%。
 {let C=window.GAME_CONFIG,L=C?.heroParams?.yasuo,H=C?.heroes?.yasuo;for(let p of new Set([L,H?.params]))if(p?.R&&p.R.penetration_bonus_armor===.55){p.R.penetration_bonus_armor=[.3,.4,.5];p.R.cooldown=[60,45,30]}
  let r=H?.skills?.[3];if(r&&Array.isArray(L?.R?.penetration_bonus_armor)){r.cd=[60,45,30];if(C.ultimateCooldowns)C.ultimateCooldowns.yasuo=[60,45,30];r.desc='只能对处于合法击飞的英雄使用；范围打击并延长空中控制。之后15秒内，暴击伤害穿透目标30/40/50%的额外护甲。\n基础物理伤害 200/350/500 物理 · 额外AD系数 150% · 冷却 60/45/30 秒 · 延长击飞 1.3 秒 · 暴击穿透额外护甲 30/40/50% · 穿透持续 15 秒'}}
-// V20.19 亚索按参考表全面调整：被动护盾125～600；Q 20/45/70/95/120+105%AD（暴击时攻击力部分×暴击倍率：199.5%AD），额外攻速110%时冷却达1.33秒下限；
+// V20.19 亚索按参考表全面调整：被动护盾125～600；Q 20/45/70/95/120+105%AD（暴击时攻击力部分×亚索的暴击伤害），额外攻速110%时冷却达1.33秒下限；
 // W 宽320～600、冷却30～18；E 70～130+20%额外AD+60%AP，每层再+17.5～32.5+5%额外AD+15%AP（最多4层），冷却0.5～0.1，同目标10～6秒；R 冷却70/50/30、距离1400、暴击无视60%额外护甲。
 {let C=window.GAME_CONFIG,p=C?.heroParams?.yasuo,H=C?.heroes?.yasuo,s=H?.skills;if(p?.P&&p.P.shield_min===77){
  Object.assign(p.P,{shield_min:125,shield_max:600});Object.assign(p.Q,{damage:[20,45,70,95,120],bonus_as_for_min_cooldown_pct:1.1});Object.assign(p.W,{wall_width:[320,390,460,530,600],cooldown:[30,27,24,21,18]});
  Object.assign(p.E,{damage:[70,85,100,115,130],cooldown:[.5,.4,.3,.2,.1],same_target_lockout:[10,9,8,7,6],stack_damage:[17.5,21.25,25,28.75,32.5],stack_bonus_ad_ratio:.05,stack_ap_ratio:.15,max_stacks:4});
  Object.assign(p.R,{cooldown:[70,50,30],penetration_bonus_armor:[.6,.6,.6],cast_range:1400});
  if(s){s[0].damage=[20,45,70,95,120];s[1].width=[320,390,460,530,600];s[1].cd=[30,27,24,21,18];Object.assign(s[2],{damage:[70,85,100,115,130],cd:[.5,.4,.3,.2,.1],targetLock:[10,9,8,7,6]});s[3].cd=[70,50,30];s[3].range=1400;if(C.ultimateCooldowns)C.ultimateCooldowns.yasuo=[70,50,30];
-  s[0].desc='向前戳刺，造成20/45/70/95/120+105%攻击力物理伤害；可以暴击，暴击时造成20/45/70/95/120+199.5%攻击力物理伤害，对命中的首个敌人施加攻击特效。命中叠1层（持续6秒），2层时下一次Q改为发射龙卷风，造成同等伤害并击飞1秒。冲刺中施放改为环形斩击。冷却4秒，随额外攻速缩短，额外攻速110%时达到下限1.33秒。';
+  s[0].desc='向前戳刺，造成20/45/70/95/120+105%攻击力物理伤害；可以暴击（暴击只放大攻击力部分，按亚索的暴击伤害算：默认165%，出无尽之刃200%），对命中的首个敌人施加攻击特效。命中叠1层（持续6秒），2层时下一次Q改为发射龙卷风，造成同等伤害并击飞1秒。冲刺中施放改为环形斩击。冷却4秒，随额外攻速缩短，额外攻速110%时达到下限1.33秒。';
   s[1].desc='形成持续4秒的风墙，阻挡敌方飞行道具（防御塔的子弹与光束除外）。宽度320/390/460/530/600，冷却30/27/24/21/18秒。';
   s[2].desc='冲刺穿过一个目标，造成70/85/100/115/130+20%额外攻击力+60%法强魔法伤害；每次施放后5秒内的后续施放每层额外+17.5/21.25/25/28.75/32.5+5%额外攻击力+15%法强，最多叠4层。冷却0.5/0.4/0.3/0.2/0.1秒，对同一目标冷却10/9/8/7/6秒。';
   s[3].desc='传送到1400码内一名浮空的敌方英雄身边，造成200/350/500+150%额外攻击力物理伤害并使附近浮空的敌人继续浮空1秒，获得满剑意并失去所有斩钢闪层数。之后15秒内，暴击无视60%额外护甲。冷却70/50/30秒。'}
@@ -318,10 +318,10 @@
  if(H?.genji?.skills?.[3])H.genji.skills[3].windup=.5;
  for(let p of new Set([C?.heroParams?.ashe,H?.ashe?.params]))if(p?.R)p.R.arrow_radius=+(20*Math.cbrt(15)).toFixed(2);
  let ir=H?.illaoi?.skills?.[3];if(ir?.desc&&!ir.desc.includes('高高跃起'))ir.desc='高高跃起后砸向地面（0.25秒，期间霸体）。'+ir.desc;let gr=H?.genji?.skills?.[3];if(gr?.desc&&!gr.desc.includes('0.5秒，霸体'))gr.desc=gr.desc.replace('拔刀8秒并刷新一次E','拔刀（0.5秒，霸体且无法被打断），随后持续8秒并刷新一次E')}
-// V20.48 非单体技能吸血效率33%；源氏R：每刀固定0.75秒，伤害 120/160/200 + 125%额外AD。
+// V20.48 非单体技能吸血效率33%；源氏R：每刀固定0.68秒，伤害 100/125/150 + 175%额外AD。
 (function(){let C=window.GAME_CONFIG;if(!C)return;C.aoeVampEfficiency=.33;let p=C.heroParams?.genji?.R,s=C.heroes?.genji?.skills?.[3];
- for(let q of new Set([p,C.heroes?.genji?.params?.R]))if(q){q.attack_speed_fixed=+(1/.75).toFixed(6);q.base_hit_damage=[120,160,200];q.bonus_ad_ratio=[1.25,1.25,1.25]}
- if(s){s.damage=[120,160,200];s.bonusAdRatio=[1.25,1.25,1.25];if(s.desc)s.desc=s.desc.replace(/(100\/150\/200|120\/180\/240) \+ \d+%额外AD/,'120/160/200 + 125%额外AD').replace('固定攻速1','每刀固定0.75秒')}})();
+ for(let q of new Set([p,C.heroes?.genji?.params?.R]))if(q){q.attack_speed_fixed=+(1/.68).toFixed(6);q.base_hit_damage=[100,125,150];q.bonus_ad_ratio=[1.75,1.75,1.75]}
+ if(s){s.damage=[100,125,150];s.bonusAdRatio=[1.75,1.75,1.75];if(s.desc)s.desc=s.desc.replace(/(100\/150\/200|120\/180\/240) \+ \d+%额外AD/,'100/125/150 + 175%额外AD').replace('固定攻速1','每刀固定0.68秒')}})();
 // V20.49 瑟提W：长度 375→400，远端宽 325→375（+50），近端宽 77→102（+25），中心真伤区域按比例扩大（中心宽 90→103.8，占比不变）。
 {let s=window.GAME_CONFIG?.heroes?.sett?.skills?.[1];if(s&&s.range===375&&s.width===325){let k=375/325;s.range=400;s.width=375;s.nearWidth=(s.nearWidth||77)+25;s.centerWidth=+(s.centerWidth*k).toFixed(2);if(s.desc)s.desc=s.desc.replace('长度375，远端宽325，中心宽90','长度400，远端宽375，近端宽102，中心宽'+Math.round(s.centerWidth))}}
 // V20.50 瑟提按参考表调整：属性、被动、Q/W/E/R 数值。双抗沿用定位分档；移速/攻击距离沿用本作缩放；W 形状（V20.49）与 E 前摇 0.15 保留。

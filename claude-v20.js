@@ -179,7 +179,7 @@ window.installClaude=function(m,env){
      else if(hit(u,t,q.amount,q.event,'q:opus:'+t.id)&&rhymed(u,t)){t.claudeRhyme=null;m.control(t,'STUN',q.stun,u,{abilityId:0,castId:q.event.castId})}}
     if(q.kind==='opus')s.zones.push({x:q.x,y:q.y,radius:q.radius,until:now()+P.P.zone_duration})}
    finisherTick(u)},
-  describeExtra(u,i){let s=S(u),f=F(u);return i===3?'当前 '+f.name+'（'+f.label+'）· 上下文 '+Math.floor(u.energy||0)+'/100'+((u.energy||0)>=100?' · 终结技就绪':''):i===0&&s.form==='sonnet'?'当前第 '+(s.stage+1)+' 段':''},
+  describeExtra(u,i){let s=S(u),f=F(u);return i===3?f.name+' '+f.label+'，上下文 '+Math.floor(u.energy||0)+'/100'+((u.energy||0)>=100?'，总结陈词就绪':''):i===0&&s.form==='sonnet'?'第 '+(s.stage+1)+' 段':''},
   reset(u){u.claudeState=null;u.energy=0}
  };
  // ---- 绘制：全部在世界坐标里画，地面效果对双方始终可见 ----

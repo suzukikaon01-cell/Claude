@@ -72,7 +72,7 @@ window.installRiftknight=function(m,env){
    if(s.leap){let L=s.leap;if(!L.jumped&&T>=L.jump){L.jumped=true;let to=core.safePoint?core.safePoint(u,{x:L.x,y:L.y},22,{crossWalls:true}):{x:L.x,y:L.y};core.startDisplacement(u,to,{type:'LEAP',duration:P.R.leap_time,source:u,abilityId:3})}if(L.jumped&&T>=L.land)landLeap(u)}},
   interrupt(u){let s=S(u);if(s.leap&&!s.leap.jumped)s.leap=null},
   reset(u){let s=S(u);s.guard=null;s.charge=null;s.leap=null;s.charged=0},
-  describeExtra(u,i){let s=S(u);if(i===1&&s.guard)return '架剑中：已承受 '+Math.round(s.guard.absorbed/P.W.reduction)+' 伤害。';return ''}
+  describeExtra(u,i){let s=S(u);if(i===1&&s.guard)return '已承受 '+Math.round(s.guard.absorbed/P.W.reduction)+' 伤害';return ''}
  };
  const COL='143,180,216',WHITE='235,245,255';
  function draw(ctx,viewer){let T=now();for(let u of units()){if(u.hero!==ID&&!u.riftState)continue;let s=S(u),seen=!viewer||u.team===viewer.team||env.visibleTo?.(viewer,u)!==false;s.fx=s.fx.filter(f=>T-f.start<f.life);
