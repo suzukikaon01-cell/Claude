@@ -24,7 +24,7 @@ C.heroes[ID]={name:'裂穹',title:'背负重剑的流浪骑士',role:'近战战�
   skill({key:'Q',name:'横斩',icon:'斩',target:'direction',cone:P.Q.cone,range:P.Q.range,cd:P.Q.cooldown,damage:P.Q.damage,adRatio:P.Q.ad_ratio,
    desc:'向前方 120° 扇形（260 码）横挥重剑，造成 50/80/110/140/170+100%AD 物理伤害；命中的英雄减速 30%，持续 1 秒。'}),
   skill({key:'W',name:'架剑',icon:'架',target:'self',radius:P.W.radius,cd:P.W.cooldown,damage:P.W.damage,bonusAdRatio:P.W.bonus_ad_ratio,
-   desc:'横剑格挡 1.5 秒，期间受到的伤害降低 40%。结束时以剑震地（200 码），造成 50/80/110/140/170+60%额外AD 物理伤害，并额外附加架剑期间承受伤害的 35%。'}),
+   desc:'横剑格挡 1.5 秒，期间受到的伤害降低 40%（真实伤害除外）。结束时以剑震地（200 码），造成 50/80/110/140/170+60%额外AD 物理伤害，并额外附加架剑期间承受伤害的 35%。'}),
   skill({key:'E',name:'冲阵',icon:'冲',target:'direction',range:P.E.range,width:P.E.width,cd:P.E.cooldown,damage:P.E.damage,bonusAdRatio:P.E.bonus_ad_ratio,
    desc:'持剑向前冲锋 400 码，带走路径上第一个敌人，造成 70/110/150/190/230+100%额外AD 物理伤害。冲锋结束时若对方撞上墙壁，晕眩 1.25 秒；否则减速 40%，持续 1 秒。'}),
   skill({key:'R',name:'断空重劈',icon:'劈',target:'area',range:P.R.range,radius:P.R.radius,cd:P.R.cooldown,damage:P.R.damage,bonusAdRatio:P.R.bonus_ad_ratio,maxRank:3,
@@ -65,7 +65,7 @@ window.installRiftknight=function(m,env){
 
  m.heroHooks[ID]={
   validate(u,i){let s=S(u);if(s.leap)return false;if(s.charge&&i!==3)return false},
-  reduceDamage(t,value){let s=S(t);if(s.guard&&s.guard.until>now()){s.guard.absorbed+=value*P.W.reduction;return value*(1-P.W.reduction)}return value},
+  reduceDamage(t,value,source,type){let s=S(t);if(type!=='true'&&s.guard&&s.guard.until>now()){s.guard.absorbed+=value*P.W.reduction;return value*(1-P.W.reduction)}return value},
   attackHit(u,t,p){let s=S(u);if(s.charged>now()&&t&&t.team!==u.team&&alive(t)){s.charged=0;anim(u,'cleave');let a=Math.atan2(t.y-u.y,t.x-u.x);fx(u,{kind:'arc',a,r:P.P.radius,cone:P.P.cone,life:.25,small:true});for(let v of units())if(foe(u,v)&&inCone(u,v,a,P.P.radius,P.P.cone))m.deal(v,P.P.ad_ratio*(u.attack||0),u,'physical',{event:p?.event,once:true,hitIndex:'rift-p',abilityId:'passive'})}},
   canMove(u){let L=S(u).leap;return !(L&&!L.jumped&&L.jump>now())},
   tick(u,dt){let s=S(u),T=now();if(s.guard&&s.guard.until<=T)endGuard(u);if(s.charge)stepCharge(u);

@@ -31,7 +31,7 @@ C.heroes[ID]={name:'砧岳',title:'崩山拳',role:'重装战士 / 先手',resou
   skill({key:'Q',name:'崩山冲拳',icon:'拳',target:'direction',range:425,width:110,cd:P.Q.cooldown,mana:0,damage:P.Q.damage,
    desc:'按住蓄力（最长1秒），松手朝指定方向突进（可穿墙：越过墙体厚度2/3即可穿过）：蓄力越久，突进距离（190→425码）、伤害（60%→100%）和击退距离（150→300码）越高。撞到的第一个敌人受到80/100/120/140/160+80%额外AD+8%自身最大生命物理伤害，外加目标已损失生命8%（每100额外AD +3%）的伤害（对野怪最多300），并被击退，落地后0.25秒无法行动。被击退途中撞上墙体或防御塔：眩晕1.25秒，并再受一次同等伤害（共双倍）。强化Q：持续6秒；同样需要蓄力，已开始蓄力的强化Q不会因到期变回普通Q；伤害改为80/100/120/140/160+80%额外AD+8%自身最大生命、击退360码，命中后对目标周围250码内的敌人同样造成伤害并一起击退。'}),
   skill({key:'W',name:'镇岳格挡',icon:'挡',target:'direction',range:0,cd:P.W.cooldown,mana:0,damage:0,
-   desc:'朝指定方向格挡1.5秒（施放其他技能会结束格挡；可打断普攻后摇、E跳跃和技能后摇，Q冲刺中和R升空时不可施放），期间移速-40%，移动不会改变朝向。来自正面120°的伤害降低50%。格挡期间正面受到的伤害（按护甲/减伤前的数值计算）累计达到「100 + 敌方英雄平均等级×12」（1级112，18级316）时，立刻获得强化Q（持续6秒，Q冷却直接刷新，仍需消耗能量）。会被控制技能打断；打断时那一下的伤害若已使累计达到所需数值，仍会获得强化Q。施放Q会提前结束格挡。'}),
+   desc:'朝指定方向格挡1.5秒（施放其他技能会结束格挡；可打断普攻后摇、E跳跃和技能后摇，Q冲刺中和R升空时不可施放），期间移速-40%，移动不会改变朝向。来自正面120°的伤害降低50%（真实伤害除外）。格挡期间正面受到的伤害（按护甲/减伤前的数值计算）累计达到「100 + 敌方英雄平均等级×12」（1级112，18级316）时，立刻获得强化Q（持续6秒，Q冷却直接刷新，仍需消耗能量）。会被控制技能打断；打断时那一下的伤害若已使累计达到所需数值，仍会获得强化Q。施放Q会提前结束格挡。'}),
   skill({key:'E',name:'裂地坠击',icon:'砸',target:'area',range:450,radius:320,cd:P.E.cooldown,mana:0,damage:P.E.damage,
    desc:'跃向目标点并锤击地面（跳跃途中施放任何技能会取消E，取消后不造成任何效果），对落地前方90°扇形、475码内的敌人造成50/80/110/140/170+50%额外AD物理伤害（扇形命中3名或以上敌方英雄时获得强化Q），减速30%持续1.5秒，敌方英雄被拉近50码、小兵和野怪被拉到砧岳身前，并击飞0.4秒；落地后砧岳有0.25秒后摇；落地点160码圆形范围内（扇形以外）的敌人受到60%伤害。'}),
   skill({key:'R',name:'天陨',icon:'陨',target:'self',range:0,radius:600,maxRank:3,heroOnly:false,cd:P.R.cooldown,mana:0,damage:P.R.damage,
@@ -125,7 +125,7 @@ window.installAnvil=function(m,env){
    let live=!b.broken&&now()<=b.until,grace=b.broken&&now()<=b.graceUntil;if(!live&&!grace)return;let raw=Math.max(0,amount||0);s.rawFront={amount:raw,at:now(),source:source.id};
    s.blockedIncoming=(s.blockedIncoming||0)+raw;
    if(s.blockedIncoming>=blockNeed(t)&&!b.empowered){b.empowered=true;empowerQ(t);gain(t,P.P.energy_on_block)}},
-  reduceDamage(t,value,source){let s=S(t),b=s.block;if(!b||!source||b.broken||now()>b.until)return value;let a=Math.atan2(source.y-t.y,source.x-t.x)-b.angle;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>P.W.arc_degrees*Math.PI/360)return value;
+  reduceDamage(t,value,source,type){let s=S(t),b=s.block;if(!b||type==='true'||!source||b.broken||now()>b.until)return value;let a=Math.atan2(source.y-t.y,source.x-t.x)-b.angle;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>P.W.arc_degrees*Math.PI/360)return value;
    let absorbed=value*P.W.reduction;s.blocked+=absorbed;s.blockFlash=now();return value-absorbed},
   validate(u,i){let s=S(u);if(s.flight)return false;
    if(i===1){if(s.dash)return false;cancelLeap(u);s.lockUntil=0;u.pendingAttack=null;u.attackRecovery=0;return true}
