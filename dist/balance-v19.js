@@ -318,10 +318,10 @@
  if(H?.genji?.skills?.[3])H.genji.skills[3].windup=.5;
  for(let p of new Set([C?.heroParams?.ashe,H?.ashe?.params]))if(p?.R)p.R.arrow_radius=+(20*Math.cbrt(15)).toFixed(2);
  let ir=H?.illaoi?.skills?.[3];if(ir?.desc&&!ir.desc.includes('高高跃起'))ir.desc='高高跃起后砸向地面（0.25秒，期间霸体）。'+ir.desc;let gr=H?.genji?.skills?.[3];if(gr?.desc&&!gr.desc.includes('0.5秒，霸体'))gr.desc=gr.desc.replace('拔刀8秒并刷新一次E','拔刀（0.5秒，霸体且无法被打断），随后持续8秒并刷新一次E')}
-// V20.48 非单体技能吸血效率33%；源氏R：每刀固定0.75秒，伤害 120/160/200 + 125%额外AD。
+// V20.48 非单体技能吸血效率33%；源氏R：每刀固定0.68秒，伤害 100/125/150 + 175%额外AD。
 (function(){let C=window.GAME_CONFIG;if(!C)return;C.aoeVampEfficiency=.33;let p=C.heroParams?.genji?.R,s=C.heroes?.genji?.skills?.[3];
- for(let q of new Set([p,C.heroes?.genji?.params?.R]))if(q){q.attack_speed_fixed=+(1/.75).toFixed(6);q.base_hit_damage=[120,160,200];q.bonus_ad_ratio=[1.25,1.25,1.25]}
- if(s){s.damage=[120,160,200];s.bonusAdRatio=[1.25,1.25,1.25];if(s.desc)s.desc=s.desc.replace(/(100\/150\/200|120\/180\/240) \+ \d+%额外AD/,'120/160/200 + 125%额外AD').replace('固定攻速1','每刀固定0.75秒')}})();
+ for(let q of new Set([p,C.heroes?.genji?.params?.R]))if(q){q.attack_speed_fixed=+(1/.68).toFixed(6);q.base_hit_damage=[100,125,150];q.bonus_ad_ratio=[1.75,1.75,1.75]}
+ if(s){s.damage=[100,125,150];s.bonusAdRatio=[1.75,1.75,1.75];if(s.desc)s.desc=s.desc.replace(/(100\/150\/200|120\/180\/240) \+ \d+%额外AD/,'100/125/150 + 175%额外AD').replace('固定攻速1','每刀固定0.68秒')}})();
 // V20.49 瑟提W：长度 375→400，远端宽 325→375（+50），近端宽 77→102（+25），中心真伤区域按比例扩大（中心宽 90→103.8，占比不变）。
 {let s=window.GAME_CONFIG?.heroes?.sett?.skills?.[1];if(s&&s.range===375&&s.width===325){let k=375/325;s.range=400;s.width=375;s.nearWidth=(s.nearWidth||77)+25;s.centerWidth=+(s.centerWidth*k).toFixed(2);if(s.desc)s.desc=s.desc.replace('长度375，远端宽325，中心宽90','长度400，远端宽375，近端宽102，中心宽'+Math.round(s.centerWidth))}}
 // V20.50 瑟提按参考表调整：属性、被动、Q/W/E/R 数值。双抗沿用定位分档；移速/攻击距离沿用本作缩放；W 形状（V20.49）与 E 前摇 0.15 保留。
