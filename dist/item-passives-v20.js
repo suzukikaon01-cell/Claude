@@ -73,7 +73,7 @@ const NAMED={
  CHOCO_ICE:[['冰冻','对敌人造成伤害后使其减速30%，持续1秒。'],['美味巧乐兹','受到的治疗效果提升25%。']],
  VOID_SPEAR:[['亚空裂隙','击杀或助攻敌方英雄后，当前大招剩余冷却减少20%。'],['亚空灼烧','技能命中附带3秒灼烧，共造成5+1%法强的魔法伤害（重复命中刷新）。'],['亚空汲能','每击杀3个小兵/野怪，或击杀/助攻敌方英雄，或击杀史诗野怪，获得1%攻击速度（最多+25%）。']],
  GARGOYLE_MASK:[['石像之躯','生命低于75%时受到的治疗效果提升，生命越低越高（30%生命时+25%）。'],['不屈','生命低于70%时攻击力+5%，随生命降低线性提高，30%生命时达到+10%。'],['不死之身','受到致命伤害时免疫这次死亡，并无敌1.5秒（冷却180秒）。']],
- DIMENSION_BLADE:[['属性激化','普攻和技能每次命中附带15～40（随等级）魔法伤害，无冷却（装备、召唤师技能伤害不触发）。'],['基础攻击强化EX','额外获得55攻击力（不计入面板）。'],['锋利度强化','35%护甲穿透（百分比穿甲装备只能持有一件）。'],['黑蚀龙之力','战斗中受侵蚀，每秒损失1%最大生命（不会致死）；对敌方英雄累计造成80+12×等级伤害后克服侵蚀，回复12%已损失生命，并获得25%暴击率，持续15秒。侵蚀冷却30秒。'],['霸主之魂','受到致命伤害时免疫这次死亡，0.25秒无敌（冷却180秒）。']],
+ DIMENSION_BLADE:[['属性激化','普攻和技能每次命中附带12～34（随等级）魔法伤害，无冷却（装备、召唤师技能伤害不触发）。'],['基础攻击强化EX','额外获得45攻击力（不计入面板）。'],['锋利度强化','35%护甲穿透（百分比穿甲装备只能持有一件）。'],['黑蚀龙之力','战斗中受侵蚀，每秒损失1%最大生命（不会致死）；对敌方英雄累计造成80+12×等级伤害后克服侵蚀，回复12%已损失生命，并获得25%暴击率，持续15秒。侵蚀冷却30秒。'],['霸主之魂','受到致命伤害时免疫这次死亡，0.25秒无敌（冷却180秒）。']],
  DRAGON_EDGE:[['拔刀疾斩','技能位移后4秒内，接下来3次普攻额外造成35+35%额外AD物理伤害。'],['龙神之剑','施放终极技能后8秒内攻击力+15%。']]
 };
 // V20.4 全部装备被动写出具体数值（与实际生效参数一致）。
@@ -187,16 +187,16 @@ function conflict(u,id){let mine=new Set(namesOf(id));if(!mine.size)return null;
 window.ItemPassivesV20={html,parse,names,colorize,NAMED,conflict,suppressed,suppressedSet};
 if(typeof document!=='undefined'&&document.head&&!document.getElementById('ipV20Style')){let st=document.createElement('style');st.id='ipV20Style';st.textContent='.ip-list{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.ip-item{padding:6px 8px;border-radius:5px;background:#ffffff0a;border-left:3px solid #c9a24f}.ip-item.ip-active{border-left-color:#5aa9ff}.ip-name{font-weight:700;color:#f3e7c4;display:flex;align-items:center;gap:6px}.ip-name em{font-style:normal;font-size:10px;font-weight:600;color:#9fb2bd;border:1px solid #ffffff22;border-radius:3px;padding:0 4px}.ip-text{margin-top:2px;color:#c9d6de;line-height:1.5;font-size:12px}.ip-none{color:#9fb2bd}.ip-warn{color:#ffb15c;font-size:12px;margin:2px 0 6px}';document.head.appendChild(st)}
 })();
-// V21 专属装备加强：专属装备与其他装备一样参与推荐出装评分竞争，竞争不过对应英雄的其他装备时在此加强（所有英雄购买都生效）。
+// V21 专属装备数值（所有英雄购买都生效），按价格定值：属性金币价值×0.9 + 被动价值（实测伤害折算）≈ 价格×1.2，与雷鸣环刃/卢登的回声等同类装备一致；
+// 防御矩阵核心、纳米激素枪的被动不产生伤害，按 items-price-v19.js 的估值计。神龙之刃的基础数值本身符合价格，不在此调整。
 (()=>{'use strict';const C=window.GAME_CONFIG;if(!C?.items)return;
 const B=window.SIGNATURE_BUFF_V21={
- DRAGON_EDGE:{stats:{attack:65,crit:.25,armorPenFlat:15,movePct:.05},params:{bonus_base:100,bonus_ad_ratio:.7,awaken_ad_pct:.25},text:[['35+35%额外AD','100+70%额外AD'],['攻击力+15%','攻击力+25%']]},
- SEISMIC_GAUNTLET:{stats:{attack:60,hp:700,abilityHaste:20},params:{shield_base:60,shield_hp_pct:.05,punch_base:120,punch_hp_pct:.08},text:[['40+3%最大生命','60+5%最大生命'],['50+4%最大生命','120+8%最大生命']]},
- DEFENSE_MATRIX:{stats:{hp:600,armor:50,mr:45},params:{},text:[]},
- PEACEKEEPER:{stats:{attack:70,crit:.25,armorPenFlat:15},params:{proc_cd:1.5,skill_proc:1,bonus_base:150,bonus_ad_ratio:1.1},text:[['每第6次普攻额外造成 70+80%额外AD 物理伤害（可暴击）','每 1.5 秒，下一次普攻或技能命中敌方英雄时额外造成 150+110%额外AD 物理伤害（普攻触发时可暴击）']]},
- CHRONO_PISTOLS:{stats:{attack:60,bonusAS:.5,crit:.25,movePct:.08},params:{basic_amp:.5},text:[['普攻伤害提高25%','普攻伤害提高50%']]},
- NANO_RIFLE:{stats:{ap:225,healShieldPower:.15,abilityHaste:30,magicPenFlat:18},params:{},text:[]},
- MULTIMODAL_PRISM:{stats:{attack:115,ap:100,abilityHaste:35},params:{damage_per_stack:.1,resonance_base:250,resonance_ap:.35,resonance_bonus_ad:1.25},text:[['每层技能伤害+4%','每层技能伤害+10%'],['60+15%AP+25%额外AD','250+35%AP+125%额外AD']]}};
+ SEISMIC_GAUNTLET:{stats:{attack:50,hp:500,abilityHaste:20},params:{shield_base:50,shield_hp_pct:.04,punch_base:80,punch_hp_pct:.06},text:[['40+3%最大生命','50+4%最大生命'],['额外造成 50+4%最大生命','额外造成 80+6%最大生命']]},
+ DEFENSE_MATRIX:{stats:{hp:525,armor:50,mr:50},params:{},text:[]},
+ PEACEKEEPER:{stats:{attack:75,crit:.25,armorPenFlat:12},params:{proc_cd:1.5,skill_proc:1,bonus_base:40,bonus_ad_ratio:.3},text:[['每第6次普攻额外造成 70+80%额外AD 物理伤害（可暴击）','每 1.5 秒，下一次普攻或技能命中敌方英雄时额外造成 40+30%额外AD 物理伤害（普攻触发时可暴击）']]},
+ CHRONO_PISTOLS:{stats:{attack:50,bonusAS:.45,crit:.25,movePct:.08},params:{basic_amp:.4},text:[['普攻伤害提高25%','普攻伤害提高40%']]},
+ NANO_RIFLE:{stats:{ap:100,healShieldPower:.15,abilityHaste:25},params:{},text:[]},
+ MULTIMODAL_PRISM:{stats:{attack:40,ap:85,abilityHaste:20},params:{damage_per_stack:.05,resonance_base:80,resonance_ap:.2,resonance_bonus_ad:.35},text:[['每层技能伤害+4%','每层技能伤害+5%'],['60+15%AP+25%额外AD','80+20%AP+35%额外AD']]}};
 const ORDER=[['attack','攻击力',0],['ap','法术强度',0],['hp','生命',0],['armor','护甲',0],['mr','魔抗',0],['bonusAS','攻速',1],['crit','暴击',1],['armorPenFlat','穿甲',0],['magicPenFlat','法术穿透',0],['abilityHaste','技能急速',0],['healShieldPower','治疗与护盾强度',1],['movePct','移速',1]];
 const fmt=st=>ORDER.filter(([k])=>st[k]).map(([k,l,pct])=>`${l} +${pct?Math.round(st[k]*100)+'%':st[k]}`).join(' · ');
 const NAMED=window.ItemPassivesV20?.NAMED;
