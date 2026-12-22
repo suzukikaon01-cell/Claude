@@ -387,6 +387,8 @@
  if(H?.passive?.desc)H.passive.desc=fix(H.passive.desc);if(H?.skills?.[3]){H.skills[3].desc=fix(H.skills[3].desc);if(H.skills[3].healthCost!=null)H.skills[3].healthCost=0}}}
 // V21 源氏弹匣 24→30（每次普攻/Q 仍消耗 3 枚，换弹时间不变）
 {const C=window.GAME_CONFIG;if(C?.genji){C.genji.ammoCapacity=30;for(const p of new Set([C.heroParams?.genji,C.heroes?.genji?.params]))if(p){if(p.AA){p.AA.ammo_capacity=30;if(p.AA.__description)p.AA.__description=p.AA.__description.replace('弹药容量24','弹药容量30')}if(p.BASE){if(p.BASE.max_ammo!=null)p.BASE.max_ammo=30;if(p.BASE.__description)p.BASE.__description=p.BASE.__description.replace('24弹药','30弹药')}}}}
+// V21 源氏普攻：3 枚飞镖合计 100% 总AD；每枚各触发一次攻击特效，效果 50%（同猎空的连发子弹机制）；普攻与 Q 飞行速度 +25%（800→1000）
+{const C=window.GAME_CONFIG;for(const p of new Set([C?.heroParams?.genji,C?.heroes?.genji?.params])){if(p?.AA){const a=p.AA;a.damage_total_ad_ratio=1;a.damage_per_shuriken_ad_ratio=1/a.projectiles_per_attack;a.on_hit_scale=.5;a.shuriken_speed=1000;if(a.__description)a.__description=a.__description.replace('合计105%总AD，每枚35%总AD','合计100%总AD，每枚触发50%攻击特效')}if(p?.Q)p.Q.speed=1000}const q=C?.heroes?.genji?.skills?.[0];if(q?.projectileSpeed)q.projectileSpeed=1000}
 // V21 源氏大招被动：源氏学会大招后获得 5%/10%/15% 护甲穿透（与装备直接相加，效果在 genji.js 的 derive）
 {const C=window.GAME_CONFIG,s=C?.heroes?.genji?.skills?.[3];for(const p of new Set([C?.heroParams?.genji,C?.heroes?.genji?.params]))if(p?.R)p.R.passive_armor_pen=[.05,.1,.15];if(s?.desc&&!s.desc.includes('护甲穿透'))s.desc='被动（源氏学会大招后生效）：获得5%/10%/15%护甲穿透，与装备穿透直接相加。主动：'+s.desc;
  const d=C?.heroes?.darius?.skills?.[2];if(d?.desc)d.desc=d.desc.replace(/%护甲穿透。(?=主动)/,'%护甲穿透，与装备穿透直接相加。')}

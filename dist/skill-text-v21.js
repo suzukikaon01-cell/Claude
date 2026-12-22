@@ -96,7 +96,7 @@ sett:{
  E:({s,p})=>({t:`把身前身后两侧的敌人拉到一起，减速 ${PC(p.slow)}，持续 ${n(p.slow_duration)} 秒。两侧都抓到敌人时，所有人眩晕 ${n(p.stun_duration)} 秒。`,r:[D('伤害',{base:s.damage,ad:s.adRatio})],g:{width:s.width,extra:`前后总长 ${n(s.totalLength)} 码`}}),
  R:({s,p})=>({t:`抓住一名敌方英雄向前跃起，将其压制并砸向地面，落点周围的敌人减速 ${PC(p.slow)}，持续 ${n(p.slow_duration)} 秒。离落点越远伤害越低。`,r:[D('落地伤害',{base:s.damage,bad:s.bonusAdRatio,tp:{base:s.bonusHpRatio,of:'被抓目标额外生命'}})],g:{radius:s.radius,extra:`带飞 ${n(s.travel)} 码`}})},
 genji:{
- P:({P})=>{const a=P.AA;return{t:`普攻射出 ${a.projectiles_per_attack} 枚飞镖，每枚单独结算。弹匣 ${a.ammo_capacity} 枚，打空或 ${n(a.auto_reload_idle_delay)} 秒没有射击时自动换弹，需要 ${n(a.reload_duration)} 秒。参与击杀敌方英雄时刷新疾影斩。`,r:[D('每枚飞镖',{ad:a.damage_per_shuriken_ad_ratio,hits:a.projectiles_per_attack})]}},
+ P:({P})=>{const a=P.AA;return{t:`普攻射出 ${a.projectiles_per_attack} 枚飞镖，每枚单独结算，并触发 ${PC(a.on_hit_scale)} 效果的攻击特效。弹匣 ${a.ammo_capacity} 枚，打空或 ${n(a.auto_reload_idle_delay)} 秒没有射击时自动换弹，需要 ${n(a.reload_duration)} 秒。参与击杀敌方英雄时刷新疾影斩。`,r:[D('每枚飞镖',{ad:a.damage_per_shuriken_ad_ratio,hits:a.projectiles_per_attack})]}},
  Q:({s,p})=>({t:`向前方扇形射出 ${p.shuriken_count} 枚飞镖，消耗 ${p.ammo_cost} 枚弹药。同一目标中 1/2/3 枚时，总伤害为 ${n(p.one_hit_multiplier*100)}%/${n(p.two_hit_multiplier*100)}%/${n(p.three_hit_multiplier*100)}%。`,r:[D('伤害',{base:s.damage,bad:s.bonusAdRatio})],cost:p.ammo_cost+' 弹药',g:{extra:`夹角 ${n(p.side_angle*2)}°`,speed:s.projectileSpeed}}),
  W:({s,p})=>({t:`${n(s.duration)} 秒内反弹正面 ${n(p.front_angle)}° 射来的飞行道具，并挡下正面的近战普攻和单体技能，期间可以移动。范围爆炸和持续伤害挡不住。每枚飞行道具最多反弹 ${C.genji?.maxReflections??p.reflection_limit} 次。`,range:false}),
  E:({s,p})=>({t:'向指定方向冲刺，对沿途每名敌人造成一次伤害。',r:[D('伤害',{base:s.damage,bad:s.bonusAdRatio})],g:{width:s.width,speed:s.projectileSpeed}}),
