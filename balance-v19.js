@@ -387,3 +387,6 @@
  if(H?.passive?.desc)H.passive.desc=fix(H.passive.desc);if(H?.skills?.[3]){H.skills[3].desc=fix(H.skills[3].desc);if(H.skills[3].healthCost!=null)H.skills[3].healthCost=0}}}
 // V21 源氏弹匣 24→30（每次普攻/Q 仍消耗 3 枚，换弹时间不变）
 {const C=window.GAME_CONFIG;if(C?.genji){C.genji.ammoCapacity=30;for(const p of new Set([C.heroParams?.genji,C.heroes?.genji?.params]))if(p){if(p.AA){p.AA.ammo_capacity=30;if(p.AA.__description)p.AA.__description=p.AA.__description.replace('弹药容量24','弹药容量30')}if(p.BASE){if(p.BASE.max_ammo!=null)p.BASE.max_ammo=30;if(p.BASE.__description)p.BASE.__description=p.BASE.__description.replace('24弹药','30弹药')}}}}
+// V21 源氏大招被动：源氏学会大招后获得 10%/15%/20% 护甲穿透（与装备直接相加，效果在 genji.js 的 derive）
+{const C=window.GAME_CONFIG,s=C?.heroes?.genji?.skills?.[3];for(const p of new Set([C?.heroParams?.genji,C?.heroes?.genji?.params]))if(p?.R)p.R.passive_armor_pen=[.1,.15,.2];if(s?.desc&&!s.desc.includes('护甲穿透'))s.desc='被动（源氏学会大招后生效）：获得10%/15%/20%护甲穿透，与装备穿透直接相加。主动：'+s.desc;
+ const d=C?.heroes?.darius?.skills?.[2];if(d?.desc)d.desc=d.desc.replace(/%护甲穿透。(?=主动)/,'%护甲穿透，与装备穿透直接相加。')}
