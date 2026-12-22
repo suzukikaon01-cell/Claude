@@ -2,7 +2,7 @@
  * 数值参照本项目已平衡的远程射手艾希（射程400、移速缩放基准210）设定，全部放在 heroParams.cassidy，可配置。
  * 被动 神枪手本能：6 发弹匣，普攻消耗 1 发；打空后自动换弹 1.6 秒（换弹期间不能普攻）；4 秒未开火自动补满。暴击 175%，暴击命中英雄时 W 冷却 -1 秒。
  * Q 神射手连发：以 0.09 秒间隔倾泻当前弹匣剩余子弹（最多 6 发），每发独立弹道与散布，400 码外无效。
- * W 战术翻滚：朝指定方向翻滚 350 码（0.4 秒，不能穿墙，可穿过单位），期间受到伤害 -35%，结束时装满弹匣。
+ * W 战术翻滚：朝指定方向翻滚 262.5 码（0.4 秒，不能穿墙，可穿过单位），期间受到伤害 -35%，结束时装满弹匣。
  * E 闪光弹：投掷至 450 码内目标点，落地爆炸 225 码：物理伤害、减速 35%（1.25 秒）、禁止位移技能 0.75 秒（遵守控制免疫）。
  * R 神枪手：最长 6 秒；每个锁定目标独立叠伤（二次加速，最高 6 倍），普攻键提前开火，再按 R 取消，开大时装满弹匣。
  *   伤害 =（基础 + 100%额外AD）× 蓄力倍率（1.0→1.5 平滑提升）；开火时已离开范围、跑到身后（180°外）、被地形遮挡、隐身/不可选中的目标不受伤害；被硬控打断则不开火。对野怪和防御塔只造成50%伤害，防御塔不受已损失生命值伤害。 */
@@ -12,7 +12,7 @@ const P={
  BASE:{hp_base:600,hp_growth:129.4118,mana_base:0,mana_growth:0,ad_base:63,ad_growth:3.3,armor_base:28,armor_growth:4.85,mr_base:30,mr_growth:1.8,as_base:.625,as_ratio:.625,as_growth:.025,move_speed:216,attack_range:400,is_ranged:1,hero_name:'麦克雷'},
  P:{magazine:6,reload:1.6,idle_reload_delay:4,crit_multiplier:1.75,crit_w_refund:1,projectile_speed:2400},
  Q:{cooldown:[10,9,8,7,6],damage:[5,10,15,20,25],bonus_ad_ratio:.25,range:400,interval:.09,near:200,spread_deg:8.75,spread_jitter:.025,bullet_radius:10},
- W:{cooldown:[14,13,12,11,10],distance:350,duration:.4,damage_reduction:.35,reset_q:true},
+ W:{cooldown:[14,13,12,11,10],distance:262.5,duration:.4,damage_reduction:.35,reset_q:true},
  E:{cooldown:[16,15,14,13,12],range:450,radius:175,speed:1100,damage:[60,90,120,150,180],bonus_ad_ratio:.8,slow:.35,slow_duration:1.25,ground_duration:2.5,interrupt_dash:true},
  R:{cooldown:[120,100,80],reset_q:true,range:1200,cone_deg:180,move_slow:.5,move_slow_end:.25,end_window:1,damage_reduction:.5,shot_width:24,max_targets:Infinity,lock_time:.25,max_charge:6,shot_interval:.15,damage:[100,150,200],bonus_ad_ratio:[.8,1,1.2],pve_ratio:.5,missing_hp_ratio:[.15,.2,.25],charge_max_mult:6,charge_curve:2}
 };
@@ -26,7 +26,7 @@ C.heroes[ID]={name:'麦克雷',title:'神枪手',role:'ADC / 物理爆发',color
   skill({key:'Q',name:'神射手连发',icon:'连',target:'direction',range:P.Q.range,width:60,cd:P.Q.cooldown,damage:P.Q.damage,bonusAdRatio:P.Q.bonus_ad_ratio,
    desc:'快速倾泻弹匣中剩余的全部子弹（最多6发，每发间隔0.09秒），每发造成 5/10/15/20/25+25%额外AD 物理伤害。200码内散布小，200～400码散布逐渐增大，400码外无效。每发子弹可暴击（175%）。打空后自动换弹。'}),
   skill({key:'W',name:'战术翻滚',icon:'滚',target:'direction',range:P.W.distance,cd:P.W.cooldown,damage:0,
-   desc:'朝指定方向翻滚350码（0.4秒，不能穿墙，可穿过敌方英雄），翻滚期间受到的伤害降低35%（真实伤害除外）、不能普攻，结束时立即装满6发子弹，并刷新神射手连发的冷却。'}),
+   desc:'朝指定方向翻滚262.5码（0.4秒，不能穿墙，可穿过敌方英雄），翻滚期间受到的伤害降低35%（真实伤害除外）、不能普攻，结束时立即装满6发子弹，并刷新神射手连发的冷却。'}),
   skill({key:'E',name:'闪光弹',icon:'闪',target:'area',range:P.E.range,radius:P.E.radius,cd:P.E.cooldown,damage:P.E.damage,
    desc:'向450码内的目标点投掷闪光弹，落地爆炸：175码内敌人受到 60/90/120/150/180+80%额外AD 物理伤害并减速35%（1.25秒），敌方英雄2.5秒内无法使用任何位移技能（包括闪光的闪现与闪回，以及召唤师技能闪现、传送、雪球），正在位移的会被立即打断。'}),
   skill({key:'R',name:'神枪手',icon:'瞄',target:'direction',range:P.R.range,cd:P.R.cooldown,damage:P.R.damage,maxRank:3,
@@ -131,7 +131,7 @@ window.installCassidy=function(m,env){
   for(let f of s.fx){let k=(T-f.start)/f.life;ctx.save();ctx.globalAlpha=1-k;
    if(f.kind==='tracer'||f.kind==='deadShot'){ctx.strokeStyle=f.kind==='deadShot'?'#ffe9a8':'#fff2c6';ctx.lineWidth=f.kind==='deadShot'?6:2.5;ctx.beginPath();ctx.moveTo(f.x0,f.y0);ctx.lineTo(f.x1,f.y1);ctx.stroke();if(f.hit||f.kind==='deadShot'){ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(f.x1,f.y1,f.kind==='deadShot'?22*(1-k)+6:8*(1-k)+3,0,TAU);ctx.fill()}}
    else if(f.kind==='muzzle'&&seen){ctx.translate(f.x,f.y);ctx.rotate(f.angle??u.angle??0);ctx.fillStyle='#ffcf5a';ctx.beginPath();ctx.moveTo(26,-7*(f.big?2:1));ctx.lineTo(26+(f.big?60:28)*(1-k*.5),0);ctx.lineTo(26,7*(f.big?2:1));ctx.closePath();ctx.fill()}
-   else if(f.kind==='roll'&&seen){for(let j=1;j<=3;j++){let p=Math.max(0,Math.min(1,(T-f.start)/.4-j*.12));ctx.globalAlpha=(1-k)*.3;ctx.fillStyle=u.color;ctx.beginPath();ctx.arc(f.x+Math.cos(f.angle)*350*p,f.y+Math.sin(f.angle)*350*p,(u.radius||22)*.9,0,TAU);ctx.fill()}}
+   else if(f.kind==='roll'&&seen){for(let j=1;j<=3;j++){let p=Math.max(0,Math.min(1,(T-f.start)/.4-j*.12));ctx.globalAlpha=(1-k)*.3;ctx.fillStyle=u.color;ctx.beginPath();ctx.arc(f.x+Math.cos(f.angle)*P.W.distance*p,f.y+Math.sin(f.angle)*P.W.distance*p,(u.radius||22)*.9,0,TAU);ctx.fill()}}
    else if(f.kind==='reload'&&seen){ctx.strokeStyle='#ffd27a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(u.x,u.y-20,30+20*k,0,TAU*(1-k));ctx.stroke()}
    else if(f.kind==='flashbang'){ctx.fillStyle='rgba(255,255,240,'+(.75*(1-k))+')';ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.5+.5*k),0,TAU);ctx.fill();for(let i=0;i<12;i++){let a=i*TAU/12;ctx.strokeStyle='#fff6c8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(f.x+Math.cos(a)*f.r*.3,f.y+Math.sin(a)*f.r*.3);ctx.lineTo(f.x+Math.cos(a)*f.r*(.6+.5*k),f.y+Math.sin(a)*f.r*(.6+.5*k));ctx.stroke()}}
    else if(f.kind==='deadMiss'){ctx.strokeStyle='#9aa4b2';ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y,30,0,TAU);ctx.stroke()}
