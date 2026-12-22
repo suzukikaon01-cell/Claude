@@ -187,27 +187,22 @@ function conflict(u,id){let mine=new Set(namesOf(id));if(!mine.size)return null;
 window.ItemPassivesV20={html,parse,names,colorize,NAMED,conflict,suppressed,suppressedSet};
 if(typeof document!=='undefined'&&document.head&&!document.getElementById('ipV20Style')){let st=document.createElement('style');st.id='ipV20Style';st.textContent='.ip-list{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.ip-item{padding:6px 8px;border-radius:5px;background:#ffffff0a;border-left:3px solid #c9a24f}.ip-item.ip-active{border-left-color:#5aa9ff}.ip-name{font-weight:700;color:#f3e7c4;display:flex;align-items:center;gap:6px}.ip-name em{font-style:normal;font-size:10px;font-weight:600;color:#9fb2bd;border:1px solid #ffffff22;border-radius:3px;padding:0 4px}.ip-text{margin-top:2px;color:#c9d6de;line-height:1.5;font-size:12px}.ip-none{color:#9fb2bd}.ip-warn{color:#ffb15c;font-size:12px;margin:2px 0 6px}';document.head.appendChild(st)}
 })();
-// V21 专属装备：专属装备与其他装备一样参与推荐出装评分竞争；为避免加强后变成所有英雄的通用最优解，
-// 加强以「专属加成」形式只对对应英雄生效（其他英雄购买时属性与被动不变）。
+// V21 专属装备加强：专属装备与其他装备一样参与推荐出装评分竞争，竞争不过对应英雄的其他装备时在此加强（所有英雄购买都生效）。
 (()=>{'use strict';const C=window.GAME_CONFIG;if(!C?.items)return;
-const OWNER={DRAGON_EDGE:'genji',SEISMIC_GAUNTLET:'anvil',DEFENSE_MATRIX:'dva',NANO_RIFLE:'ana',PEACEKEEPER:'cassidy',MULTIMODAL_PRISM:'claude',CHRONO_PISTOLS:'tracer'};
-const BONUS=window.SIGNATURE_BONUS_V21={
- DRAGON_EDGE:{attack:35},
- SEISMIC_GAUNTLET:{attack:20,armor:25,mr:25},
- DEFENSE_MATRIX:{armor:15,mr:15},
- NANO_RIFLE:{ap:150,magicPenFlat:15},
- PEACEKEEPER:{attack:50},
- MULTIMODAL_PRISM:{attack:60,ap:60},
- CHRONO_PISTOLS:{attack:80}};
-const LABEL={attack:'攻击力',ap:'法术强度',armor:'护甲',mr:'魔抗',armorPenFlat:'穿甲',magicPenFlat:'法术穿透'};
-const heroName=id=>C.heroes?.[id]?.name||id;
+const B=window.SIGNATURE_BUFF_V21={
+ DRAGON_EDGE:{stats:{attack:65,crit:.25,armorPenFlat:15,movePct:.05},params:{bonus_base:100,bonus_ad_ratio:.7,awaken_ad_pct:.25},text:[['35+35%额外AD','100+70%额外AD'],['攻击力+15%','攻击力+25%']]},
+ SEISMIC_GAUNTLET:{stats:{attack:60,hp:700,abilityHaste:20},params:{shield_base:60,shield_hp_pct:.05,punch_base:120,punch_hp_pct:.08},text:[['40+3%最大生命','60+5%最大生命'],['50+4%最大生命','120+8%最大生命']]},
+ DEFENSE_MATRIX:{stats:{hp:600,armor:50,mr:45},params:{},text:[]},
+ PEACEKEEPER:{stats:{attack:70,crit:.25,armorPenFlat:15},params:{proc_cd:1.5,skill_proc:1,bonus_base:150,bonus_ad_ratio:1.1},text:[['每第6次普攻额外造成 70+80%额外AD 物理伤害（可暴击）','每 1.5 秒，下一次普攻或技能命中敌方英雄时额外造成 150+110%额外AD 物理伤害（普攻触发时可暴击）']]},
+ CHRONO_PISTOLS:{stats:{attack:60,bonusAS:.5,crit:.25,movePct:.08},params:{basic_amp:.5},text:[['普攻伤害提高25%','普攻伤害提高50%']]},
+ NANO_RIFLE:{stats:{ap:225,healShieldPower:.15,abilityHaste:30,magicPenFlat:18},params:{},text:[]},
+ MULTIMODAL_PRISM:{stats:{attack:115,ap:100,abilityHaste:35},params:{damage_per_stack:.1,resonance_base:250,resonance_ap:.35,resonance_bonus_ad:1.25},text:[['每层技能伤害+4%','每层技能伤害+10%'],['60+15%AP+25%额外AD','250+35%AP+125%额外AD']]}};
+const ORDER=[['attack','攻击力',0],['ap','法术强度',0],['hp','生命',0],['armor','护甲',0],['mr','魔抗',0],['bonusAS','攻速',1],['crit','暴击',1],['armorPenFlat','穿甲',0],['magicPenFlat','法术穿透',0],['abilityHaste','技能急速',0],['healShieldPower','治疗与护盾强度',1],['movePct','移速',1]];
+const fmt=st=>ORDER.filter(([k])=>st[k]).map(([k,l,pct])=>`${l} +${pct?Math.round(st[k]*100)+'%':st[k]}`).join(' · ');
 const NAMED=window.ItemPassivesV20?.NAMED;
-for(const[id,b]of Object.entries(BONUS)){const it=C.items.find(i=>i.id===id);if(!it||it._sigBonus)continue;it._sigBonus=true;
- const line=`专属加成：${heroName(OWNER[id])}装备时额外获得 `+Object.entries(b).map(([k,v])=>`${v} ${LABEL[k]}`).join('、')+'。';
- it.passive=(it.passive||'')+line;it.desc=(it.desc||'')+line;const P=C.itemParams?.[id];for(const p of new Set([P,it.params]))if(p?.__description)p.__description+=line;
- if(NAMED?.[id])NAMED[id]=[...NAMED[id],['专属加成',line.replace(/^专属加成：/,'')]]}
-const create=window.createItemEffects;if(create&&!create._sigBonus){window.createItemEffects=function(env,m){const base=create(env,m);
- const own=(u,id)=>(u.items||[]).some(v=>(typeof v==='string'?v:v.id)===id)&&!window.ItemPassivesV20?.suppressed?.(u,id);
- function deriveStats(u,s,ratio){base.deriveStats?.(u,s,ratio);if(u?.type!=='hero')return;for(const[id,b]of Object.entries(BONUS))if(OWNER[id]===u.hero&&own(u,id))for(const[k,v]of Object.entries(b))u[k]=(u[k]||0)+v}
- return {...base,deriveStats}};window.createItemEffects._sigBonus=true}
+for(const[id,b]of Object.entries(B)){const it=C.items.find(i=>i.id===id);if(!it||it._sigBuff)continue;it._sigBuff=true;
+ Object.assign(it.stats,b.stats);const P=C.itemParams?.[id];for(const p of new Set([P,it.params]))if(p)Object.assign(p,b.params);
+ const tx=v=>{if(typeof v!=='string')return v;for(const[a,c]of b.text)v=v.split(a).join(c);return v};
+ it.passive=tx(it.passive);it.statText=fmt(it.stats);it.desc=it.statText+'；'+it.passive;for(const p of new Set([P,it.params]))if(p?.__description)p.__description=tx(p.__description);
+ if(NAMED?.[id])NAMED[id]=NAMED[id].map(e=>Array.isArray(e)?e.map(tx):e)}
 })();
