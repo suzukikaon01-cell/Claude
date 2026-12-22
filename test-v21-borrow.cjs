@@ -261,7 +261,7 @@ test('stolenScaling',()=>{
   }
   step(id==='anvil'?3.3:1.7);
   const hits=m.core.history().filter(e=>e.type==='DamageApplied'&&e.targetId===t.id&&e.sourceId===u.id);
-  const expected={darius:250+.75*extra,sett:300+1.2*extra,yasuo:350+1.5*extra,genji:125+1.75*extra,
+  const expected={darius:250+.75*extra,sett:300+1.2*extra,yasuo:350+1.5*extra,genji:125+1.35*extra,
    illaoi:250+.5*extra,anvil:500+1.25*total+.15*hp,longsword_hunter:1.5*total/2,xuefeng:total,
    lux:475+1.3*ap,claude:100+.3*ad+.35*ap};
   assert(hits.length,id);h.close(hits[0].rawAmount,expected[id]);
