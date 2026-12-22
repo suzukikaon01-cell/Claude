@@ -5,7 +5,7 @@
 // 评分：13级英雄按固定技能循环（技能就绪即放、穿插普攻）打 12 秒木桩（3000生命/护甲80/魔抗60），
 //       score = DPS^a × 有效生命^(1-a)（输出位 a=0.7、战士 0.5、坦克 0.35）。
 // 选装：候选为英雄伤害类型的传说装备 + 防御装；每一步选择"单位金币带来的评分提升"最大的装备（前3件限伤害装，刺客/射手/法师整套最多1件防御装；坦克只选防御装且首件心之钢；输出按脆皮+坦克两种木桩平均），共6件；
-//       结果不如原出装时保留原出装；英雄专属装备固定在第2件。
+//       结果不如原出装时保留原出装；英雄专属装备与其他装备一样按评分竞争（SIG 仅用于检查专属装备是否入选）。
 'use strict';
 const path=require('path'),fs=require('fs'),cp=require('child_process');
 const ROOT=path.resolve(__dirname,'..');process.chdir(ROOT);
@@ -21,7 +21,7 @@ let out={},queue=[...heroes],running=0;
 function next(){if(!queue.length){if(!running)finish();return}let id=queue.shift();running++;cp.execFile(process.execPath,[__filename,'--hero',id],{maxBuffer:1<<20},(err,stdout)=>{running--;try{let line=stdout.trim().split('\n').filter(l=>l.startsWith('{')).pop();let d=JSON.parse(line);out[id]=d;console.log(id.padEnd(22),String(d.cur).padStart(6),'->',String(d.score).padStart(6),d.build.join(' '))}catch(e){console.error('failed',id,err?.message||e.message)}next()})}
 for(let i=0;i<4;i++)next();
 function finish(){let table={};for(let id of heroes)if(out[id])table[id]=out[id].build;
- let js="/* V21 推荐出装（玩家商店推荐与 AI 预购共用）。由 scripts/optimize-builds.cjs 生成，新增或调整装备后重新运行即可。\n * 评分 = DPS^a × 有效生命^(1-a)（输出位 0.7 / 战士 0.5 / 坦克 0.35），每一步选「单位金币评分提升」最大的装备；不优于原出装时保留原出装；专属装备固定第2件。 */\nwindow.RECOMMENDED_BUILDS_V21="+JSON.stringify(table)+";\n(function(){const I=window.ItemSystem;if(!I?.recommended||I.recommended.v21builds)return;const rec=I.recommended;I.recommended=function(hero){let b=window.RECOMMENDED_BUILDS_V21[hero];return b?b.filter(id=>I.get(id)):rec.apply(this,arguments)};I.recommended.v21builds=true})();\n";
+ let js="/* V21 推荐出装（玩家商店推荐与 AI 预购共用）。由 scripts/optimize-builds.cjs 生成，新增或调整装备后重新运行即可。\n * 评分 = DPS^a × 有效生命^(1-a)（输出位 0.7 / 战士 0.5 / 坦克 0.35），每一步选「单位金币评分提升」最大的装备；不优于原出装时保留原出装；专属装备与其他装备同样按评分竞争。 */\nwindow.RECOMMENDED_BUILDS_V21="+JSON.stringify(table)+";\n(function(){const I=window.ItemSystem;if(!I?.recommended||I.recommended.v21builds)return;const rec=I.recommended;I.recommended=function(hero){let b=window.RECOMMENDED_BUILDS_V21[hero];return b?b.filter(id=>I.get(id)):rec.apply(this,arguments)};I.recommended.v21builds=true})();\n";
  fs.writeFileSync(path.join(ROOT,'dist/recommended-builds-v21.js'),js);console.log('wrote dist/recommended-builds-v21.js for',Object.keys(table).length,'heroes')}
 
 function optimizeHero(id){
@@ -31,7 +31,7 @@ function optimizeHero(id){
  const role=String(C.heroes[id].role||''),tank=TANKS.includes(id),fighter=!tank&&/战士|斗士|先手/.test(role)&&!AP_BURST.includes(id);
  const dmgType=(()=>{let n={physical:0,magic:0};for(let x of cur)if(n[I.get(x)?.category]!=null)n[I.get(x).category]++;let sk=(C.heroes[id].skills||[]).filter(x=>x.damageType);if(sk.length&&sk.every(x=>x.damageType==='magic')&&C.heroes[id].stats?.mana>0)return 'magic';if(!cur.length){for(let x of sk)if(n[x.damageType]!=null)n[x.damageType]++}return n.magic>n.physical?'magic':'physical'})();
  const A=tank?.35:fighter?.5:.7;
- const all=C.items.filter(i=>i.tier==='LEGENDARY'&&!i.boots&&!i.shopHidden&&(i.availableModes||['SR']).includes('SR')&&(tank?i.category==='defense':(i.category===dmgType||i.category==='defense'))).map(i=>i.id);
+ const all=C.items.filter(i=>i.tier==='LEGENDARY'&&!i.boots&&!i.shopHidden&&(i.availableModes||['SR']).includes('SR')&&(i.id===SIG[id]||(tank?i.category==='defense':(i.category===dmgType||i.category==='defense')))).map(i=>i.id);
  const group=x=>['mortal','LORD_DOMINIKS_REGARDS','SERYLDAS_GRUDGE'].includes(x)?'lastwhisper':['void','CRYPTBLOOM'].includes(x)?'voidpen':null;
  const ug=x=>(I.get(x)?.uniqueGroups||[]).filter(g=>g&&g!=='none'&&!['spellblade','tear'].includes(g));
  const pctPen=new Set(C.percentArmorPenItems||[]);
@@ -39,9 +39,8 @@ function optimizeHero(id){
  const f=I.get(cur[0]),boots=f?.category==='magic'?'B_3020':f?.category==='defense'?'B_3047':'B_3006';
  const evalB=b=>{let r=score(h,id,[boots,...b]);return Math.pow(Math.max(1,r.dps),A)*Math.pow(r.ehp,1-A)};
  let build=tank?['heartsteel']:[],s0=evalB(build);
- for(let k=build.length;k<6;k++){let best=null,bv=-Infinity,bs=s0;for(let x of all){if(!ok(build,x))continue;if(!tank&&k<3&&I.get(x).category!==dmgType)continue;if(!tank&&!fighter&&I.get(x).category==='defense'&&build.filter(y=>I.get(y).category==='defense').length>=1)continue;let v=evalB([...build,x]),eff=(v/s0-1)/(I.get(x).cost/1000);if(eff>bv){bv=eff;best=x;bs=v}}if(!best)break;build.push(best);s0=bs}
+ for(let k=build.length;k<6;k++){let best=null,bv=-Infinity,bs=s0;for(let x of all){if(!ok(build,x))continue;if(!tank&&k<3&&I.get(x).category!==dmgType&&x!==SIG[id])continue;if(!tank&&!fighter&&I.get(x).category==='defense'&&build.filter(y=>I.get(y).category==='defense').length>=1)continue;let v=evalB([...build,x]),eff=(v/s0-1)/(I.get(x).cost/1000);if(eff>bv){bv=eff;best=x;bs=v}}if(!best)break;build.push(best);s0=bs}
  let sc=evalB(build),cs=evalB(cur);if(sc<cs&&!tank)build=cur.slice();
- let sig=SIG[id];if(sig&&I.get(sig)){let rest=build.filter(x=>x!==sig);build=[rest[0],sig,...rest.slice(1)].slice(0,6)}
  console.log(JSON.stringify({id,build,cur:Math.round(cs),score:Math.round(Math.max(sc,cs))}));
 }
 function window_prev(h){const I=h.env.ItemSystem;let rec=I.recommended;return id=>{let t=h.env.RECOMMENDED_BUILDS_V21;let saved=t?.[id];if(t)delete t[id];let r=rec(id);if(t&&saved)t[id]=saved;return r}}
