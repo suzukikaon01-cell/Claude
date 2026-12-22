@@ -5,7 +5,7 @@
 // 评分：13级英雄按固定技能循环（技能就绪即放、穿插普攻）打 12 秒木桩（3000生命/护甲80/魔抗60），
 //       score = DPS^a × 有效生命^(1-a)（输出位 a=0.7、战士 0.5、坦克 0.35）。
 // 选装：候选为英雄伤害类型的传说装备 + 防御装；每一步选择"单位金币带来的评分提升"最大的装备（前3件限伤害装，刺客/射手/法师整套最多1件防御装；坦克只选防御装且首件心之钢；输出按脆皮+坦克两种木桩平均），共6件；
-//       结果不如原出装时保留原出装；英雄专属装备与其他装备一样按评分竞争（SIG 仅用于检查专属装备是否入选）。
+//       结果不如原出装时保留原出装；PINNED 里的英雄固定用人工指定的出装；英雄专属装备与其他装备一样按评分竞争（SIG 仅用于检查专属装备是否入选）。
 'use strict';
 const path=require('path'),fs=require('fs'),cp=require('child_process');
 const ROOT=path.resolve(__dirname,'..');process.chdir(ROOT);
@@ -14,13 +14,15 @@ const SIG={genji:'DRAGON_EDGE',anvil:'SEISMIC_GAUNTLET',dva:'DEFENSE_MATRIX',ana
 // 以法强爆发为主的近战英雄：按法师出装（前三件输出、整套最多一件防御装）
 const AP_BURST=['chainbreaker'];
 const TANKS=['garen','sett','dva','zarya','anvil','great_sword','illaoi'];
+// 人工指定的推荐出装（按购买顺序），重新评分时不覆盖。源氏：暴击流
+const PINNED={genji:['DIMENSION_BLADE','infinity','VERDICT_SCIMITAR','DRAGON_EDGE','RECOIL_ARC','deathdance']};
 const args=process.argv.slice(2),hi=args.indexOf('--hero');
 if(hi>=0){optimizeHero(args[hi+1]);return}
 const make=require(path.join(ROOT,'test-harness.cjs'));const heroes=Object.keys(make().C.heroes);
 let out={},queue=[...heroes],running=0;
 function next(){if(!queue.length){if(!running)finish();return}let id=queue.shift();running++;cp.execFile(process.execPath,[__filename,'--hero',id],{maxBuffer:1<<20},(err,stdout)=>{running--;try{let line=stdout.trim().split('\n').filter(l=>l.startsWith('{')).pop();let d=JSON.parse(line);out[id]=d;console.log(id.padEnd(22),String(d.cur).padStart(6),'->',String(d.score).padStart(6),d.build.join(' '))}catch(e){console.error('failed',id,err?.message||e.message)}next()})}
 for(let i=0;i<4;i++)next();
-function finish(){let table={};for(let id of heroes)if(out[id])table[id]=out[id].build;
+function finish(){let table={};for(let id of heroes)if(PINNED[id])table[id]=PINNED[id];else if(out[id])table[id]=out[id].build;
  let js="/* V21 推荐出装（玩家商店推荐与 AI 预购共用）。由 scripts/optimize-builds.cjs 生成，新增或调整装备后重新运行即可。\n * 评分 = DPS^a × 有效生命^(1-a)（输出位 0.7 / 战士 0.5 / 坦克 0.35），每一步选「单位金币评分提升」最大的装备；不优于原出装时保留原出装；专属装备与其他装备同样按评分竞争。 */\nwindow.RECOMMENDED_BUILDS_V21="+JSON.stringify(table)+";\n(function(){const I=window.ItemSystem;if(!I?.recommended||I.recommended.v21builds)return;const rec=I.recommended;I.recommended=function(hero){let b=window.RECOMMENDED_BUILDS_V21[hero];return b?b.filter(id=>I.get(id)):rec.apply(this,arguments)};I.recommended.v21builds=true})();\n";
  fs.writeFileSync(path.join(ROOT,'dist/recommended-builds-v21.js'),js);console.log('wrote dist/recommended-builds-v21.js for',Object.keys(table).length,'heroes')}
 
