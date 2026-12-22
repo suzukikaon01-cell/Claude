@@ -7,7 +7,7 @@ window.createItemEffects=function(env,m){
  const own=u=>(u?.items||[]).some(v=>(typeof v==='string'?v:v.id)===ID)&&!window.ItemPassivesV20?.suppressed?.(u,ID);
  const dashed=(u,i)=>{if(!own(u))return;let p=P();u.dragonEdgeCharges=p.charges;u.dragonEdgeUntil=now()+p.window};
  const core=m.core,start=core?.startDisplacement;
- if(start&&!start.dragonEdge){core.startDisplacement=function(u,to,o={}){let ok=start.apply(this,arguments);if(ok&&(o.source??u)===u&&['DASH','BLINK','LEAP'].includes(o.type??'DASH')&&Number.isInteger(o.abilityId))dashed(u,o.abilityId);return ok};core.startDisplacement.dragonEdge=true}
+ if(start&&!start.dragonEdge){core.startDisplacement=function(u,to,o={}){let step=(o.type??'DASH')==='DASH'&&Math.hypot(to.x-u.x,to.y-u.y)<80/* 出招时的小步移动不算位移技能 */,ok=start.apply(this,arguments);if(ok&&!step&&(o.source??u)===u&&['DASH','BLINK','LEAP'].includes(o.type??'DASH')&&Number.isInteger(o.abilityId))dashed(u,o.abilityId);return ok};core.startDisplacement.dragonEdge=true}
  if(core?.on&&!core.dragonEdgeListen){core.dragonEdgeListen=true;
   core.on('DisplacementStarted',e=>{if(e.sourceId!==e.targetId||!Number.isInteger(e.abilityId))return;let u=env.units().find(v=>v.id===e.sourceId);if(u)dashed(u,e.abilityId)});
   core.on('AbilityCommitted',e=>{if(e.abilityId!==3)return;let u=env.units().find(v=>v.id===e.sourceId);if(u?.type==='hero'&&own(u)){u.dragonAwakenUntil=now()+P().awaken_duration;awake.add(u);m.recalc(u)}})}

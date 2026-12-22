@@ -31,17 +31,22 @@ function optimizeHero(id){
  const role=String(C.heroes[id].role||''),tank=TANKS.includes(id),fighter=!tank&&/战士|斗士|先手/.test(role)&&!AP_BURST.includes(id);
  const dmgType=(()=>{let n={physical:0,magic:0};for(let x of cur)if(n[I.get(x)?.category]!=null)n[I.get(x).category]++;let sk=(C.heroes[id].skills||[]).filter(x=>x.damageType);if(sk.length&&sk.every(x=>x.damageType==='magic')&&C.heroes[id].stats?.mana>0)return 'magic';if(!cur.length){for(let x of sk)if(n[x.damageType]!=null)n[x.damageType]++}return n.magic>n.physical?'magic':'physical'})();
  const A=tank?.35:fighter?.5:.7;
- const all=C.items.filter(i=>i.tier==='LEGENDARY'&&!i.boots&&!i.shopHidden&&(i.availableModes||['SR']).includes('SR')&&(i.id===SIG[id]||(tank?i.category==='defense':(i.category===dmgType||i.category==='defense')))).map(i=>i.id);
+ // 技能全是魔法伤害但没有法力值的非坦克英雄（如 Claude、虚空掌控者）：物理、法术两套都算，取评分高的
+ const magicOnly=(C.heroes[id].skills||[]).filter(x=>x.damageType),types=!tank&&magicOnly.length&&magicOnly.every(x=>x.damageType==='magic')&&!(C.heroes[id].stats?.mana>0)?['physical','magic']:[dmgType];
+ let out=null;for(const type of types){const r=run(type);if(!out||r.score>out.score)out=r}
+ console.log(JSON.stringify(out));
+ function run(dmgType){
+ const all=C.items.filter(i=>i.tier==='LEGENDARY'&&!i.boots&&!i.shopHidden&&(i.availableModes||['SR']).includes('SR')&&((i.id===SIG[id]&&(types.length===1||i.category===dmgType))||(tank?i.category==='defense':(i.category===dmgType||i.category==='defense')))).map(i=>i.id);
  const group=x=>['mortal','LORD_DOMINIKS_REGARDS','SERYLDAS_GRUDGE'].includes(x)?'lastwhisper':['void','CRYPTBLOOM'].includes(x)?'voidpen':null;
  const ug=x=>(I.get(x)?.uniqueGroups||[]).filter(g=>g&&g!=='none'&&!['spellblade','tear'].includes(g));
  const pctPen=new Set(C.percentArmorPenItems||[]);
  const ok=(b,x)=>!b.includes(x)&&!(group(x)&&b.some(y=>group(y)===group(x)))&&!ug(x).some(g=>b.some(y=>ug(y).includes(g)))&&!(pctPen.has(x)&&b.some(y=>pctPen.has(y)));
- const f=I.get(cur[0]),boots=f?.category==='magic'?'B_3020':f?.category==='defense'?'B_3047':'B_3006';
+ const f=I.get(cur[0]),boots=types.length>1?(dmgType==='magic'?'B_3020':'B_3006'):f?.category==='magic'?'B_3020':f?.category==='defense'?'B_3047':'B_3006';
  const evalB=b=>{let r=score(h,id,[boots,...b]);return Math.pow(Math.max(1,r.dps),A)*Math.pow(r.ehp,1-A)};
  let build=tank?['heartsteel']:[],s0=evalB(build);
  for(let k=build.length;k<6;k++){let best=null,bv=-Infinity,bs=s0;for(let x of all){if(!ok(build,x))continue;if(!tank&&k<3&&I.get(x).category!==dmgType&&x!==SIG[id])continue;if(!tank&&!fighter&&I.get(x).category==='defense'&&build.filter(y=>I.get(y).category==='defense').length>=1)continue;let v=evalB([...build,x]),eff=(v/s0-1)/(I.get(x).cost/1000);if(eff>bv){bv=eff;best=x;bs=v}}if(!best)break;build.push(best);s0=bs}
  let sc=evalB(build),cs=evalB(cur);if(sc<cs&&!tank)build=cur.slice();
- console.log(JSON.stringify({id,build,cur:Math.round(cs),score:Math.round(Math.max(sc,cs))}));
+ return{id,build,cur:Math.round(cs),score:Math.round(Math.max(sc,cs))}}
 }
 function window_prev(h){const I=h.env.ItemSystem;let rec=I.recommended;return id=>{let t=h.env.RECOMMENDED_BUILDS_V21;let saved=t?.[id];if(t)delete t[id];let r=rec(id);if(t&&saved)t[id]=saved;return r}}
 function score(h,id,items,secs=12){
@@ -49,13 +54,16 @@ function score(h,id,items,secs=12){
  let a=score1(h,id,items,secs,{hp:3000,armor:80,mr:60}),b=score1(h,id,items,secs,{hp:5500,armor:300,mr:200});return {dps:(a.dps+b.dps)/2,ehp:a.ehp}}
 function score1(h,id,items,secs,T){
  let u=h.a.reset(id);u.level=13;u.skillRanks=[5,4,3,2];if((u.skills[3]?.maxRank||3)<2)u.skillRanks[3]=1;u.skillPoints=0;u.items=[...items];
- for(let i=0;i<4;i++)try{h.a.m.onLearn(u,i)}catch(e){}h.a.recalc(u);u.hp=u.maxHp;u.mp=u.maxMana;if(u.resourceType==='ENERGY')u.energy=u.maxEnergy;u.gold=0;
- let t=h.a.enemy('garen',u.x+200,u.y);t.hp=t.maxHp=T.hp;t.armor=T.armor;t.mr=T.mr;t.baseArmor=T.armor;t.baseMr=T.mr;
+ for(let i=0;i<4;i++)try{h.a.m.onLearn(u,i)}catch(e){}h.a.recalc(u);u.hp=u.maxHp;u.mp=u.maxMana;if(u.resourceType==='ENERGY')u.energy=id==='claude'?0:u.maxEnergy;u.gold=0;
+ // 木桩始终放在普攻够得着的距离内（近战射程短，固定 200 码会一直打不到）
+ let t=h.a.enemy('garen',u.x+100,u.y);const reach=()=>Math.min(200,h.a.m.attackRange(u)+(t.radius||15)-2),near=()=>{u.x=t.x-(reach()-15);u.y=t.y};near();t.hp=t.maxHp=T.hp;t.armor=T.armor;t.mr=T.mr;t.baseArmor=T.armor;t.baseMr=T.mr;
  let dealt=0;h.a.m.core.on('DamageApplied',e=>{if(e.sourceId===u.id&&e.targetId===t.id)dealt+=e.amount||0});
- for(let k=0;k<secs/.05;k++){if(t.hp<T.hp*.2)t.hp=T.hp;t.armor=T.armor;t.mr=T.mr;u.hp=u.maxHp;if(u.mp<u.maxMana*.5)u.mp=u.maxMana;
+ for(let k=0;k<secs/.05;k++){if(t.hp<=0||t.death>0)t.death=0;/* 木桩被秒后立刻复活，否则装备越强评分越低 */if(t.hp<T.hp*.4)t.hp=T.hp;t.armor=T.armor;t.mr=T.mr;u.hp=u.maxHp;if(u.mp<u.maxMana*.5)u.mp=u.maxMana;
   for(let i of [3,0,2,1]){if(u.skillRanks[i]>0&&!u.pendingCast&&!(u.castWindup>0)){try{if((h.a.m.abilityCooldownRemaining?.(u,i)??u.cd?.[i]??0)<=0)h.a.cast(u,i,{x:t.x,y:t.y,target:t})}catch(e){}}}
+  // 麦克雷大招要按普攻开火：瞄准 1.2 秒后开火，否则会一直瞄到超时
+  if(u.cassidyState?.dead&&h.a.time-u.cassidyState.dead.start>1.2)h.a.m.cassidy.fireDeadeye(u);
   if(!u.pendingAttack&&u.attackCd<=0){try{h.a.attack(u,t)}catch(e){}}
-  if(Math.hypot(u.x-t.x,u.y-t.y)>200){u.x=t.x-180;u.y=t.y}
+  if(Math.hypot(u.x-t.x,u.y-t.y)>reach())near();
   h.step(.05,.05)}
  return {dps:dealt/secs,ehp:u.maxHp*((1+Math.max(0,u.armor)/100)+(1+Math.max(0,u.mr)/100))/2};
 }

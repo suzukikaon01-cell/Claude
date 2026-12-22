@@ -5,7 +5,7 @@
 const C=window.GAME_CONFIG;if(!C?.items)return;
 const ITEM='MULTIMODAL_PRISM';
 if(!C.items.some(i=>i.id===ITEM)){C.itemParams??={};
- let d={id:ITEM,name:'多模态棱镜',category:'magic',stats:{attack:40,ap:85,abilityHaste:20},recipe:['sword','C_1026','tome'],icon:'棱',color:'#9fe8ff',
+ let d={id:ITEM,name:'多模态棱镜',category:'magic',stats:{attack:40,ap:85,abilityHaste:20},recipe:['C_3108','C_3108','tome','C_2022'],icon:'棱',color:'#9fe8ff',
   passive:'变奏：施放与上一次不同的技能获得一层变奏（最多4层，持续8秒），每层技能伤害+4%。谐振：变奏达到4层时，技能命中敌方英雄额外造成60+15%AP+25%额外AD魔法伤害，并清空变奏。',
   params:{stack_max:4,stack_duration:8,damage_per_stack:.04,resonance_base:60,resonance_ap:.15,resonance_bonus_ad:.25}};
  let statText='攻击力 +40 · 法术强度 +85 · 技能急速 +20';
