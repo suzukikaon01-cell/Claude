@@ -5,7 +5,7 @@
 const C=window.GAME_CONFIG;if(!C?.items)return;
 const ITEM='DRAGON_EDGE';
 if(!C.items.some(i=>i.id===ITEM)){C.itemParams??={};
- let d={id:ITEM,name:'神龙之刃',category:'physical',stats:{attack:55,crit:.25,armorPenFlat:10,movePct:.05},recipe:['C_1038','C_1018','C_3134'],icon:'龙',color:'#5fe0a0',
+ let d={id:ITEM,name:'神龙之刃',category:'physical',stats:{attack:55,crit:.25,armorPenFlat:10,movePct:.05},recipe:['C_1037','C_3134','C_1037'],icon:'龙',color:'#5fe0a0',
   passive:'拔刀疾斩：技能位移后4秒内，接下来3次普攻额外造成35+35%额外AD物理伤害。龙神之剑：施放终极技能后8秒内攻击力+15%。',
   params:{charges:3,window:4,bonus_base:35,bonus_ad_ratio:.35,awaken_duration:8,awaken_ad_pct:.15}};
  let statText='攻击力 +55 · 暴击 +25% · 穿甲 +10 · 移速 +5%';

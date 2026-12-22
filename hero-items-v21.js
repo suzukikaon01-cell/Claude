@@ -6,7 +6,7 @@
 (()=>{'use strict';
 const C=window.GAME_CONFIG;if(!C?.items)return;
 const DEFS=[
- {id:'SEISMIC_GAUNTLET',name:'崩山臂铠',category:'physical',stats:{attack:50,hp:450,abilityHaste:20},recipe:['C_2021','C_3133','C_1011'],icon:'拳',color:'#ffb347',cost:3400,
+ {id:'SEISMIC_GAUNTLET',name:'崩山臂铠',category:'defense',stats:{attack:50,hp:450,abilityHaste:20},recipe:['C_1011','C_1031','C_3133'],icon:'拳',color:'#ffb347',cost:3400,
   statText:'攻击力 +50 · 生命 +450 · 技能急速 +20',
   passive:'最佳防守：技能对敌方英雄造成伤害时，每名英雄提供 40+3%最大生命 的护盾（单次施法最多3名，护盾上限20%最大生命，持续3秒）。火箭重拳：位移技能后3秒内，下一次普攻额外造成 50+4%最大生命 物理伤害（冷却6秒）。',
   params:{shield_base:40,shield_hp_pct:.03,shield_targets:3,shield_cap_pct:.2,shield_duration:3,punch_window:3,punch_base:50,punch_hp_pct:.04,punch_cd:6}},
@@ -18,7 +18,7 @@ const DEFS=[
   statText:'攻击力 +65 · 暴击 +25% · 穿甲 +12',
   passive:'神枪手：每第6次普攻额外造成 70+80%额外AD 物理伤害（可暴击）。决斗者：暴击命中敌方英雄后1.5秒内移动速度+15%。',
   params:{every:6,bonus_base:70,bonus_ad_ratio:.8,crit_ms:.15,crit_ms_duration:1.5}},
- {id:'CHRONO_PISTOLS',name:'时空脉冲枪',category:'physical',stats:{attack:50,bonusAS:.45,crit:.25,movePct:.08},recipe:['C_3086','C_1037'],icon:'脉',color:'#5ec8ff',cost:3200,
+ {id:'CHRONO_PISTOLS',name:'时空脉冲枪',category:'physical',stats:{attack:50,bonusAS:.45,crit:.25,movePct:.08},recipe:['C_3086','C_1037','C_3134'],icon:'脉',color:'#5ec8ff',cost:3200,
   statText:'攻击力 +50 · 攻速 +45% · 暴击 +25% · 移速 +8%',
   passive:'时空跃迁：使用位移或闪现技能后3秒内，普攻伤害提高25%（按百分比生效，连射的每一发子弹都享受加成）。',
   params:{window:3,basic_amp:.25}},

@@ -117,7 +117,7 @@ window.installClaude=function(m,env){
   if(f==='haiku'){s.parryUntil=now()+w.parry_window;s.parryHit=false}
   else if(f==='sonnet'){let amount=at(w.shield,u,1)+w.shield_ap*(u.ap||0),ally=units().filter(v=>v!==u&&v.type==='hero'&&v.team===u.team&&alive(v)&&dist(u,v)<=w.ally_range).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];for(let t of [u,ally].filter(Boolean)){m.shield(t,amount,w.shield_duration,u,{tag:'CLAUDE_ALIGNMENT'});env.ring?.(t.x,t.y,(t.radius||22)+20,P.FORMS.sonnet.color,.45)}}
   else if(f==='opus'){s.fortifyUntil=now()+w.fortify_duration;core.apply(u,'CC_IMMUNITY',w.fortify_duration,u,{uniqueKey:'claude-fortify:'+u.id,abilityId:1})}
-  else{place(u,{x:u.x,y:u.y});u.invisible=Math.max(u.invisible||0,w.stealth_duration);core.apply(u,'MOVE_SPEED_BUFF',w.stealth_duration,u,{amount:w.stealth_move_pct,uniqueKey:'claude-exit:'+u.id,tenacity:false});env.ring?.(u.x,u.y,60,P.FORMS.fable.color,.4)}}
+  else{place(u,{x:u.x,y:u.y});core.apply(u,'STEALTH',w.stealth_duration,u,{abilityId:1,castId:e?.castId,tenacity:false});core.apply(u,'MOVE_SPEED_BUFF',w.stealth_duration,u,{amount:w.stealth_move_pct,uniqueKey:'claude-exit:'+u.id,tenacity:false});env.ring?.(u.x,u.y,60,P.FORMS.fable.color,.4)}}
  function parried(u){let s=S(u);if(s.parryHit)return;s.parryHit=true;s.flash=now()+.3;setCd(u,0,0);s.qReady.haiku=now();setCd(u,1,(u.cd[1]||0)*(1-P.W.parry_refund));gain(u,P.P.context_parry);env.ring?.(u.x,u.y,90,'#ffffff',.3);core.emit('ClaudeParry',u,u,{})}
  // ---- E ----
  function move(u,a,d){let from={x:u.x,y:u.y},p=safe(u,{x:u.x+Math.cos(a)*d,y:u.y+Math.sin(a)*d},u.radius||22);env.line?.(from,p,F(u).color,6,.25);u.x=p.x;u.y=p.y;core.spatial?.update(u);u.dest=null}
