@@ -65,8 +65,8 @@
    passive:'生命低于75%时，受到的治疗效果提升5%，生命越低提升越高，30%生命时达到25%。即将受到致命伤害时免疫此次死亡，并在5秒内回复35%已损失生命值（冷却180秒）。',
    params:{heal_start_ratio:.75,heal_full_ratio:.3,heal_min_pct:.05,heal_max_pct:.25,revive_missing_pct:.35,revive_duration:5,cooldown:180}},
   {id:'DIMENSION_BLADE',name:'斩罪武具次元刀',category:'physical',stats:{attack:5,armorPenPct:.3},cost:3500,recipe:['C_1038','C_3035'],combine:750,uniqueGroups:['dimension_blade','REVIVE'],icon:'刀',
-   passive:'属性激化：普攻和技能每次命中附带10～28（随等级）魔法伤害，无冷却（装备、召唤师技能伤害不触发）。基础攻击强化EX：额外获得42攻击力（不计入装备面板）。锋利度强化：35%护甲穿透（百分比穿甲装备只能持有一件）。黑蚀龙之力：战斗中受侵蚀，每秒损失1%最大生命（不会致死）；对敌方英雄累计造成80+12×等级伤害后克服侵蚀，回复12%已损失生命，并获得25%暴击率，持续15秒。侵蚀冷却30秒（从开始侵蚀时计算）。霸主之魂：即将受到致命伤害时免疫该次死亡，0.25秒无敌（冷却180秒）。',
-   params:{element_min:10,element_max:28,element_icd:0,erosion_pct:.01,cure_base:80,cure_per_level:12,cure_heal_missing_pct:.12,cure_crit:.25,cure_duration:15,erosion_cooldown:30,ex_attack:42,combat_timeout:5,revive_invuln:.25,cooldown:180}}];
+   passive:'属性激化：普攻和技能每次命中附带15～40（随等级）魔法伤害，无冷却（装备、召唤师技能伤害不触发）。基础攻击强化EX：额外获得55攻击力（不计入装备面板）。锋利度强化：35%护甲穿透（百分比穿甲装备只能持有一件）。黑蚀龙之力：战斗中受侵蚀，每秒损失1%最大生命（不会致死）；对敌方英雄累计造成80+12×等级伤害后克服侵蚀，回复12%已损失生命，并获得25%暴击率，持续15秒。侵蚀冷却30秒（从开始侵蚀时计算）。霸主之魂：即将受到致命伤害时免疫该次死亡，0.25秒无敌（冷却180秒）。',
+   params:{element_min:15,element_max:40,element_icd:0,erosion_pct:.01,cure_base:80,cure_per_level:12,cure_heal_missing_pct:.12,cure_crit:.25,cure_duration:15,erosion_cooldown:30,ex_attack:55,combat_timeout:5,revive_invuln:.25,cooldown:180}}];
  for(let d of newItems){if(C.items.some(i=>i.id===d.id))continue;let statText=Object.entries(d.stats).map(([k,v])=>({hp:'生命',attack:'攻击力',ap:'法术强度',abilityHaste:'技能急速',bonusAS:'攻击速度',armorPenPct:'护甲穿透'}[k]||k)+' +'+(['bonusAS','armorPenPct'].includes(k)?Math.round(v*100)+'%':v)).join(' · ');
   C.items.push({id:d.id,name:d.name,category:d.category,stats:d.stats,passive:d.passive,uniqueGroups:d.uniqueGroups,icon:d.icon,quality:'传说',sellRatio:.7,statText,desc:statText+'；'+d.passive,cost:d.cost,recipe:d.recipe,availableModes:['SR','ARAM'],tier:'LEGENDARY',iconUrl:'assets/items/'+d.id+'.png',boots:false,legendary:true,purchaseRestrictions:'NONE',params:{__description:d.passive,price:d.cost,combine_cost:d.combine,name:d.name,category:d.category,tier:'LEGENDARY',recipe:JSON.stringify(d.recipe),icon:'assets/items/'+d.id+'.png',builds_into:'[]',sell_ratio:.7,...d.params},...d.stats});
   C.itemParams[d.id]=C.items.at(-1).params;
@@ -369,3 +369,13 @@
 (function(){let C=window.GAME_CONFIG,H=C?.heroes?.darius;if(!H)return;for(let p of new Set([C.heroParams?.darius,H.params]))if(p){if(p.Q){p.Q.outer_radius=260;p.Q.inner_radius=116}if(p.E)p.E.range=330}let q=H.skills?.[0];if(q)q.range=260;let e=H.skills?.[2];if(e){e.range=330;if(e.desc)e.desc=e.desc.replace('射程380','射程330')}})();
 // V20.61 诺手E拉到身前后击飞0.75s（落地后仍减速）
 (function(){let C=window.GAME_CONFIG,H=C?.heroes?.darius;if(!H)return;for(let p of new Set([C.heroParams?.darius,H.params]))if(p?.E)p.E.airborne_duration=.75})();
+// V21 太刀侠：所有技能的命中范围（距离/宽度/半径）+25%，伤害与位移距离不变。
+{let C=window.GAME_CONFIG,L=C?.heroParams?.longsword_hunter,H=C?.heroes?.longsword_hunter;if(L&&!L._area125){L._area125=true;
+ const K=1.25,KEYS={Q:['range','stage_range','stage_width'],W:['range','thrust_range','thrust_width','helm_radius','helm_blade_length','helm_blade_width'],E:['return_range','return_width'],R:['small_iai_range','small_iai_width','spirit_iai_range','spirit_iai_width'],RELEASE:['slash_range','slash_width']};
+ const up=v=>Array.isArray(v)?v.map(x=>Math.round(x*K)):Math.round(v*K);
+ for(const[g,ks]of Object.entries(KEYS))for(const k of ks)if(L[g]?.[k]!=null){L[g][k]=up(L[g][k]);if(H?.params?.[g]&&H.params[g]!==L[g])H.params[g][k]=L[g][k]}
+ if(H?.skills){const s=H.skills,q=L.Q,w=L.W,e=L.E,r=L.R,j=a=>Array.isArray(a)?a.join('/'):a;
+  if(s[0])s[0].range=q.range;if(s[1])s[1].range=w.thrust_range;
+  const lab={'阶段距离':j(q.stage_range),'阶段宽度':j(q.stage_width),'突刺距离':w.thrust_range,'突刺宽度':w.thrust_width,'兜割半径':w.helm_radius,'回砍距离':e.return_range,'回砍宽度':e.return_width,'小居合距离':r.small_iai_range,'小居合宽度':r.small_iai_width,'开刃居合距离':r.spirit_iai_range,'开刃居合宽度':r.spirit_iai_width};
+  s.forEach((sk,i)=>{if(!sk?.desc)return;let d=sk.desc;for(const[l,v]of Object.entries(lab))d=d.replace(new RegExp('(^|· )'+l+' [\\d/.]+ 码','g'),'$1'+l+' '+v+' 码');
+   if(i===0)d=d.replace(/(· )距离 [\d.]+ 码/,'$1距离 '+s[0].range+' 码');if(i===1)d=d.replace(/(· )距离 [\d.]+ 码/,'$1距离 '+w.thrust_range+' 码').replace(/突刺至\d+范围/,'突刺至'+w.thrust_range+'范围');sk.desc=d})}}}
