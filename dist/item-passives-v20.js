@@ -192,11 +192,11 @@ if(typeof document!=='undefined'&&document.head&&!document.getElementById('ipV20
 (()=>{'use strict';const C=window.GAME_CONFIG;if(!C?.items)return;
 const B=window.SIGNATURE_BUFF_V21={
  DRAGON_EDGE:{stats:{attack:40,crit:.25,armorPenFlat:20},params:{},text:[]},
- SEISMIC_GAUNTLET:{stats:{attack:20,hp:550,armor:30,abilityHaste:10},params:{shield_base:50,shield_hp_pct:.04,punch_base:80,punch_hp_pct:.06,punch_skill:1},text:[['40+3%最大生命','50+4%最大生命'],['下一次普攻额外造成 50+4%最大生命 物理伤害','下一次普攻、或命中敌方英雄的技能，额外造成 80+6%最大生命 物理伤害']]},
+ SEISMIC_GAUNTLET:{stats:{attack:25,hp:600,armor:30,abilityHaste:10},params:{},text:[]},
  DEFENSE_MATRIX:{stats:{hp:525,armor:40,mr:45},params:{},text:[]},
- PEACEKEEPER:{stats:{attack:50,crit:.25,armorPenFlat:10},params:{proc_cd:1.5,skill_proc:1,bonus_base:40,bonus_ad_ratio:.3},text:[['每第6次普攻额外造成 70+80%额外AD 物理伤害（可暴击）','每 1.5 秒，下一次普攻或技能命中敌方英雄时额外造成 40+30%额外AD 物理伤害（普攻触发时可暴击）']]},
- CHRONO_PISTOLS:{stats:{attack:45,bonusAS:.3,crit:.25,movePct:.08},params:{basic_amp:.4},text:[['普攻伤害提高25%','普攻伤害提高40%']]},
- NANO_RIFLE:{stats:{ap:80,healShieldPower:.15,abilityHaste:20,magicPenFlat:10},params:{dose_base:40,dose_ap:.15,dose_cd:3},text:[['生物手雷：技能对敌方英雄造成伤害时施加40%重伤，持续2.5秒。','生物毒素：普攻或技能命中敌方英雄时施加40%重伤，持续2.5秒，并额外造成 40+15%AP 魔法伤害（每名目标每3秒一次）。'],['生物手雷','生物毒素'],['技能对敌方英雄造成伤害时施加40%重伤，持续2.5秒','普攻或技能命中敌方英雄时施加40%重伤，持续2.5秒，并额外造成 40+15%AP 魔法伤害（每名目标每3秒一次）']]},
+ PEACEKEEPER:{stats:{attack:55,crit:.25,armorPenFlat:15},params:{},text:[]},
+ CHRONO_PISTOLS:{stats:{attack:45,crit:.25,armorPenFlat:10,movePct:.08},params:{},text:[]},
+ NANO_RIFLE:{stats:{ap:100,healShieldPower:.15,abilityHaste:25,magicPenFlat:15},params:{},text:[]},
  MULTIMODAL_PRISM:{stats:{attack:0,ap:90,abilityHaste:20,magicPenFlat:10},params:{damage_per_stack:.06,resonance_base:100,resonance_ap:.25,resonance_bonus_ad:0},text:[['每层技能伤害+4%','每层技能伤害+6%'],['60+15%AP+25%额外AD','100+25%AP']]}};
 const ORDER=[['attack','攻击力',0],['ap','法术强度',0],['hp','生命',0],['armor','护甲',0],['mr','魔抗',0],['bonusAS','攻速',1],['crit','暴击',1],['armorPenFlat','穿甲',0],['magicPenFlat','法术穿透',0],['abilityHaste','技能急速',0],['healShieldPower','治疗与护盾强度',1],['movePct','移速',1]];
 const fmt=st=>ORDER.filter(([k])=>st[k]).map(([k,l,pct])=>`${l} +${pct?Math.round(st[k]*100)+'%':st[k]}`).join(' · ');

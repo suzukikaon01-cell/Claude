@@ -394,3 +394,5 @@
 // V21 源氏大招被动：源氏学会大招后获得 5%/10%/15% 护甲穿透（与装备直接相加，效果在 genji.js 的 derive）
 {const C=window.GAME_CONFIG,s=C?.heroes?.genji?.skills?.[3];for(const p of new Set([C?.heroParams?.genji,C?.heroes?.genji?.params]))if(p?.R)p.R.passive_armor_pen=[.05,.1,.15];if(s?.desc&&!s.desc.includes('护甲穿透'))s.desc='被动（源氏学会大招后生效）：获得5%/10%/15%护甲穿透，与装备穿透直接相加。主动：'+s.desc;
  const d=C?.heroes?.darius?.skills?.[2];if(d?.desc)d.desc=d.desc.replace(/%护甲穿透。(?=主动)/,'%护甲穿透，与装备穿透直接相加。')}
+// V21 D.Va 矩阵：关闭后冷却 1 秒（heroes-v11.js 的 closeMatrix）；能量恢复保持 18/20/22/24/26
+{const C=window.GAME_CONFIG;for(const p of new Set([C?.heroParams?.dva,C?.heroes?.dva?.params]))if(p?.W)p.W.cooldown=1;const s=C?.heroes?.dva?.skills?.[1];if(s){s.cd=Array.isArray(s.cd)?s.cd.map(()=>1):1;if(s.cooldown!=null)s.cooldown=Array.isArray(s.cooldown)?s.cooldown.map(()=>1):1}}

@@ -5,8 +5,8 @@
 (()=>{'use strict';
 const TAU=Math.PI*2,hash=n=>{let x=Math.sin(n*12.9898)*43758.5453;return x-Math.floor(x)};
 // 长方形矩阵：返回局部坐标判定（供拦截使用）
-function inMatrix(u,angle,W,p,pad=0){let x=p.x-u.x,y=p.y-u.y,c=Math.cos(angle),s=Math.sin(angle),along=x*c+y*s,side=-x*s+y*c,start=W.start??18;return along>=start-pad-10&&along<=W.range+pad&&Math.abs(side)<=(W.width||240)/2+pad}
-function matrix(ctx,u,z,W,T){let len=W.range,w=W.width||240,start=W.start??18,energy=Math.max(0,Math.min(1,(z.matrixEnergy??100)/(W.energy_max||100)));ctx.save();ctx.translate(u.x,u.y);ctx.rotate(z.matrixAngle);
+function inMatrix(u,angle,W,p,pad=0){let x=p.x-u.x,y=p.y-u.y,c=Math.cos(angle),s=Math.sin(angle),along=x*c+y*s,side=-x*s+y*c,start=W.start??18;return along>=start-pad-10&&along<=W.range+pad&&Math.abs(side)<=(W.width||375)/2+pad}
+function matrix(ctx,u,z,W,T){let len=W.range,w=W.width||375,start=W.start??18,energy=Math.max(0,Math.min(1,(z.matrixEnergy??100)/(W.energy_max||100)));ctx.save();ctx.translate(u.x,u.y);ctx.rotate(z.matrixAngle);
  let g=ctx.createLinearGradient?ctx.createLinearGradient(start,0,len,0):null;if(g){g.addColorStop(0,'rgba(255,120,200,.30)');g.addColorStop(.5,'rgba(140,220,255,.18)');g.addColorStop(1,'rgba(140,255,210,.26)');ctx.fillStyle=g}else ctx.fillStyle='rgba(150,230,255,.2)';
  ctx.fillRect(start,-w/2,len-start,w);
  // 蜂窝网格（向前流动）
@@ -31,5 +31,5 @@ function bomb2D(ctx,b,T,dur){let k=Math.max(0,Math.min(1,1-(b.at-T)/dur)),flash=
  let r=60+120*k,g=ctx.createRadialGradient?ctx.createRadialGradient(b.x,b.y,4,b.x,b.y,r):null;if(g){g.addColorStop(0,'rgba(255,255,255,'+(.5+.5*k)+')');g.addColorStop(.35,'rgba(255,80,110,'+(.35+.45*k*flash)+')');g.addColorStop(1,'rgba(255,40,60,0)');ctx.fillStyle=g}else ctx.fillStyle='rgba(255,80,110,.4)';ctx.beginPath();ctx.arc(b.x,b.y,r,0,TAU);ctx.fill();
  if(b.at-T<.3){ctx.globalAlpha=1-(b.at-T)/.3;ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(b.x,b.y,r*1.6,0,TAU);ctx.fill()}ctx.restore()}
 window.DvaFxV21={inMatrix,matrix,thrusters,bombK,bomb2D};
-{let C=window.GAME_CONFIG,d=C?.heroParams?.dva;for(let p of new Set([d,C?.heroes?.dva?.params]))if(p?.W){p.W.width=240;p.W.start=18;p.W.range=Math.max(p.W.range||300,320)}let sk=C?.heroes?.dva?.skills?.[1];if(sk){sk.range=320;if(!/长方形/.test(sk.desc||''))sk.desc='在机甲前方展开长320、宽240的长方形防御矩阵。'+String(sk.desc||'')}}
+{let C=window.GAME_CONFIG,d=C?.heroParams?.dva;for(let p of new Set([d,C?.heroes?.dva?.params]))if(p?.W){p.W.width=375;p.W.start=18;p.W.range=500/* 原作 10.3 米，按 D.Va 自己的技能换算（推进器 24 米 = 1200 码、自毁 21 米 = 1000 码）；宽度保持原来的长宽比 */}let sk=C?.heroes?.dva?.skills?.[1];if(sk){sk.range=500;if(!/长方形/.test(sk.desc||''))sk.desc='在机甲前方展开长500、宽375的长方形防御矩阵。'+String(sk.desc||'')}}
 })();

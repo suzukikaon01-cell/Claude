@@ -216,7 +216,7 @@ tracer:{
  P:({p,u})=>({t:`普攻为双枪连射，弹匣 ${p.magazine} 发，固定 ${n(p.empty_time)} 秒打完，不受攻速影响；每 1% 额外攻速转化为 ${n(p.as_to_ad)} 攻击力。每发按 ${PC(p.on_hit_scale)} 效果触发攻击特效。打空或 ${n(p.idle_reload_delay)} 秒没有开火时换弹 ${n(p.reload)} 秒。对英雄造成伤害积累时间能量，满 ${p.energy_max} 时多储存一次闪现。`,r:[D('每发',{pl:[p.bullet_base,p.bullet_per_level],bad:p.bullet_bonus_ad_ratio})]}),
  Q:({p,P})=>({t:`立即挥拳攻击前方最近的一名敌人，打完后换弹 ${n(P.P.reload)} 秒。可以打断普攻连射。`,r:[D('伤害',{base:p.damage,ad:p.ad_ratio})],cost:'无消耗'}),
  W:({p,P})=>({t:`瞬间朝指定方向移动，可以越过薄墙。最多储存 ${p.charges_max} 次，可以连续使用。`,cd:`充能 ${n(p.recharge)} 秒`,cost:'无消耗'}),
- E:({p})=>({t:`用 ${n(p.anim)} 秒回到 ${n(p.rewind)} 秒前的位置，期间不可选中、免疫伤害。生命恢复到当时的数值或获得固定回复（取较高者），清除这段时间新增的减速和持续伤害，装满弹匣并恢复一次闪现。`,r:[D('固定回复',{base:p.heal,bad:p.heal_bonus_ad_ratio,type:'heal'})],cost:'无消耗',range:false}),
+ E:({p})=>({t:`用 ${n(p.anim)} 秒回到 ${n(p.rewind)} 秒前的位置，期间不可选中、免疫伤害。生命恢复到当时的数值或获得固定回复（取较高者），清除这段时间新增的减速和持续伤害，并恢复一次闪现；不回复弹药。`,r:[D('固定回复',{base:p.heal,bad:p.heal_bonus_ad_ratio,type:'heal'})],cost:'无消耗',range:false}),
  R:({p})=>({t:`投出脉冲炸弹，附着在命中的第一名敌方英雄身上，未命中则落地，${n(p.fuse)} 秒后爆炸。附着目标受到全部伤害，其他敌人随距离降到最低 ${PC(p.min_falloff)}；对建筑无效。可以被风墙和格挡挡下。`,r:[D('伤害',{base:p.damage,bad:p.bonus_ad_ratio,type:'true'})],cost:'无消耗',g:{radius:p.radius,speed:p.speed}})}
 };
 function PC2(v){return n(v[0]*100)+'%～'+n(v[1]*100)+'%'}
