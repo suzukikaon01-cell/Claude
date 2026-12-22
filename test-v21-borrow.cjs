@@ -69,7 +69,7 @@ hero('masteryi',({u,t,m,go,step,a,S})=>{
 });
 hero('khazix',({go,step,S,u,a,t})=>{
  assert(go());step(.15);assert(u.invisible>0);assert.equal(u.championState.rCharges,1);
- t.x=u.x+100;assert(a.attack(u,t));step(.55);assert(!u.invisible);assert(go());step(.1);assert(u.invisible>0);assert(!go());step(1.5);assert(!S.borrow)
+ t.x=u.x+100;assert(a.attack(u,t));step(.55);assert(!u.invisible);assert(!go(),'现身 2 秒内不能再次施放');step(1.9);assert(go());step(.1);assert(u.invisible>0);assert(!go());step(1.5);assert(!S.borrow)
 });
 hero('sett',({t,go,step})=>{
  const x=t.x;assert(go());step(.5);assert(t.suppression>0);assert(t.x>x);assert.equal(t.hp,1e5);
@@ -209,7 +209,7 @@ test('enhanced',()=>{
 });
 test('evolved',()=>{
  let f=setup('khazix',({t})=>{t.championState={evolutions:[false,false,false,true]}});
- assert(f.go());f.step(2.3);assert(f.go());f.step(2.3);assert(f.go());assert(!f.go());f.step(2.3);returned(f)
+ assert(f.go());f.step(4.1);assert(f.go());f.step(4.1);assert(f.go());assert(!f.go());f.step(2.3);returned(f)
 });
 test('bladeAA',()=>{
  const f=setup('longsword_hunter');assert(f.go());f.step(.4);assert(f.a.attack(f.u,f.t));f.step(.5);
