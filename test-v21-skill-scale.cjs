@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),make=require('./test-harness.cjs');
 const h=make(),{C,a,close}=h;
 const unchanged={sett:0,chainbreaker:505,zero:475,genji:475,ana:0,dva:575,zarya:425,dio:275,
-  longsword_hunter:250,herrscher_of_the_void:400,xuefeng:300,anvil:500,great_sword:300,
+  longsword_hunter:313,herrscher_of_the_void:400,xuefeng:300,anvil:500,great_sword:300,
   claude:700,cassidy:400,tracer:130,illaoi:650};
 const affected={
   ashe:[1,{range:500,projectileSpeed:900}],

@@ -9,7 +9,7 @@
 'use strict';
 const path=require('path'),fs=require('fs'),cp=require('child_process');
 const ROOT=path.resolve(__dirname,'..');process.chdir(ROOT);
-const SIG={genji:'DRAGON_EDGE',anvil:'SEISMIC_GAUNTLET',dva:'DEFENSE_MATRIX',ana:'NANO_RIFLE',cassidy:'PEACEKEEPER',claude:'MULTIMODAL_PRISM',tracer:'CHRONO_PISTOLS'};
+const SIG={genji:'DRAGON_EDGE',anvil:'SEISMIC_GAUNTLET',dva:'DEFENSE_MATRIX',ana:'NANO_RIFLE',cassidy:'PEACEKEEPER',claude:'MULTIMODAL_PRISM',tracer:'CHRONO_PISTOLS',longsword_hunter:'DIMENSION_BLADE'};
 // 坦克/肉装英雄：只从防御装中选，第1件固定心之钢。
 // 以法强爆发为主的近战英雄：按法师出装（前三件输出、整套最多一件防御装）
 const AP_BURST=['chainbreaker'];
