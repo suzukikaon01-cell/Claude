@@ -9,6 +9,6 @@ assert(hs.cost>=2200&&hs.cost<=3700);
 const pen=id=>item(id).stats;
 assert.deepEqual(['mortal','LORD_DOMINIKS_REGARDS','SERYLDAS_GRUDGE','C_3035','DIMENSION_BLADE'].map(id=>pen(id).armorPenPct),[.35,.4,.4,.18,.35]);
 assert.deepEqual(['void','CRYPTBLOOM','C_4630','B_3175'].map(id=>pen(id).magicPenPct),[.45,.35,.18,.12]);
-assert.equal(C.itemParams.DIMENSION_BLADE.revive_invuln,.75);
+assert.equal(C.itemParams.DIMENSION_BLADE.revive_invuln,.25);
 {let u=h.a.reset('ashe');u.items=['infinity'];h.a.recalc(u);assert(Math.abs(u.criticalDamage-(C.baseCritMultiplier+.35))<1e-9);assert(!/230%/.test(item('infinity').desc))}
-console.log('PASS LoL mage items, Heartsteel, +5% pen items, Dimension Blade 0.75s');
+console.log('PASS LoL mage items, Heartsteel, +5% pen items, Dimension Blade 0.25s');
