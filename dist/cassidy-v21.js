@@ -11,7 +11,7 @@ const ID='cassidy',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
 const P={
  BASE:{hp_base:600,hp_growth:129.4118,mana_base:0,mana_growth:0,ad_base:63,ad_growth:3.3,armor_base:28,armor_growth:4.85,mr_base:30,mr_growth:1.8,as_base:.625,as_ratio:.625,as_growth:.025,move_speed:216,attack_range:400,is_ranged:1,hero_name:'麦克雷'},
  P:{magazine:6,reload:1.6,idle_reload_delay:4,crit_multiplier:1.75,crit_w_refund:1,projectile_speed:2400},
- Q:{cooldown:[10,9,8,7,6],damage:[5,10,15,20,25],bonus_ad_ratio:.25,range:400,interval:.09,near:200,spread_deg:7,bullet_radius:10},
+ Q:{cooldown:[10,9,8,7,6],damage:[5,10,15,20,25],bonus_ad_ratio:.25,range:400,interval:.09,near:200,spread_deg:8.75,spread_jitter:.025,bullet_radius:10},
  W:{cooldown:[14,13,12,11,10],distance:350,duration:.4,damage_reduction:.35,reset_q:true},
  E:{cooldown:[16,15,14,13,12],range:450,radius:175,speed:1100,damage:[60,90,120,150,180],bonus_ad_ratio:.8,slow:.35,slow_duration:1.25,ground_duration:2.5,interrupt_dash:true},
  R:{cooldown:[120,100,80],reset_q:true,range:1200,cone_deg:180,move_slow:.5,move_slow_end:.25,end_window:1,damage_reduction:.5,shot_width:24,max_targets:Infinity,lock_time:.25,max_charge:6,shot_interval:.15,damage:[100,150,200],bonus_ad_ratio:[.8,1,1.2],pve_ratio:.5,missing_hp_ratio:[.15,.2,.25],charge_max_mult:6,charge_curve:2}
@@ -26,11 +26,11 @@ C.heroes[ID]={name:'麦克雷',title:'神枪手',role:'ADC / 物理爆发',color
   skill({key:'Q',name:'神射手连发',icon:'连',target:'direction',range:P.Q.range,width:60,cd:P.Q.cooldown,damage:P.Q.damage,bonusAdRatio:P.Q.bonus_ad_ratio,
    desc:'快速倾泻弹匣中剩余的全部子弹（最多6发，每发间隔0.09秒），每发造成 5/10/15/20/25+25%额外AD 物理伤害。200码内散布小，200～400码散布逐渐增大，400码外无效。每发子弹可暴击（175%）。打空后自动换弹。'}),
   skill({key:'W',name:'战术翻滚',icon:'滚',target:'direction',range:P.W.distance,cd:P.W.cooldown,damage:0,
-   desc:'朝指定方向翻滚350码（0.4秒，不能穿墙，可穿过敌方英雄），翻滚期间受到的伤害降低35%、不能普攻，结束时立即装满6发子弹，并刷新神射手连发的冷却。'}),
+   desc:'朝指定方向翻滚350码（0.4秒，不能穿墙，可穿过敌方英雄），翻滚期间受到的伤害降低35%（真实伤害除外）、不能普攻，结束时立即装满6发子弹，并刷新神射手连发的冷却。'}),
   skill({key:'E',name:'闪光弹',icon:'闪',target:'area',range:P.E.range,radius:P.E.radius,cd:P.E.cooldown,damage:P.E.damage,
    desc:'向450码内的目标点投掷闪光弹，落地爆炸：175码内敌人受到 60/90/120/150/180+80%额外AD 物理伤害并减速35%（1.25秒），敌方英雄2.5秒内无法使用任何位移技能（包括闪光的闪现与闪回，以及召唤师技能闪现、传送、雪球），正在位移的会被立即打断。'}),
   skill({key:'R',name:'神枪手',icon:'瞄',target:'direction',range:P.R.range,cd:P.R.cooldown,damage:P.R.damage,maxRank:3,
-   desc:'朝指定方向进入瞄准状态（不能普攻，移速-50%，最后1秒为-25%，受到伤害-50%），锁定前方180°、1200码内可见的所有敌方英雄（数量不限），每个目标累计被瞄准0.25秒后锁定完成（丢失视野时暂停并保留进度，直到本次大招结束）。最长持续6秒，按普攻键开火或到时自动开火，再次按R取消（不开火，冷却照常）。开大瞬间装满6发子弹并刷新神射手连发的冷却：按锁定顺序逐个开枪（每枪间隔0.15秒），每个已锁定目标受到（100/150/200+80/100/120%额外AD）×该目标的叠伤倍率 + 目标15/20/25%已损失生命值（不受叠伤倍率影响、不能暴击）物理伤害；锁定完成后目标在视野内被瞄准越久，倍率涨得越快（二次曲线），最高6倍（丢失视野时暂停叠加），大招不能暴击。开大时镜头拉远，可看到大招全部范围。子弹会被墙体、敌方英雄和其他实体单位（防御塔、大型/史诗野怪等，小兵和小型野怪除外）阻挡，第一个阻挡的敌方英雄/防御塔/野怪会吃下这一枪；开火时已跑到身后（180°外）的目标不会中枪；被硬控打断则不开火。对野怪和防御塔只造成50%伤害，防御塔不受已损失生命值伤害。'})]
+   desc:'朝指定方向进入瞄准状态（不能普攻，移速-50%，最后1秒为-25%，受到伤害-50%，真实伤害除外），锁定前方180°、1200码内可见的所有敌方英雄（数量不限），每个目标累计被瞄准0.25秒后锁定完成（丢失视野时暂停并保留进度，直到本次大招结束）。最长持续6秒，按普攻键开火或到时自动开火，再次按R取消（不开火，冷却照常）。开大瞬间装满6发子弹并刷新神射手连发的冷却：按锁定顺序逐个开枪（每枪间隔0.15秒），每个已锁定目标受到（100/150/200+80/100/120%额外AD）×该目标的叠伤倍率 + 目标15/20/25%已损失生命值（不受叠伤倍率影响、不能暴击）物理伤害；锁定完成后目标在视野内被瞄准越久，倍率涨得越快（二次曲线），最高6倍（丢失视野时暂停叠加），大招不能暴击。开大时镜头拉远，可看到大招全部范围。子弹会被墙体、敌方英雄和其他实体单位（防御塔、大型/史诗野怪等，小兵和小型野怪除外）阻挡，第一个阻挡的敌方英雄/防御塔/野怪会吃下这一枪；开火时已跑到身后（180°外）的目标不会中枪；被硬控打断则不开火。对野怪和防御塔只造成50%伤害，防御塔不受已损失生命值伤害。'})]
 };
 if(window.ChampionStats)ChampionStats[ID]=C.heroes[ID].stats;
 if(window.ChampionAbilities)ChampionAbilities[ID]=C.heroes[ID].skills;
@@ -58,7 +58,7 @@ window.installCassidy=function(m,env){
  // Q 可暴击（大招不能暴击）：按英雄暴击率掷骰，暴击伤害 175%（叠加装备的暴击伤害加成）
  function critRoll(u){let c=Math.max(0,Math.min(1,u.crit||0));return c>0&&(env.random?.()??Math.random())<c}
  function critMult(u){return P.P.crit_multiplier+(u.critDamageBonus||0)}
- function fireBullet(u,f){let s=S(u),q=P.Q,k=f.fired,pattern=[0,.55,-.55,1,-1,.25][k%6],dev=pattern*q.spread_deg*Math.PI/180+(env.random?.()??Math.random()-.5)*.02,a=f.angle+dev,cos=Math.cos(a),sin=Math.sin(a);
+ function fireBullet(u,f){let s=S(u),q=P.Q,k=f.fired,pattern=[0,.55,-.55,1,-1,.25][k%6],dev=pattern*q.spread_deg*Math.PI/180+(env.random?.()??Math.random()-.5)*q.spread_jitter,a=f.angle+dev,cos=Math.cos(a),sin=Math.sin(a);
   let best=null,bd=Infinity;for(let t of units()){if(!foeUnit(u,t))continue;let dx=t.x-u.x,dy=t.y-u.y,along=dx*cos+dy*sin;if(along<0||along>q.range+(t.radius||20))continue;let side=Math.abs(-dx*sin+dy*cos);if(side>(t.radius||20)+q.bullet_radius)continue;if(!los(u,t))continue;if(along<bd){bd=along;best=t}}
   let end=best?{x:u.x+cos*bd,y:u.y+sin*bd}:{x:u.x+cos*q.range,y:u.y+sin*q.range};
   let crit=false;if(best){crit=critRoll(u);m.deal(best,(at(q.damage,u,0)+q.bonus_ad_ratio*bonusAD(u))*(crit?critMult(u):1),u,'physical',{event:f.event,once:true,hitIndex:'fan'+k,abilityId:0,displayCritical:crit,critical:crit})}
@@ -107,7 +107,7 @@ window.installCassidy=function(m,env){
   attackProfile:()=>({windup:.2,recovery:.12,projectileSpeed:P.P.projectile_speed}),
   attackRelease(u,t,p){spend(u);fx(u,{kind:'muzzle',x:u.x,y:u.y,angle:Math.atan2(t.y-u.y,t.x-u.x),life:.12});sound(u,900,.04)},
   attackHit(u,t,p){if(p?.critical&&t?.type==='hero'&&t.team!==u.team&&u.cd?.[1]>0)u.cd[1]=Math.max(0,u.cd[1]-P.P.crit_w_refund)},
-  reduceDamage(t,value){let s=S(t);if(s.dead)value*=1-P.R.damage_reduction;return s.roll&&s.roll.until>now()?value*(1-P.W.damage_reduction):value},
+  reduceDamage(t,value,source,type){if(type==='true')return value;let s=S(t);if(s.dead)value*=1-P.R.damage_reduction;return s.roll&&s.roll.until>now()?value*(1-P.W.damage_reduction):value},
   tick(u,dt){let s=S(u),t=now();
    if(s.reloadUntil&&t+1e-9>=s.reloadUntil)refill(u);
    if(!s.reloadUntil&&s.ammo<P.P.magazine&&!s.fan&&!s.dead&&t-s.lastShot>=P.P.idle_reload_delay&&!u.pendingAttack)startReload(u);

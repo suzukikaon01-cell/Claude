@@ -42,7 +42,7 @@ C.heroes[ID]={name:'Claude',title:'四模型',role:'形态切换 / 连段法师'
   skill({key:'Q',name:'生成',icon:'诗',target:'direction',range:700,width:70,cd:P.Q.sonnet.cooldown,damage:0,
    desc:'随形态变化。\nHaiku·速答：向前穿刺冲刺300码，造成40/60/80/100/120+50%AD+30%AP魔法伤害并叠2层草稿；命中英雄返还70%冷却。冷却5～3秒。\nSonnet·三段诗：3秒内可连放三段——直线600码、70°扇形400码（各50/75/100/125/150+40%AP），第三段在600码内落点爆破200码范围：70/105/140/175/210+60%AP，每层草稿+20%伤害并引爆草稿，留下6秒韵脚。冷却9～7秒。\nOpus·深度思考：按住蓄力最长2秒（期间移速−30%），松手轰击：伤害55%→100%的110/160/210/260/310+90%AP，射程500→800，范围160→300；命中带韵脚的目标眩晕1～1.5秒，落点留下4秒论据区。冷却11～9秒。\nFable·伏笔：在600码内放置一个伏笔（最多3个，持续8秒）。伏笔被引爆时对180码内敌人造成60/90/120/150/180+50%AP魔法伤害。冷却2.5～1.5秒。'}),
   skill({key:'W',name:'对齐',icon:'护',target:'self',range:0,cd:P.W.cooldown,damage:0,
-   desc:'随形态变化。冷却14～10秒。\nHaiku·闪避：0.4秒内免疫伤害；成功躲掉伤害则刷新Q、返还W一半冷却并获得20上下文。\nSonnet·护盾：为自己和650码内生命比例最低的友方英雄提供70/100/130/160/190+45%AP护盾，持续2.5秒。\nOpus·立论：2秒内受到伤害−40%并免疫控制，可在蓄力时使用。\nFable·退场：隐身1.2秒、移速+20%，并在原地留下一个伏笔。'}),
+   desc:'随形态变化。冷却14～10秒。\nHaiku·闪避：0.4秒内免疫伤害；成功躲掉伤害则刷新Q、返还W一半冷却并获得20上下文。\nSonnet·护盾：为自己和650码内生命比例最低的友方英雄提供70/100/130/160/190+45%AP护盾，持续2.5秒。\nOpus·立论：2秒内受到伤害−40%（真实伤害除外）并免疫控制，可在蓄力时使用。\nFable·退场：隐身1.2秒、移速+20%，并在原地留下一个伏笔。'}),
   skill({key:'E',name:'工具调用',icon:'调',target:'direction',range:350,cd:P.E.cooldown,damage:0,
    desc:'随形态变化。冷却10～7秒。\nHaiku·冲刺325码 / Sonnet·闪现350码：4秒内下一次普攻额外造成40/65/90/115/140+40%AP魔法伤害。\nOpus·架设：原地架设（不能移动），普攻与Q射程+150、蓄力时间缩短到1.2秒；再次施放解除。\nFable·收束：传送到900码内离瞄准点最近的伏笔并引爆全部伏笔，伏笔之间的连线额外造成30/45/60/75/90+25%AP魔法伤害；没有伏笔时闪现300码。'}),
   skill({key:'R',name:'模型切换',icon:'模',target:'self',range:0,maxRank:3,cd:P.R.cooldown,damage:P.R.finisher_damage,
@@ -156,7 +156,7 @@ window.installClaude=function(m,env){
   canMove:u=>!(S(u).deployed||S(u).finisher),
   validate(u,i){let s=S(u);if(s.finisher)return false;if(s.charging&&i!==0&&i!==1)return false},
   derive(u){let s=S(u);u.resourceType='ENERGY';u.maxEnergy=P.BASE.max_energy;u.energy=Math.min(u.maxEnergy,Math.max(0,u.energy??0));let mp=F(u).move_pct;if(mp&&Number.isFinite(u.speed))u.speed*=1+mp;if(s.charging&&Number.isFinite(u.speed))u.speed*=1-P.Q.opus.self_slow;u.color=F(u).color},
-  reduceDamage(t,value,source){let s=S(t);if(s.parryUntil>now()){if(value>0&&source&&source.team!==t.team)parried(t);return 0}return s.fortifyUntil>now()?value*(1-P.W.fortify_reduction):value},
+  reduceDamage(t,value,source,type){let s=S(t);if(s.parryUntil>now()){if(value>0&&source&&source.team!==t.team)parried(t);return 0}return type!=='true'&&s.fortifyUntil>now()?value*(1-P.W.fortify_reduction):value},
   attackPacket(u,t,p){let s=S(u),f=F(u),form=s.form,primed=s.primedUntil>now();s.count++;
    let sig=primed||(form==='sonnet'&&s.count>=f.volta_every);if(sig){s.primedUntil=0;if(form==='sonnet')s.count=0}
    p.damage=f.aa_ad*u.attack+f.aa_ap*(u.ap||0);if(inZone(u,t))p.damage*=1+P.P.zone_bonus;p.claudeForm=form;p.claudeSig=sig;p.claudeBase=p.damage;
