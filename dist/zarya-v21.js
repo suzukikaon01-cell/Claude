@@ -1,5 +1,5 @@
 /* V21 查莉娅。能量最多使榴弹、激光与重力弹首击翻倍。
- * 榴弹/激光伤害为旧版 2 倍且能量增伤更高；重力弹伤害为旧值；普攻固定 0.86 攻速；W/E 护盾 20% 额外生命。
+ * 榴弹/激光伤害为旧版 2 倍且能量增伤更高；重力弹伤害为旧值；普攻固定 0.86 攻速；W/E 护盾 24%AP+12% 额外生命。
  * 激光消耗弹药，期间不能普攻或释放其他技能。 */
 (function(){
  const C=window.GAME_CONFIG,h=C?.heroes?.zarya,z=C?.heroParams?.zarya;
@@ -7,13 +7,13 @@
  // 覆盖旧版本的加成。直接写入最终值，避免两个配置入口共用子对象时重复削减。
  for(const p of new Set([z,h?.params]))if(p){
   // 榴弹/激光伤害为旧版 2 倍，能量增伤每点 1.25%（满能量 +125%）；重力弹（直击+引力场）恢复旧值，能量增伤仍为每点 1%；
-  // 普攻固定 0.86 攻速（不受攻速加成）；W/E 护盾额外生命加成 12%→20%
+  // 普攻固定 0.86 攻速（不受攻速加成）；W/E 护盾 24%AP+12%额外生命
   Object.assign(p.P,{aa_interval:1/.86,aa_base_min:38,aa_base_max:154,aa_ad_ratio:.9,aa_maxhp_ratio:.03,
    aa_ap_ratio:.55,damage_per_energy:.0125,decay_per_second:2});
   Object.assign(p.Q,{laser_dps:[51,77,102,128,154,179],laser_maxhp_ratio:.05,laser_ap_ratio:.64,
    laser_width_min:50,laser_width_max:140});
   Object.assign(p.R,{maxhp_ratio:.04,base_damage:[100,170,240],ap_ratio:.5,tick_damage:[10,15,20],tick_ap_ratio:.025,damage_per_energy:.01});
-  for(const k of['W','E'])if(p[k])p[k].bonus_hp_ratio=.2;
+  for(const k of['W','E'])if(p[k])p[k].bonus_hp_ratio=.12;
  }
  // 面板攻速同步显示固定的 0.86（实际出手间隔由 aa_interval 决定）
  if(h?.stats){h.stats.baseAS=h.stats.asRatio=.86;if(h.stats.growth)h.stats.growth.as=0}if(z.BASE)Object.assign(z.BASE,{as_base:.86,as_ratio:.86,as_growth:0});
