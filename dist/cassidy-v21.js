@@ -122,7 +122,7 @@ window.installCassidy=function(m,env){
      if(t>=s.dead.until)fireDeadeye(u)}}},
   interrupt(u){cancelDeadeye(u);S(u).fan=null},
   reset(u){let s=S(u);s.volley=null;s.ammo=P.P.magazine;s.reloadUntil=0;s.fan=null;s.roll=null;s.flash=[];s.dead=null},
-  describeExtra(u,i){let s=S(u);if(i===0)return '当前可倾泻 '+s.ammo+' 发。';if(i===3&&s.dead)return '已锁定 '+s.dead.locks.filter(L=>!L.lost).length+' 名，蓄力倍率 ×'+chargeMult(u).toFixed(2);return ''}
+  describeExtra(u,i){let s=S(u);if(i===3&&s.dead)return '已锁定 '+s.dead.locks.filter(L=>!L.lost).length+' 名，伤害倍率 ×'+chargeMult(u).toFixed(2);return ''}
  };
 
  // ---- 绘制：弹药、弹道、枪口火焰、翻滚残影、闪光弹、神枪手锁定 ----

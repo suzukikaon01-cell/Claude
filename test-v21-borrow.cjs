@@ -14,7 +14,7 @@ function setup(id,prepare){
  assert.equal(S.stolen?.hero,id==='chainbreaker'?'lux':id);
  assert.equal(u.skills[3].stolenFrom,S.stolen.hero);
  assert.equal(h.C.heroes.chainbreaker.skills[3].name,'窃魂枷锁');
- assert.equal(u.cd[3],0);assert.match(m.describe(u,3),/夺来/);
+ assert.equal(u.cd[3],0);assert.match(m.describe(u,3),/夺自/);
  return f
 }
 function owner({u,m,h}){
@@ -240,19 +240,18 @@ test('stolenScaling',()=>{
   assert(bonus>0&&ap>0);
   const description=m.describe(u,3);
   if(['lux','claude'].includes(id)){
-   assert(!u.skills[3].adConversion);assert(!description.includes('窃取伤害转化'))
+   assert(!u.skills[3].adConversion);assert(!description.includes('夺来的大招'))
   }else{
-   assert(description.includes('窃取伤害转化'),id);
+   assert(description.includes('夺来的大招'),id);
    if(['xuefeng','longsword_hunter'].includes(id))assert(description.includes('40%')&&description.includes('60%'))
   }
   assert(!h.C.heroes[id].skills[3].adConversion);
-  require('node:vm').runInContext(require('node:fs').readFileSync('dist/skill-tooltips-v20.js','utf8'),h.env);
-  const tip=h.env.SkillTooltipV20.html(u,3);
+  const tip=h.env.SkillText.html(u,3);
   assert(tip&&!tip.includes('NaN'),id);
-  if(id==='darius')assert(tip.includes('30%AP'));
-  if(id==='anvil')assert(tip.includes('75%AP'));
-  if(id==='xuefeng')assert(tip.includes('60%AP')&&tip.includes('每处弱点'));
-  if(id==='claude'||id==='lux')assert(!tip.includes('窃取伤害转化'));
+  if(id==='darius')assert(tip.includes('30% AP'));
+  if(id==='anvil')assert(tip.includes('75% AP'));
+  if(id==='xuefeng')assert(tip.includes('60% AP')&&tip.includes('每处弱点'));
+  if(id==='claude'||id==='lux')assert(!tip.includes('夺来的大招'));
   if(id==='yasuo')m.control(t,'airborne',2,u);
   assert(go());step(.4);h.close(u.attack,ad);
   if(id==='genji'){step(.25);assert(a.attack(u,t))}

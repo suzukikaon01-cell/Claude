@@ -124,7 +124,7 @@ window.installTracer=function(m,env){
    if(t-s.lastCombat>=P.P.ooc_delay)gain(u,P.P.energy_ooc_regen*dt);
    },
   reset(u){let s=S(u);Object.assign(s,{rewind:null,ammo:P.P.magazine,reloadUntil:0,qUntil:0,history:[],untargetUntil:0});u.untargetable=0}/* 炸弹独立于英雄：回溯/死亡时继续飞行与引爆 */,
-  describeExtra(u,i){let s=S(u);if(i===0)return '当前弹药 '+s.ammo+'/'+P.P.magazine+'。';if(i===1)return '闪现充能 '+s.charges+'/'+P.W.charges_max+(s.bonusBlink?' +1（时间能量）':'')+(s.nextCharge?'，下一层 '+Math.max(0,s.nextCharge-now()).toFixed(1)+' 秒':'')+'。';return ''}
+  describeExtra(u,i){let s=S(u);if(i===1)return '储存 '+s.charges+'/'+P.W.charges_max+' 次'+(s.bonusBlink?'，另有 1 次来自时间能量':'')+(s.nextCharge?'，下一次还需 '+Math.max(0,s.nextCharge-now()).toFixed(1)+' 秒':'');return ''}
  };
  // 技能命中英雄 +6 能量（每次施放一次；R 在爆炸时单独结算）
  core.on?.('AbilityHit',e=>{let u=units().find(v=>v.id===e.sourceId);if(u?.hero!==ID||e.abilityId===3)return;let t=units().find(v=>v.id===e.targetId);if(t?.type!=='hero')return;let s=S(u);if(s.skillHitCast.has(e.castId))return;s.skillHitCast.add(e.castId);if(s.skillHitCast.size>50)s.skillHitCast=new Set([...s.skillHitCast].slice(-20));gain(u,P.P.energy_skill)});

@@ -72,7 +72,7 @@ window.installEmberweaver=function(m,env){
   tick(u,dt){let s=S(u),T=now();burnTick(u);for(let b of s.shots)stepShot(u,b,dt);s.shots=s.shots.filter(b=>!b.done);for(let sp of s.sprites)stepSprite(u,sp);s.sprites=s.sprites.filter(x=>!x.done);
    for(let g of s.ignites.slice())if(T>=g.at){s.ignites.splice(s.ignites.indexOf(g),1);detonate(u,g)}for(let z of s.zones)stepZone(u,z);s.zones=s.zones.filter(z=>!z.done)},
   reset(u){let s=S(u);s.shots=[];s.sprites=[];s.ignites=[];s.zones=[]},
-  describeExtra(u,i){let s=S(u);if(i===1&&s.sprites.length)return '场上焰灵 '+s.sprites.length+' 个。';return ''}
+  describeExtra(u,i){let s=S(u);if(i===1&&s.sprites.length)return '场上有 '+s.sprites.length+' 个焰灵';return ''}
  };
  const FIRE='255,138,61',GOLD='255,214,120',CORE='255,245,220';
  function flame(ctx,x,y,r,T,seed=0){let g=ctx.createRadialGradient?ctx.createRadialGradient(x,y,0,x,y,r):null;if(g){g.addColorStop(0,'rgba('+CORE+',1)');g.addColorStop(.4,'rgba('+GOLD+',.9)');g.addColorStop(1,'rgba('+FIRE+',0)');ctx.fillStyle=g}else ctx.fillStyle='rgba('+FIRE+',.8)';ctx.beginPath();ctx.arc(x,y,r*(.9+.1*Math.sin(T*20+seed)),0,TAU);ctx.fill()}

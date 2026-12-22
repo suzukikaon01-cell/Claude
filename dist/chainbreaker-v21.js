@@ -191,11 +191,7 @@ window.installChainbreaker=function(m,env){
    positive(skill.adRatio)||positive(r.ad_ratio)||src!=='darius'&&uses(/(?:^|_)total_ad(?:_|$)/);
   const bonus=temporal?!total:positive(skill.bonusAdRatio)||uses(/(?:^|_)bonus_ad(?:_|$)/);
   if(!total&&!bonus)return;
-  const rates=skill.adConversion={total:total?P.R.ap_to_total_ad:0,bonus:bonus?P.R.ap_to_bonus_ad:0};
-  const parts=[];
-  if(bonus)parts.push('每 100% 额外攻击力附加 '+rates.bonus*100+'% 法强');
-  if(total)parts.push('每 100% 总攻击力附加 '+rates.total*100+'% 法强');
-  skill.desc+='\n窃取伤害转化 · '+parts.join('，')
+  skill.adConversion={total:total?P.R.ap_to_total_ad:0,bonus:bonus?P.R.ap_to_bonus_ad:0};
  }
  function steal(u,t){
   const s=S(u),src=sourceOf(t),def=C.heroes[src]?.skills?.[3];
@@ -205,7 +201,7 @@ window.installChainbreaker=function(m,env){
   }
   const rank=rk(u,3);s.lockout[t.id]=now()+lockDuration(u,src);
   let skill={...JSON.parse(JSON.stringify(def)),key:'R',maxRank:R_SKILL.maxRank,mana:0,stolenFrom:src,
-   name:'夺来的 · '+def.name,desc:'（夺自'+C.heroes[src].name+'）'+(def.desc||'')};
+   name:'夺来的 · '+def.name,desc:'夺自'+C.heroes[src].name};
   configureLoanDamage(skill,src);
   let b=s.stolen={hero:src,name:C.heroes[src].name,skill,variant:snapshot(t,src),nativeCd:0,
    until:now()+P.R.hold,table:[...C.heroes[src].skills.slice(0,3),skill],baseSkills:u.skills.slice(0,3),
@@ -454,7 +450,7 @@ window.installChainbreaker=function(m,env){
    let b=active(u)||S(u).stolen;
    if(i!==3||!b)return;
    let h=panel(u,i);
-   return b.skill.name+' · '+rk(u,3)+'级\n'+b.skill.desc+'\n'+h.title+' '+h.label+' · 借用不耗蓝 · 窃魂枷锁冷却 '+Math.ceil(u.cd[3])+' 秒'
+   return SkillText.describe(u,3)+'\n夺自'+b.name+' · '+h.title+' '+h.label+' · 借用不耗蓝 · 窃魂枷锁冷却 '+Math.ceil(u.cd[3])+' 秒'
   },
   derive(u,stats){
    let b=active(u)||S(u).stolen;if(!b)return;
@@ -515,7 +511,7 @@ window.installChainbreaker=function(m,env){
    if(s.stolen&&!s.borrow&&dying&&s.stolen.until>now())return;
    finish(u,'reset');u.skills[3]=ownR()
   },
-  describeExtra(u,i){let s=S(u);if(i===2&&s.eRecast>now())return '可再次施放：甩出锁链（剩余 '+(s.eRecast-now()).toFixed(1)+' 秒）。';return ''}
+  describeExtra(u,i){let s=S(u);if(i===2&&s.eRecast>now())return '可再次施放，剩余 '+(s.eRecast-now()).toFixed(1)+' 秒';return ''}
  };
  // 允许 E 在冷却中再次施放（与闪光等英雄的二段技能一致，由 recast 钩子处理）
  const COL='63,209,176',BRONZE='205,150,80';

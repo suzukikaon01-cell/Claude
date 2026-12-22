@@ -17,10 +17,4 @@ for(const p of new Set([C.heroParams?.yasuo,H.params]))if(p){
  Object.assign(p.R??={},{extend_airborne:1,cursor_search_radius:k(1100)});
  if(p.ENGINE)for(const [i,s] of H.skills.entries())for(const f of ['windup','recovery'])if(`C.heroes.yasuo.skills.${i}.${f}` in p.ENGINE)p.ENGINE[`C.heroes.yasuo.skills.${i}.${f}`]=s[f];
 }
-const main=s=>s.desc.split('\n').filter(l=>!/^(射程|宽度|半径) [\d.\/]+/.test(l)),put=(s,edits,stats)=>{let lines=main(s);for(const [a,b] of edits)lines=lines.map(l=>l.replace(a,b));s.desc=[...lines,stats].join('\n')};
-put(Q,[['向前戳刺，','向前戳刺（前摇0.35秒，随额外攻速缩短至0.175秒，旋风为0.28秒），'],['击飞1秒','击飞0.9秒'],['冲刺中施放改为环形斩击。','冲刺中施放没有前摇，冲刺结束时改为环形斩击，之后0.5秒内不能普攻。']],
- `射程 ${Q.range} · 宽度 ${Q.width} · 旋风距离 ${Q.tornadoRange} · 旋风宽度 ${Q.projectileRadius*2} · 环斩半径 ${Q.eqRadius} · 弹速 ${Q.projectileSpeed}`);
-put(W,[['形成持续4秒的风墙，','形成持续4秒的风墙，0.6秒内向前推进'+k(350)+'码，之后缓慢飘移'+k(50)+'码，']],'宽度 '+W.width.join('/'));
-put(E,[[/固定位移[\d.]+码/,'固定位移'+E.range+'码'],['（贴脸也会穿过目标）','（贴脸也会穿过目标，速度'+k(750)+'+60%移速，碰到目标时造成伤害）']],'射程 '+E.range);
-put(R,[['一名浮空的敌方英雄身边','一名浮空的敌方英雄另一侧'],['EQ延迟出伤期间按R会缓存，击飞生效后立即释放','冲刺中按了Q再按R会先记住，环斩击飞敌人后立即释放']],'射程 '+R.range+' · 半径 '+R.radius);
 })();

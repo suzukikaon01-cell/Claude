@@ -42,7 +42,6 @@ S('khazix',1,{windup:.25,recovery:0,range:k(1025),radius:k(275),projectileRadius
 S('khazix',2,{...none,range:k(700),radius:k(300)});S('khazix',3,none);
 both('khazix','P',{isolation_radius:k(375)});both('khazix','Q',{range:k(325),evolve_range_bonus:k(50),evolve_range_total:k(375),evolve_attack_range_bonus:k(50)});
 both('khazix','E',{range:k(700),evolve_range_bonus:k(200)});both('khazix','R',{recast_delay:2});
-if(H.khazix?.passive?.desc)H.khazix.passive.desc=H.khazix.passive.desc.replace(/\d+(?:\.\d+)?码/,k(375)+'码');
 // 腕豪
 S('sett',0,none);
 S('sett',1,{windup:0,recovery:.75,range:k(720),back:k(25),width:k(620),nearWidth:k(300),centerWidth:k(70)});
