@@ -18,7 +18,8 @@ const BURST={akali:'magic',katarina:'magic',ekko:'magic',fizz:'magic',zed:'physi
 const TANKS=['garen','sett','dva','dmon','zarya','anvil','great_sword','illaoi'];
 // 人工指定的推荐出装（按购买顺序），重新评分时不覆盖。源氏：暴击流；腕豪：生命 + 攻击力
 const PINNED={genji:['DIMENSION_BLADE','infinity','VERDICT_SCIMITAR','DRAGON_EDGE','RECOIL_ARC','deathdance'],
- sett:['SPEAR_OF_SHOJIN','BLOOD_FIST','FORGED_HEART','GIANT_MAW','trinity','SEISMIC_GAUNTLET']};
+ sett:['SPEAR_OF_SHOJIN','BLOOD_FIST','FORGED_HEART','GIANT_MAW','trinity','SEISMIC_GAUNTLET'],
+ herrscher_of_the_void:['NASHORS_TOOTH','liandry','deathcap','void','BLOODLETTERS_CURSE','ASTRAL_ORB']}; // 空律是法师，固定法师装
 // 13 级时早已叠满的装备按进化后算；叠层装按「已叠好大半」算；主动装备在循环里自动使用
 const EVOLVED={MANAMUNE:'MURAMANA',archangel:'seraph'},ACTIVES=['RAVENOUS_HYDRA','PROFANE_HYDRA','TITANIC_HYDRA','STRIDEBREAKER','HEXTECH_GUNBLADE','HEXTECH_ROCKETBELT','ACTUALIZER','youmuu'];
 const args=process.argv.slice(2),hi=args.indexOf('--hero');
