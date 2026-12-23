@@ -14,11 +14,11 @@ window.createItemEffects=function(env,m){
 
  function deriveStats(u,s,ratio){base.deriveStats?.(u,s,ratio);
   if(own(u,'SOVEREIGN_CROWN')){let p=P('SOVEREIGN_CROWN'),k=Math.max(0,p.base_pct+p.takedown_pct*Math.min(p.takedown_max,u.crownTakedowns||0)-p.death_pct*(u.crownDeaths||0));u.crownPct=k;
-   for(let key of ['attack','ap','armor','mr','abilityHaste'])if(Number.isFinite(u[key]))u[key]*=1+k;if(Number.isFinite(u.attackSpeed))u.attackSpeed*=1+k;if(Number.isFinite(s?.hp))s.hp*=1+k/* 最大生命以 s.hp 为准，改 u.maxHp 会被覆盖 */;}
+   for(let key of ['attack','ap','armor','mr','abilityHaste'])if(Number.isFinite(u[key]))u[key]*=1+k;if(Number.isFinite(u.attackSpeed))u.attackSpeed+=(u.asRatio||0)*k;if(Number.isFinite(s?.hp))s.hp*=1+k/* 最大生命以 s.hp 为准，改 u.maxHp 会被覆盖 */;}
   if(own(u,'THUNDER_RING_BLADE')&&(u.thunderLethUntil||0)>now())u.armorPenFlat=(u.armorPenFlat||0)+P('THUNDER_RING_BLADE').lethality;
   if(own(u,'VOID_SPEAR')&&u.voidSpearStacks>0&&Number.isFinite(u.attackSpeed))u.attackSpeed+=(u.asRatio||u.baseAS||.625)*P('VOID_SPEAR').as_per_stack*u.voidSpearStacks;
   if(own(u,'EMBER_LANTERN')&&u.emberCount>0)u.ap*=1+P('EMBER_LANTERN').ap_pct_per_target*u.emberCount;
-  let T=now();if(own(u,'GALE_LONGBOW')&&u.gale&&u.gale.until>T){let p=P('GALE_LONGBOW');if(Number.isFinite(u.attackSpeed))u.attackSpeed*=1+p.as_per_stack*u.gale.stacks;if(u.gale.stacks>=p.max_stacks&&Number.isFinite(u.speed))u.speed*=1+p.full_move_pct}
+  let T=now();if(own(u,'GALE_LONGBOW')&&u.gale&&u.gale.until>T){let p=P('GALE_LONGBOW');if(Number.isFinite(u.attackSpeed))u.attackSpeed+=(u.asRatio||u.baseAS||.625)*p.as_per_stack*u.gale.stacks;if(u.gale.stacks>=p.max_stacks&&Number.isFinite(u.speed))u.speed*=1+p.full_move_pct}
   if(own(u,'DUSKVEIL_BLADE')&&(u.duskUntil||0)>T&&Number.isFinite(u.speed))u.speed*=1+P('DUSKVEIL_BLADE').move_pct;
   if(u.sickle&&u.sickle.until>T&&Number.isFinite(u.armor))u.armor=Math.max(0,u.armor-u.sickle.per*u.sickle.stacks)}
 

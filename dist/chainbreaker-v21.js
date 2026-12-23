@@ -468,7 +468,7 @@ window.installChainbreaker=function(m,env){
     u.speed*=1+(f.move_pct||0);if(u.claudeState.charging)u.speed*=1-C.heroParams.claude.Q.opus.self_slow
    }
    if((C.heroesV22||[]).includes(b.hero)&&active(u)){let add=0;run(u,b,()=>{const base=u.attack;m.v22.deriveUlt(u,b.hero,stats);add=u.attack-base});u.attack+=add}// run 会还原攻击力，借来的加成要补回去
-   if(b.hero==='masteryi'&&u.championState?.highlanderUntil>now())u.attackSpeed=Math.min(C.maxAttackSpeed,u.attackSpeed*(1+at(b.skill.bonusAS,u,3)));
+   if(b.hero==='masteryi'&&u.championState?.highlanderUntil>now())u.attackSpeed=Math.min(u.runeMaxAttackSpeed||C.maxAttackSpeed,u.attackSpeed+u.asRatio*at(b.skill.bonusAS,u,3));
   },
   bonusAS(u){return (charges(u)>0?P.P.bonus_as:0)+(transformed(u)?m.heroHooks.claude.bonusAS(u):0)},
   canMove(u){if(core.chainCasting(u)||u.hovState?.judgement)return false;if(active(u)?.hero==='sett'&&u.championState?.slam)return false;return delegate(u,'canMove')},

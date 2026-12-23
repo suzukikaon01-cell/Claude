@@ -18,4 +18,10 @@
  tune('ana',{P:{enemy_magic_tick_ap_ratio:[.12,.18]}});
  tune('great_sword',{Q1:{damage:[[80,110,140,170,200],[105,145,185,225,265]]},Q2:{damage:[[110,150,190,230,270],[145,195,245,295,345]]},Q3:{damage:[[150,210,270,330,390],[195,270,345,420,495]]},Q:{cooldown:[[12,11,10,9,8],[9,8,7,6,5]]},R:{cooldown:[[110,90,70],[90,75,60]]}},{0:{cd:[[12,11,10,9,8],[9,8,7,6,5]]},3:{cd:[[110,90,70],[90,75,60]]}});
  tune('riftknight',{P:{ad_ratio:[.6,.8]},Q:{ad_ratio:[1,1.2],cooldown:[[8,7.5,7,6.5,6],[7.5,7,6.5,6,5.5]]},W:{bonus_ad_ratio:[.6,.8]},E:{damage:[[70,110,150,190,230],[80,125,170,215,260]]}},{0:{adRatio:[1,1.2],cd:[[8,7.5,7,6.5,6],[7.5,7,6.5,6,5.5]]},2:{damage:[[70,110,150,190,230],[80,125,170,215,260]]}});
+ // 攻速上限 2.5；带致命节奏时为 3（runes-v8.js）
+ if(C.maxAttackSpeed===3)C.maxAttackSpeed=2.5;C.lethalTempoMaxAttackSpeed??=3;
+ // 攻速收益系数：装备、符文、技能写的攻速百分比，乘基础攻速（含成长）后再乘它（公式在 rules.js）。
+ C.attackSpeedGain??=.5;
+ // 猎空射速固定，额外攻速转攻击力的比例同步下调
+ for(const p of new Set([C.heroParams?.tracer,C.heroes?.tracer?.params]))if(p?.P?.as_to_ad===.5)p.P.as_to_ad=.35;
 })();

@@ -51,7 +51,7 @@ vayne:{
  E:({p})=>({t:`射出重弩箭，将目标击退 ${n(p.push)} 码。撞上墙壁时再造成一次伤害，并眩晕 ${n(p.stun)} 秒。计入圣银弩箭的次数。`,r:[D('伤害',{base:p.damage,bad:p.bonus_ad_ratio}),D('撞墙',{base:p.wall_damage,bad:p.wall_bonus_ad})],g:{speed:p.speed}}),
  R:({p})=>({t:`${L(p.duration)} 秒内攻击力提高 ${L(p.attack)}，闪避突袭冷却缩短 ${PC(p.q_cooldown)}，翻滚后隐身 ${n(p.stealth)} 秒（普攻或施放技能会现身）。期间参与击杀英雄，持续时间延长 ${n(p.extend)} 秒，不超过原本时长。`,range:false})},
 jinx:{
- P:({p})=>({t:`${n(p.window)} 秒内攻击过的英雄被击杀，或防御塔、水晶被摧毁时，移速提高 ${PC(p.speed)}，在 ${n(p.duration)} 秒内衰减；攻速提高 ${PC(p.attack_speed)}，最多 ${p.max} 层，可以超过攻速上限。`}),
+ P:({p})=>({t:`${n(p.window)} 秒内攻击过的英雄被击杀，或防御塔、水晶被摧毁时，移速提高 ${PC(p.speed)}，在 ${n(p.duration)} 秒内衰减；攻速提高 ${PC(p.attack_speed)}，最多 ${p.max} 层。`}),
  Q:({p})=>({t:`切换武器。机枪：每次普攻叠加攻速，最多 ${p.stacks} 层，持续 ${n(p.window)} 秒，第二、三层各为第一层的一半。火箭：每次普攻消耗 ${n(p.rocket_mana)} 法力，造成 ${PC(p.rocket_ratio)} 伤害并溅射周围 ${n(p.splash)} 码，距离增加 ${L(p.range_bonus)} 码，额外攻速的收益降低 ${PC(p.rocket_as)}。`,r:[V('机枪首层攻速',PC(p.stack))],cost:'无消耗',range:false}),
  W:({p})=>({t:`射出电磁波，命中第一个敌人，使其减速 ${PC(p.slow)}，持续 ${n(p.slow_duration)} 秒。额外攻速越高出手越快。`,r:[D('伤害',{base:p.damage,ad:p.ad_ratio})],g:{width:p.width,speed:p.speed,windup:`${n(p.cast[0])}～${n(p.cast[1])}`}}),
  E:({p})=>({t:`抛出 ${p.count} 枚夹子排成一行，${n(p.land+p.arm)} 秒后生效，${n(p.life)} 秒后自行爆炸。英雄踩中时爆炸，并被禁锢 ${n(p.root)} 秒。`,r:[D('伤害',{base:p.damage,ap:p.ap_ratio,type:'magic'})],g:{radius:p.radius}}),

@@ -21,7 +21,7 @@ const skill=o=>({maxRank:5,windup:0,recovery:0,damageType:'physical',heroOnly:fa
 C.heroes[ID]={name:'闪光',title:'时空特工',role:'AD 刺客 / 机动射手',color:'#ff9a2e',
  stats:{hp:P.BASE.hp_base,mana:0,attack:P.BASE.ad_base,ap:0,armor:P.BASE.armor_base,mr:P.BASE.mr_base,baseAS:P.BASE.as_base,asRatio:P.BASE.as_ratio,speed:P.BASE.move_speed,range:P.BASE.attack_range,hpRegen:3.5,manaRegen:0,
   growth:{hp:P.BASE.hp_growth,mana:0,attack:P.BASE.ad_growth,armor:P.BASE.armor_growth,mr:P.BASE.mr_growth,as:P.BASE.as_growth,hpRegen:.55,manaRegen:0}},
- passive:{name:'时间加速',desc:'对敌方英雄造成伤害获得时间能量：普攻每发命中+0.25，技能命中+6（每次施放一次，近战打击同样计入）；上限100，脱战5秒后每秒+3。能量满100时自动转化为1层额外闪现充能（最多储存1层）。普攻为双冲锋枪连射（射程285）：弹匣40发，固定0.75秒打完（不受攻速影响；额外攻速每1%转化为0.5点攻击力），每发单独结算，造成1+0.25×英雄等级+5%额外AD物理伤害，所有普攻特效（含纳沃利迅刃等非伤害效果）按10%效果触发（符文每4发触发/叠加一次），心之钢除外；打空或1.5秒未开火自动装填0.6秒。',params:P.P},
+ passive:{name:'时间加速',desc:'对敌方英雄造成伤害获得时间能量：普攻每发命中+0.25，技能命中+6（每次施放一次，近战打击同样计入）；上限100，脱战5秒后每秒+3。能量满100时自动转化为1层额外闪现充能（最多储存1层）。普攻为双冲锋枪连射（射程285）：弹匣40发，固定0.75秒打完（不受攻速影响；额外攻速每1%转化为0.35点攻击力），每发单独结算，造成1+0.25×英雄等级+5%额外AD物理伤害，所有普攻特效（含纳沃利迅刃等非伤害效果）按10%效果触发（符文每4发触发/叠加一次），心之钢除外；打空或1.5秒未开火自动装填0.6秒。',params:P.P},
  skills:[
   skill({key:'Q',name:'近战打击',icon:'拳',target:'direction',range:P.Q.range,cd:P.Q.cooldown,damage:P.Q.damage,adRatio:P.Q.ad_ratio,windup:0,recovery:0,
    desc:'立即向前方挥拳（无前摇、无后摇），对130码内前方最近的一名敌人造成40/60/80/100/120+100%AD物理伤害；打完立即进入换弹（0.6秒，弹匣已满时不换弹）。可打断普攻连射。'}),
