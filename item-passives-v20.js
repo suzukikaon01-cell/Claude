@@ -161,6 +161,7 @@ Object.assign(NAMED,{
  set('C_3082','40护甲；；坚如磐石；受到的普通攻击伤害降低'+(pp('C_3082').reduction_flat||5)+'+'+((pp('C_3082').reduction_per_max_hp||.0035)*100).toFixed(2).replace(/0+$/,'')+'%最大生命点，最多降低'+Math.round((pp('C_3082').reduction_cap||.2)*100)+'%。');
  set('C_3077','25攻击力；；顺劈；普攻对目标'+(pp('C_3077').cleave_radius||350)+'码内的其他敌人造成'+Math.round((pp('C_3077').cleave_ratio||.2)*100)+'%攻击力的物理伤害。；；新月；主动对'+(pp('C_3077').active_radius||450)+'码内敌人造成'+Math.round((pp('C_3077').active_ratio||1)*100)+'%攻击力的物理伤害（冷却'+(pp('C_3077').cooldown||10)+'秒）。');
  set('C_4632','40法术强度；25魔法抗性；；废除；格挡下一个敌方技能（冷却'+(pp('C_4632').spellshield_cd||40)+'秒）。');}
+Object.assign(NAMED,C.itemPassiveNames22||{}); // V22 端游同步后的说明
 const COLOR={physical:'#ff9a3c',magic:'#5aa9ff',true:'#ffffff',heal:'#6ee07a'};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const span=(c,t)=>'<span style="color:'+COLOR[c]+';font-weight:600">'+t+'</span>';
@@ -175,8 +176,8 @@ function html(it){let list=parse(it);if(!list.length)return '<p class="ip-none">
  return '<div class="ip-list">'+list.map(x=>{let active=/主动/.test(x.name);return '<div class="ip-item'+(active?' ip-active':'')+'"><div class="ip-name">'+esc(x.name.replace(/（主动）/,''))+'<em>'+(active?'主动':'唯一被动')+'</em></div><div class="ip-text">'+colorize(x.text)+'</div></div>'}).join('')+'</div>'}
 function names(id){let it=C.items.find(i=>i.id===id);return it?parse(it).filter(x=>!/主动/.test(x.name)).map(x=>x.name):[]}
 // 同名被动只生效一个：允许同时持有；拥有同名唯一被动的多件装备中，被动数量最多的那件生效（相同则装备栏靠前的生效），其余装备的被动不生效（属性照常）。
-const SKIP=new Set(['被动','兼容']);const nameCache=new Map;
-function namesOf(id){if(!nameCache.has(id))nameCache.set(id,names(id).filter(n=>!SKIP.has(n)));return nameCache.get(id)}
+const SKIP=new Set(['被动','兼容','帮助之手']);const nameCache=new Map;
+function namesOf(id){if(!nameCache.has(id))nameCache.set(id,[...new Set([...names(id).map(n=>n.replace(/\s*[(（].*$/,'')).filter(n=>n&&!SKIP.has(n)&&!/^盈能·/.test(n)),...(C.itemHiddenGroups22?.[id]||[])])]);return nameCache.get(id)}
 const supCache=new WeakMap;
 function suppressedSet(u){let ids=(u?.items||[]).map(x=>typeof x==='string'?x:x?.id).filter(Boolean),sig=ids.join('|'),c=supCache.get(u);if(c&&c.sig===sig)return c.set;
  let out=new Set,byName=new Map;ids.forEach((id,slot)=>{for(let n of namesOf(id)){let a=byName.get(n)||[];a.push({id,slot,count:namesOf(id).length});byName.set(n,a)}});

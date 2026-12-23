@@ -125,6 +125,33 @@
      return mode('exit','退出律者模式','Q2',s.energy/p.BASE.max_energy,Math.ceil(s.energy)+' 能量',!!s.judgement);
     break
    }
+   case 'nightveil':{
+    const s=u.v22State;if(!s)return;
+    if(i===0&&s.q)return timed(t,'slash'+(s.q.n+1),'叠步 · '+(s.q.n+1),s.q.start,s.q.until,'Q'+(s.q.n+1),s.q.next);
+    if(i===2&&s.mark)return timed(t,'thrust','冲向目标',s.mark.start,s.mark.until,'E2');
+    if(i===3&&s.r)return timed(t,'execute','断绫 · 收割',s.r.start,s.r.until,'R2',s.r.ready);
+    break
+   }
+   case 'sandstinger':{
+    const b=u.v22State?.burrow;
+    if(i===1&&b)return timed(t,'burst','破沙而出',b.start,b.until,'W2',b.start+.25);
+    break
+   }
+   case 'headhunter':{
+    const c=u.v22State?.chain;
+    if(i===3&&c)return timed(t,'execute','斩首令 · 再斩',c.start,c.until,'再斩');
+    break
+   }
+   case 'phantommoth':{
+    const q=u.v22State?.phantom;
+    if(i===1&&q)return timed(t,'cloak','回到幻影',q.start,q.until,'W2',q.start+p.W.delay);
+    break
+   }
+   case 'crimsonfang':{
+    const c=u.v22State?.claw;
+    if(i===0&&c)return timed(t,'slash'+(c.n+1),c.n===2?'撕咬':'裂爪',c.until-p.Q.window,c.until,c.n===2?'第二击':'第一击');
+    break
+   }
    case 'xuefeng':
     if(i===2&&u.xuefengState?.eActive&&p.E.toggle_enabled){
      const floor=p.E.auto_disable_hp_threshold_pct;
