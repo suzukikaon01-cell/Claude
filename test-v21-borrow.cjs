@@ -151,6 +151,17 @@ hero('emberweaver',({u,t,go,step})=>{
  t.x=u.x+400;t.stun=99;assert(go({x:t.x,y:t.y}));step(.6);let hp=t.hp;assert(hp<1e5,'zone ticks');assert(t.emberBurn?.[u.id]?.stacks>0,'burn stacks');
  step(2);assert(t.hp<hp,'keeps burning')
 });
+// V22 原创英雄
+hero('nightveil',({u,t,m,go,step})=>{assert(go());step(.4);let hp=t.hp;assert(hp<1e5,'first cut');assert(u.x>t.x,'behind');assert(!go(),'locked for 1s');step(.8);assert(m.chainbreaker.panel(u,3).ready);assert(go());step(.4);assert(t.hp<hp,'second dash')});
+hero('crimsonbell',({t,go,step})=>{assert(go());step(.3);let hp=t.hp;assert(hp<1e5);step(1);assert(t.hp<hp);assert(!t.bellEcho,'passive stays with its owner')});
+hero('sandstinger',({u,t,go,step})=>{assert(go());step(.25);assert(t.suppression>0);assert(u.untargetable>0);step(1.4);assert(t.hp<99900);assert(!(u.untargetable>0));assert(!t.sandPoison?.[u.id])});
+hero('headhunter',({u,t,go,step})=>{t.hp=t.maxHp=2500;t.hp=300;assert(go());step(.6);assert(t.hp<=0||t.death>0,'executed')});
+hero('phantommoth',({u,t,go,step})=>{assert(go());step(.3);assert(u.untargetable>0);step(1.3);assert(!(u.untargetable>0));assert(t.hp<99700)});
+hero('crimsonfang',({u,t,m,go,step})=>{t.hp=5e4;assert(go());step(.5);assert(t.hp<5e4);const v=u.lifesteal;assert(v>=.25,'moon '+v);step(5.2);assert((u.lifesteal||0)<v)});
+hero('longbolt',({t,go,step})=>{assert(go());step(.8);assert.equal(t.hp,1e5,'aiming');step(.6);assert(t.hp<1e5)});
+hero('wheelgunner',({u,t,a,go,step})=>{assert(go());step(.6);let hp=t.hp;assert(hp<1e5);assert(!a.attack(u,t));step(2.1);assert(t.hp<hp)});
+hero('stormplume',({t,go,step})=>{assert(go());step(.9);assert(t.hp<1e5);step(2.6)});
+hero('mountaincannon',({u,t,go,step})=>{t.x=u.x+300;assert(go({x:t.x,y:t.y}));step(1.42);assert(t.stun>0);let hp=t.hp;assert(hp<1e5);step(1.5);assert(t.hp<hp)});
 hero('chainbreaker',({u,t,a,S,go,step})=>{
  assert.equal(t.skills[3].stolenFrom,'lux');assert.notEqual(u.skills,t.skills);assert(go());step(1.15);
  assert.equal(t.hp,99525);assert.equal(t.chainState.stolen.hero,'lux');assert(!S.borrow)

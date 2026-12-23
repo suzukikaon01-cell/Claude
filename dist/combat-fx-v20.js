@@ -4,7 +4,7 @@
  * - 防御塔：锁定英雄时从塔顶连到目标的锁定光束和目标脚下准星（目标是我方时红色，否则金色），塔弹命中爆闪。
  * 事件驱动，只保存短生命周期的特效条目。 */
 (()=>{'use strict';
-const STYLE={garen:'blade',yasuo:'blade',masteryi:'blade',genji:'blade',xuefeng:'blade',longsword_hunter:'blade',great_sword:'heavy',riftknight:'heavy',khazix:'claw',darius:'axe',illaoi:'heavy',sett:'fist',anvil:'fist',dio:'fist',dva:'shot',zarya:'shot',ashe:'arrow',ana:'shot',lux:'magic',zero:'magic',claude:'magic',herrscher_of_the_void:'magic',emberweaver:'magic'};
+const STYLE={garen:'blade',yasuo:'blade',masteryi:'blade',genji:'blade',xuefeng:'blade',longsword_hunter:'blade',great_sword:'heavy',riftknight:'heavy',khazix:'claw',darius:'axe',illaoi:'heavy',sett:'fist',anvil:'fist',dio:'fist',dva:'shot',zarya:'shot',ashe:'arrow',ana:'shot',lux:'magic',zero:'magic',claude:'magic',herrscher_of_the_void:'magic',emberweaver:'magic',nightveil:'blade',crimsonbell:'magic',sandstinger:'claw',headhunter:'axe',phantommoth:'magic',crimsonfang:'claw',longbolt:'arrow',wheelgunner:'shot',stormplume:'arrow',mountaincannon:'shot'};
 const fx=[];let core=null,unitsFn=null,clock=()=>0;
 const push=f=>{fx.push(f);if(fx.length>160)fx.splice(0,fx.length-160)};
 function attach(c,units,now){if(!c||core===c)return;core=c;unitsFn=units;clock=now;

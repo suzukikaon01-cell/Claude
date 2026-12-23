@@ -101,7 +101,9 @@ window.installChainbreaker=function(m,env){
   darius:'v9State',illaoi:'v9State',ana:'v11State',dva:'v11State',zarya:'v11State',dio:'dioState',
   longsword_hunter:'longswordState',herrscher_of_the_void:'hovState',xuefeng:'xuefengState',
   anvil:'anvilState',great_sword:'greatswordState',genji:'genjiState',tracer:'tracerState',riftknight:'riftState',emberweaver:'emberState',
-  cassidy:'cassidyState',claude:'claudeState'};
+  cassidy:'cassidyState',claude:'claudeState',...Object.fromEntries((C.heroesV22||[]).map(id=>[id,'v22State']))};
+ // V22 原创英雄共用一套状态（u.v22State），借用时按同一套规则推进
+ const v22=u=>{const b=active(u);return b&&m.v22?.is(b.hero)?b:null};
  // 只有当前调用栈使用来源英雄的技能表。实体、装备、受击记录和击杀归属始终是借用者。
  // 转化系数只挂在借来的技能上，英雄的实际攻击力始终保持原值。
  function asOwner(u,fn){
@@ -266,7 +268,7 @@ window.installChainbreaker=function(m,env){
    case 'dva':return pilot(u)&&!u.v11State.callUntil;
    case 'cassidy':return !!u.cassidyState?.dead;
    case 'claude':return !u.claudeState.finisher&&!b.finishing;
-   default:return false
+   default:return !!m.v22?.recastReady(u,b.hero)
   }
  }
  function castLoan(u,b,i,point,opts){
@@ -305,7 +307,7 @@ window.installChainbreaker=function(m,env){
    case 'emberweaver':{let e=u.emberState;return !!(e&&(e.zones.length||e.shots.length||e.ignites.length||e.sprites.length))}
    // 无固定时长的形态切换：借用期内可多次换形，终结技打完或本体 R 转好后退出。
    case 'claude':return !!u.claudeState?.finisher||(!b.finishing&&u.cd[3]>0)||u.claudeState?.pending?.length>0;
-   default:return false
+   default:return !!m.v22?.is(b.hero)&&m.v22.ultActive(u,b.hero)
   }
  }
  function stepLoan(u,dt){
@@ -323,6 +325,7 @@ window.installChainbreaker=function(m,env){
    case 'longsword_hunter':case 'herrscher_of_the_void':case 'xuefeng':case 'anvil':
    case 'great_sword':case 'cassidy':case 'tracer':case 'claude':case 'riftknight':case 'emberweaver':
     delegate(u,'tick',dt);break;
+   default:if(v22(u))delegate(u,'tick',dt)
   }
   if(active(u)===b&&!ongoing(u,b))finish(u,'complete')
  }
@@ -351,7 +354,7 @@ window.installChainbreaker=function(m,env){
    case 'great_sword':case 'xuefeng':case 'anvil':case 'herrscher_of_the_void':case 'genji':case 'dva':
     return delegate(u,'beforeAttack')!==false;
    case 'claude':return !u.claudeState?.finisher;
-   default:return true
+   default:return v22(u)?delegate(u,'beforeAttack')!==false:true
   }
  }
  function interruptLoan(u,reason){
@@ -374,7 +377,7 @@ window.installChainbreaker=function(m,env){
    case 'masteryi':return left(u.championState.highlanderUntil,b.started);
    case 'dva':return left(u.v11State.bomb?.at,b.started);
    case 'zero':return left(u.zeroOverlimitUntil,b.started);
-   default:return 0
+   default:{const w=m.v22?.ultWindow(u,b.hero);return w?left(w.until,w.start):0}
   }
  }
  function panel(u,i){
@@ -416,6 +419,7 @@ window.installChainbreaker=function(m,env){
    if(!u.committedDash&&['DASH','LEAP'].includes(u.displacement?.type))u.displacement=null
   },
   displacementEnd(u,dash){
+   if(dash.abilityId===3&&v22(u))return delegate(u,'displacementEnd',dash);
    const hit=dash.chainImpact;if(!hit)return;
    const t=units().find(v=>v.id===hit.id);
    if(!foe(u,t)||t._life!==hit.life||!alive(u))return;
@@ -442,6 +446,7 @@ window.installChainbreaker=function(m,env){
    if(i===3&&b&&recastReady(u,b)){
     if(b.hero==='dio')return Math.max(0,m.temporal.active(u).started+C.heroParams.dio.R.second_cast_delay-now());
     if(b.hero==='claude')return b.nativeCd;
+    if(m.v22?.is(b.hero))return delegate(u,'cooldownRemaining',3,0)??0;
     return 0
    }
    return value
@@ -460,6 +465,7 @@ window.installChainbreaker=function(m,env){
     let f=C.heroParams.claude.FORMS[u.claudeState.form];u.color=f.color;
     u.speed*=1+(f.move_pct||0);if(u.claudeState.charging)u.speed*=1-C.heroParams.claude.Q.opus.self_slow
    }
+   if(b.hero==='crimsonfang'&&active(u))run(u,b,()=>m.heroHooks.crimsonfang.derive(u,stats));
    if(b.hero==='masteryi'&&u.championState?.highlanderUntil>now())u.attackSpeed=Math.min(C.maxAttackSpeed,u.attackSpeed*(1+at(b.skill.bonusAS,u,3)));
   },
   bonusAS(u){return (charges(u)>0?P.P.bonus_as:0)+(transformed(u)?m.heroHooks.claude.bonusAS(u):0)},

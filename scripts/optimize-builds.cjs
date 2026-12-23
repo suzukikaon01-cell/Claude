@@ -17,6 +17,8 @@ const TANKS=['garen','sett','dva','zarya','anvil','great_sword','illaoi'];
 // 人工指定的推荐出装（按购买顺序），重新评分时不覆盖。源氏：暴击流；腕豪：生命 + 攻击力
 const PINNED={genji:['DIMENSION_BLADE','infinity','VERDICT_SCIMITAR','DRAGON_EDGE','RECOIL_ARC','deathdance'],
  sett:['SPEAR_OF_SHOJIN','BLOOD_FIST','FORGED_HEART','GIANT_MAW','trinity','SEISMIC_GAUNTLET']};
+// 13 级时早已叠满的装备按进化后算；叠层装按「已叠好大半」算；主动装备在循环里自动使用
+const EVOLVED={MANAMUNE:'MURAMANA',archangel:'seraph'},ACTIVES=['RAVENOUS_HYDRA','PROFANE_HYDRA','TITANIC_HYDRA','STRIDEBREAKER','HEXTECH_GUNBLADE','HEXTECH_ROCKETBELT','ACTUALIZER','youmuu'];
 const args=process.argv.slice(2),hi=args.indexOf('--hero');
 if(hi>=0){optimizeHero(args[hi+1]);return}
 const make=require(path.join(ROOT,'test-harness.cjs'));const heroes=Object.keys(make().C.heroes);
@@ -29,7 +31,6 @@ function finish(){let table={};for(let id of heroes)if(PINNED[id])table[id]=PINN
 
 function optimizeHero(id){
  const make=require(path.join(ROOT,'test-harness.cjs'));const h=make(),I=h.env.ItemSystem,C=h.C;
- // 原出装：跳过 V21 出装表，取更早的推荐
  const prev=window_prev(h);const cur=(prev(id)||[]).filter(x=>I.get(x)).slice(0,6);
  const role=String(C.heroes[id].role||''),tank=TANKS.includes(id),fighter=!tank&&/战士|斗士|先手/.test(role)&&!AP_BURST.includes(id);
  const dmgType=(()=>{let n={physical:0,magic:0};for(let x of cur)if(n[I.get(x)?.category]!=null)n[I.get(x).category]++;let sk=(C.heroes[id].skills||[]).filter(x=>x.damageType);if(sk.length&&sk.every(x=>x.damageType==='magic')&&C.heroes[id].stats?.mana>0)return 'magic';if(!cur.length){for(let x of sk)if(n[x.damageType]!=null)n[x.damageType]++}return n.magic>n.physical?'magic':'physical'})();
@@ -47,16 +48,20 @@ function optimizeHero(id){
  const f=I.get(cur[0]),boots=types.length>1?(dmgType==='magic'?'B_3020':'B_3006'):f?.category==='magic'?'B_3020':f?.category==='defense'?'B_3047':'B_3006';
  const evalB=b=>{let r=score(h,id,[boots,...b]);return Math.pow(Math.max(1,r.dps),A)*Math.pow(r.ehp,1-A)};
  let build=tank?['heartsteel']:[],s0=evalB(build);
- for(let k=build.length;k<6;k++){let best=null,bv=-Infinity,bs=s0;for(let x of all){if(!ok(build,x))continue;if(!tank&&k<3&&I.get(x).category!==dmgType&&x!==SIG[id])continue;if(!tank&&!fighter&&I.get(x).category==='defense'&&build.filter(y=>I.get(y).category==='defense').length>=1)continue;let v=evalB([...build,x]),eff=(v/s0-1)/(I.get(x).cost/1000);if(eff>bv){bv=eff;best=x;bs=v}}if(!best)break;build.push(best);s0=bs}
- let sc=evalB(build),cs=evalB(cur);if(sc<cs&&!tank)build=cur.slice();
+ // 惰性筛选：每件装备第一次都完整评估；之后每一步只重算上一步效率靠前的 TOP 件（装备多了以后省一半以上时间）
+ const TOP=16,last=new Map;
+ for(let k=build.length;k<6;k++){let best=null,bv=-Infinity,bs=s0;const ranked=[...last].sort((a,b)=>b[1]-a[1]).map(e=>e[0]),keep=new Set(ranked.slice(0,TOP));for(let x of all){if(!ok(build,x)||last.has(x)&&!keep.has(x))continue;if(!tank&&k<3&&I.get(x).category!==dmgType&&x!==SIG[id])continue;if(!tank&&!fighter&&I.get(x).category==='defense'&&build.filter(y=>I.get(y).category==='defense').length>=1)continue;let v=evalB([...build,x]),eff=(v/s0-1)/(I.get(x).cost/1000);last.set(x,eff);if(eff>bv){bv=eff;best=x;bs=v}}if(!best)break;build.push(best);s0=bs}
+ // 至少好 3% 才换，避免推荐出装在几乎一样的方案之间来回变
+ let sc=evalB(build),cs=cur.length>=6?evalB(cur):0;if(sc<cs*1.03)build=cur.slice();
  return{id,build,cur:Math.round(cs),score:Math.round(Math.max(sc,cs))}}
 }
-function window_prev(h){const I=h.env.ItemSystem;let rec=I.recommended;return id=>{let t=h.env.RECOMMENDED_BUILDS_V21;let saved=t?.[id];if(t)delete t[id];let r=rec(id);if(t&&saved)t[id]=saved;return r}}
+// 对照的原出装：现在正在用的 V21 出装；没有时取更早的推荐
+function window_prev(h){const I=h.env.ItemSystem,t=h.env.RECOMMENDED_BUILDS_V21;return id=>t?.[id]||I.recommended(id)}
 function score(h,id,items,secs=12){
  // 同时对脆皮和坦克两种木桩评估输出（各打 secs 秒取平均），避免穿甲/破甲装被低估
  let a=score1(h,id,items,secs,{hp:3000,armor:80,mr:60}),b=score1(h,id,items,secs,{hp:5500,armor:300,mr:200});return {dps:(a.dps+b.dps)/2,ehp:a.ehp}}
 function score1(h,id,items,secs,T){
- let u=h.a.reset(id);u.level=13;u.skillRanks=[5,4,3,2];if((u.skills[3]?.maxRank||3)<2)u.skillRanks[3]=1;u.skillPoints=0;u.items=[...items];
+ let u=h.a.reset(id);u.level=13;u.skillRanks=[5,4,3,2];if((u.skills[3]?.maxRank||3)<2)u.skillRanks[3]=1;u.skillPoints=0;u.items=items.map(x=>EVOLVED[x]||x);const v22=h.a.m.itemEffects.state22?.(u);if(v22){v22.yuntal=.25;v22.roa=8;v22.hubris=3;v22.hubrisUntil=h.a.time+secs/2}
  for(let i=0;i<4;i++)try{h.a.m.onLearn(u,i)}catch(e){}h.a.recalc(u);u.hp=u.maxHp;u.mp=u.maxMana;if(u.resourceType==='ENERGY')u.energy=id==='claude'?0:u.maxEnergy;u.gold=0;
  // 木桩始终放在普攻够得着的距离内（近战射程短，固定 200 码会一直打不到）
  let t=h.a.enemy('garen',u.x+100,u.y);const reach=()=>Math.min(200,h.a.m.attackRange(u)+(t.radius||15)-2),near=()=>{u.x=t.x-(reach()-15);u.y=t.y};near();t.hp=t.maxHp=T.hp;t.armor=T.armor;t.mr=T.mr;t.baseArmor=T.armor;t.baseMr=T.mr;
@@ -65,6 +70,8 @@ function score1(h,id,items,secs,T){
   for(let i of [3,0,2,1]){if(u.skillRanks[i]>0&&!u.pendingCast&&!(u.castWindup>0)){try{if((h.a.m.abilityCooldownRemaining?.(u,i)??u.cd?.[i]??0)<=0)h.a.cast(u,i,{x:t.x,y:t.y,target:t})}catch(e){}}}
   // 麦克雷大招要按普攻开火：瞄准 1.2 秒后开火，否则会一直瞄到超时
   if(u.cassidyState?.dead&&h.a.time-u.cassidyState.dead.start>1.2)h.a.m.cassidy.fireDeadeye(u);
+  // 有伤害/增益的主动装备好了就用
+  if(!u.pendingCast)for(const x of ACTIVES)if(items.includes(x)&&!(h.a.m.itemEffects.activeCooldown(u,x)>0)){try{h.a.m.itemEffects.activate(u,x,{x:t.x,y:t.y,target:t})}catch(e){}near()}
   if(!u.pendingAttack&&u.attackCd<=0){try{h.a.attack(u,t)}catch(e){}}
   if(Math.hypot(u.x-t.x,u.y-t.y)>reach())near();
   h.step(.05,.05)}

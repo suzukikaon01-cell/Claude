@@ -33,6 +33,7 @@ const S={
  longsword_hunter:[620,99,null,0,66,3.3, 33,4.7, 32,2.05, .69,.69,.032,   8.5,.55],          // 近战决斗
  xuefeng:   [630,102, null,0,  66,3.4,  33,4.7, 32,2.05, .67,.67,.03,     8,.7]              // 近战刺客
 };
+Object.assign(S,C.heroStatsV22);// V22 原创英雄的数值写在 heroes-v22.js
 for(const [id,v] of Object.entries(S)){const h=C.heroes[id];if(!h?.stats)continue;const s=h.stats,g=s.growth??={};
  const [hp,hpG,mp,mpG,ad,adG,ar,arG,mr,mrG,as,asR,asG,r5,r5G,m5,m5G]=v;
  Object.assign(s,{hp,attack:ad,armor:ar,mr,hpRegen:r5});Object.assign(g,{hp:hpG,attack:adG,armor:arG,mr:mrG,hpRegen:r5G});

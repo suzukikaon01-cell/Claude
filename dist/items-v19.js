@@ -39,7 +39,7 @@ window.createItemEffects=function(env,m){
  function itemCooldownLeft(u,id){return Math.max(0,readyAt(u,id)-now())}
  let hudStamp=0;
  function updateHud(){let doc=typeof document!=='undefined'?document:null,box=doc?.getElementById?.('inventorySlots');if(!box?.children)return;let p=units().find(u=>u.player);if(!p)return;
-  [...box.children].forEach((b,i)=>{let id=p.items?.[i],id2=typeof id==='string'?id:id?.id,left=REVIVE_ITEMS[id2]||id2==='BLOOD_FIST'?itemCooldownLeft(p,id2):0,o=b.querySelector?.('.item-cd');
+  [...box.children].forEach((b,i)=>{let id=p.items?.[i],id2=typeof id==='string'?id:id?.id,left=REVIVE_ITEMS[id2]||id2==='BLOOD_FIST'?itemCooldownLeft(p,id2):m.itemEffects?.passiveCooldown22?.(p,id2)||0,o=b.querySelector?.('.item-cd');
    if(left>0){if(!o){o=doc.createElement('span');o.className='item-cd';o.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62);color:#fff;font:700 9px sans-serif;letter-spacing:-.5px;text-shadow:0 1px 2px #000;pointer-events:none;border-radius:inherit';if(b.style)b.style.position='relative';b.appendChild(o)}o.textContent=left>=60?Math.ceil(left/60)+'m':Math.ceil(left)+'';b.title=b.title.replace(/^(冷却 \S+ · )?/,'冷却 '+Math.ceil(left)+'秒 · ')}
    else if(o){o.remove();b.title=b.title.replace(/^冷却 \S+ · /,'')}})}
  const tick0=tick;tick=function(dt){tick0(dt);let T=now();if(T-hudStamp>=.2||T<hudStamp){hudStamp=T;try{updateHud()}catch{}}};

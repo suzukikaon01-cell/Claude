@@ -6,6 +6,7 @@
 (()=>{'use strict';
 const C=window.GAME_CONFIG;if(!C?.items)return;
 const UNIT=50,MAX_COMBINE=1100,MIN_COMBINE=50,FIXED={STORM_EDGE:3000,SIEGE_MAUL:3000,RECOIL_ARC:3000,BLOOD_FIST:3200,trinity:3333,RENDING_SICKLE:3200,twinguard:3000,NAVORI_FLICKERBLADE:2800,DRAGON_EDGE:3700,SEISMIC_GAUNTLET:3650,DEFENSE_MATRIX:3600,NANO_RIFLE:3650,PEACEKEEPER:3750,CHRONO_PISTOLS:3700,MULTIMODAL_PRISM:3650}/* 英雄专属装备统一定价 3600～3800 */;
+for(const[id,v]of Object.entries(C.livePrices22||{}))FIXED[id]??=v;FIXED.MEJAIS_SOULSTEALER??=1500;FIXED.SERYLDAS_GRUDGE??=3450; // V22 端游装备用端游价；赛瑞尔达保持原价（数值是你改过的）
 const GOLD={attack:35,ap:20,hp:2.67,mana:1.4,armor:20,mr:18,bonusAS:2500,crit:4000,lifesteal:3750,omnivamp:4000,movePct:3950,abilityHaste:26.67,armorPenPct:4000,magicPenPct:4000,magicPenFlat:31,armorPenFlat:30,baseHpRegenPct:300,healShieldPower:3000,tenacity:2000,slowResistance:1500,speed:12,baseManaRegenPct:200};
 // 不计入面板、但属于属性的隐藏加成（按属性计价）。
 const HIDDEN={DIMENSION_BLADE:{attack:C.items.find(i=>i.id==='DIMENSION_BLADE')?.params?.ex_attack??42}};
@@ -35,7 +36,7 @@ for(let it of C.items){let v=done.get(it.id);if(!Number.isFinite(v))continue;let
 C.itemPricingV19={unit:UNIT,maxCombine:MAX_COMBINE,fixed:FIXED};
 
 // 百分比护甲穿透传说装备（含黑色切割者）只能持有一件。
-const PCT_PEN=C.items.filter(i=>legendary(i)&&((i.stats?.armorPenPct||0)>0||i.id==='cleaver')).map(i=>i.id);
+const PCT_PEN=C.items.filter(i=>legendary(i)&&((i.stats?.armorPenPct||0)>0||i.id==='cleaver'||i.id==='TERMINUS')).map(i=>i.id);
 C.percentArmorPenItems=PCT_PEN;
 const I=window.ItemSystem;if(I?.validatePurchase){const v=I.validatePurchase;I.validatePurchase=(u,id,o={})=>{let r=v(u,id,o);if(!r?.ok||!PCT_PEN.includes(id))return r;let have=(u.items||[]).map(x=>typeof x==='string'?x:x?.id),q=I.quote?.(u,id),consumed=new Set((q?.used||[]).map(i=>have[i]));if(have.some((k,i)=>k!==undefined&&PCT_PEN.includes(k)&&!(q?.used||[]).includes(i)))return{ok:false,reason:'百分比穿甲装备只能持有一件'};return r}}
 })();
