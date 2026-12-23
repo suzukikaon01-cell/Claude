@@ -397,6 +397,6 @@
 {const C=window.GAME_CONFIG;for(const p of new Set([C?.heroParams?.dva,C?.heroes?.dva?.params]))if(p?.W)p.W.cooldown=1;const s=C?.heroes?.dva?.skills?.[1];if(s){s.cd=Array.isArray(s.cd)?s.cd.map(()=>1):1;if(s.cooldown!=null)s.cooldown=Array.isArray(s.cooldown)?s.cooldown.map(()=>1):1}}
 // V21 源氏攻速：基础 0.78 → 0.658，每级成长 5% → 3.33%（原来明显高于其他远程英雄，现在与艾希相同）；大招固定 0.68 秒一刀不受影响
 {const C=window.GAME_CONFIG,g=C?.heroes?.genji;for(const p of new Set([C?.heroParams?.genji,g?.params]))if(p?.BASE)Object.assign(p.BASE,{as_base:.658,as_ratio:.658,as_growth:.0333});for(const st of new Set([g?.stats,window.ChampionStats?.genji]))if(st){st.baseAS=.658;st.asRatio=.658;if(st.growth)st.growth.as=.0333}}
-// D.Va Q 加强：每枚直击 2/4/6/8/10+0.5% → 3/6/9/12/15+0.7% 额外生命，爆炸 1/2/3/4/5+0.25% → 2/3/4/5/6+0.35% 额外生命；攻击力加成不变。
-{const C=window.GAME_CONFIG;for(const p of new Set([C?.heroParams?.dva,C?.heroes?.dva?.params]))if(p?.Q)Object.assign(p.Q,{base_damage:[3,6,9,12,15,18],bonus_hp_ratio:.007,explosion_damage:[2,3,4,5,6,7],explosion_bonus_hp_ratio:.0035});
+// D.Va Q 加强：每枚直击 2/4/6/8/10+0.5% → 3/6/9/12/15+0.7% 额外生命，爆炸 1/2/3/4/5+0.25% → 2/3/4/5/6+0.35% 额外生命；攻击力加成不变。配置表里另外改过的数值不覆盖。
+{const C=window.GAME_CONFIG;for(const p of new Set([C?.heroParams?.dva,C?.heroes?.dva?.params]))if(p?.Q){const q=p.Q,old=(v,a)=>Array.isArray(v)&&a.every((x,i)=>v[i]===x);if(old(q.base_damage,[2,4,6,8,10]))q.base_damage=[3,6,9,12,15,18];if(old(q.explosion_damage,[1,2,3,4,5]))q.explosion_damage=[2,3,4,5,6,7];if(q.bonus_hp_ratio===.005)q.bonus_hp_ratio=.007;if(q.explosion_bonus_hp_ratio===.0025)q.explosion_bonus_hp_ratio=.0035}
  const s=C?.heroes?.dva?.skills?.[0];if(s){if(Array.isArray(s.damage))s.damage=[3,6,9,12,15,18].slice(0,s.damage.length);if('bonusHpRatio' in s)s.bonusHpRatio=.007}}

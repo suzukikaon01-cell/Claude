@@ -20,12 +20,9 @@ const HERO={
  herrscher_of_the_void:(u,m)=>{let z=u.hovState||{};return[{name:'律者能量',value:z.energy||0,max:P('herrscher_of_the_void').BASE.max_energy,color:z.mode?'#ffd76a':'#ab85ea',tag:'碎片 '+(z.fragments||0)+(m?.hov?' · 强化R '+m.hov.available(u):'')}]},
  cassidy:(u,m,t)=>{let z=u.cassidyState||{},p=P('cassidy').P;return[ammo(z.ammo??p.magazine,p.magazine,z.reloadUntil||0,p.reload,t)]},
  tracer:(u,m,t)=>{let z=u.tracerState||{},p=P('tracer'),extra=z.bonusBlink||0;return[ammo(z.ammo??p.P.magazine,p.P.magazine,z.reloadUntil||0,p.P.reload,t),{name:'闪现',value:(z.charges??p.W.charges_max)+extra,max:p.W.charges_max+extra,color:'#5ec8ff',pips:true},{name:'时间能量',short:'能量',value:z.energy||0,max:p.P.energy_max,color:'#ffb347'}]},
- nightveil:(u,m,t)=>{let z=u.v22State||{};return[{name:'影丝',value:z.threadUntil>t?z.threads||0:0,max:P('nightveil').P.max,color:'#b9a2ff',pips:true}]},
- longbolt:(u,m,t)=>{let z=u.v22State||{},max=P('longbolt').P.every-1;return[{name:'校准',value:z.tuned?max:Math.min(max,z.shots||0),max,color:'#b8f0bd',pips:true}]},
- wheelgunner:(u,m,t)=>{let z=u.v22State||{};return[{name:'热量',value:z.heatUntil>t?z.heat||0:0,max:P('wheelgunner').P.max,color:'#ff8f3a',pips:true}]},
- stormplume:(u,m,t)=>{let z=u.v22State||{};return[{name:'静电',value:z.count||0,max:P('stormplume').P.every-1,color:'#9fd0ff',pips:true}]},
  chainbreaker:(u,m,t)=>{let z=u.chainState||{};return[{name:'强化普攻',value:z.charged>t?z.charges||0:0,max:P('chainbreaker').P.max_charges,color:'#ffb347',pips:true}]}
 };
+for(const pack of window.HERO_UI_V22||[])Object.assign(HERO,pack.bars({P,ammo}));
 function rows(u,m,time){
  if(!u||u.type!=='hero'||u.dvaBomb||u.spiritOwner||u.tentacle||!C.heroes[u.hero])return[];
  let list=[];

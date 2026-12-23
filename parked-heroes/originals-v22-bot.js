@@ -1,8 +1,8 @@
-/* V22 原创英雄的人机连招。写法和 bot-ai-v21.js 里的 H 表相同：combo 对英雄出招、farm 清兵、def 躲不掉时的保命手段、flee 逃跑、want/gap 站位距离。
+/* 十名原创英雄的人机连招（已停用，见 README.md）。写法和 bot-ai-v21.js 里的 H 表相同：combo 对英雄出招、farm 清兵、def 躲不掉时的保命手段、flee 逃跑、want/gap 站位距离。
  * 上下文 c 的方法见 bot-ai-v21.js 的 context()。noFarm 是清兵打野时不用的技能（位移、控制留给对英雄）。 */
 (()=>{'use strict';
 const C=window.GAME_CONFIG;
-window.BOT_V22={
+addBotsV22({
  order:{nightveil:[0,2,1],crimsonbell:[0,2,1],sandstinger:[0,2,1],headhunter:[0,2,1],phantommoth:[0,2,1],crimsonfang:[0,1,2],longbolt:[0,2,1],wheelgunner:[0,1,2],stormplume:[1,0,2],mountaincannon:[0,2,1]},
  // 正在前摇的技能：别人的人机据此提前躲
  wind:{nightveil:{2:{k:'line',len:520,w:44,v:1250}},crimsonbell:{0:{k:'spot',r:115},3:{k:'self',r:310,big:1}},sandstinger:{0:{k:'line',len:215,w:200}},headhunter:{0:{k:'line',len:480,w:90,v:1300},1:{k:'self',r:195},2:{k:'line',len:560,w:50,v:1450,cc:1}},
@@ -113,5 +113,5 @@ window.BOT_V22={
     if(c.on(0)&&c.d<=740&&c.weave&&c.mana>.25&&c.good(0,{delay:.95,r:130},.42))return c.cast(0,c.lead({delay:.95}));return false},
    def(c,h){if(!c.on(2)||!(h.big||h.cc)||h.kind==='homing')return false;const p=side(c,h,260);return p?c.cast(2,{x:2*c.u.x-p.x,y:2*c.u.y-p.y}):false},
    flee(c){return c.on(2)&&c.d<320?c.cast(2,c.t):c.on(1)&&c.d<420&&c.cast(1,c.u)}};
-  return H}};
+  return H}});
 })();

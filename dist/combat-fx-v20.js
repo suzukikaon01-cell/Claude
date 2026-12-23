@@ -4,13 +4,13 @@
  * - 防御塔：锁定英雄时从塔顶连到目标的锁定光束和目标脚下准星（目标是我方时红色，否则金色），塔弹命中爆闪。
  * 事件驱动，只保存短生命周期的特效条目。 */
 (()=>{'use strict';
-const STYLE={garen:'blade',yasuo:'blade',masteryi:'blade',genji:'blade',xuefeng:'blade',longsword_hunter:'blade',great_sword:'heavy',riftknight:'heavy',khazix:'claw',darius:'axe',illaoi:'heavy',sett:'fist',anvil:'fist',dio:'fist',dva:'shot',zarya:'shot',ashe:'arrow',ana:'shot',lux:'magic',zero:'magic',claude:'magic',herrscher_of_the_void:'magic',emberweaver:'magic',nightveil:'blade',crimsonbell:'magic',sandstinger:'claw',headhunter:'axe',phantommoth:'magic',crimsonfang:'claw',longbolt:'arrow',wheelgunner:'shot',stormplume:'arrow',mountaincannon:'shot'};
+const STYLE={garen:'blade',yasuo:'blade',masteryi:'blade',genji:'blade',xuefeng:'blade',longsword_hunter:'blade',great_sword:'heavy',riftknight:'heavy',khazix:'claw',darius:'axe',illaoi:'heavy',sett:'fist',anvil:'fist',dio:'fist',dva:'shot',zarya:'shot',ashe:'arrow',ana:'shot',lux:'magic',zero:'magic',claude:'magic',herrscher_of_the_void:'magic',emberweaver:'magic'};
 const fx=[];let core=null,unitsFn=null,clock=()=>0;
 const push=f=>{fx.push(f);if(fx.length>160)fx.splice(0,fx.length-160)};
 function attach(c,units,now){if(!c||core===c)return;core=c;unitsFn=units;clock=now;
  c.on('DamageApplied',e=>{if(!(e.amount>0||e.absorbed>0)||e.itemEffect||e.runeProc||e.deferred)return;let us=unitsFn(),s=us.find(u=>u.id===e.sourceId),t=us.find(u=>u.id===e.targetId);if(!s||!t)return;let T=clock();
   if(s.type==='tower'||s.type==='nexus'){push({kind:'towerHit',tid:t.id,x:t.x,y:t.y,start:T,end:T+.35,team:s.team});return}
-  if(s.type!=='hero'||!e.basic)return;let st=STYLE[s.hero]||(s.range>200?'shot':'blade'),a=Math.atan2(t.y-s.y,t.x-s.x);
+  if(s.type!=='hero'||!e.basic)return;let st=STYLE[s.hero]||window.GAME_CONFIG?.heroes?.[s.hero]?.hitStyle||(s.range>200?'shot':'blade'),a=Math.atan2(t.y-s.y,t.x-s.x);
   push({kind:'hit',tid:t.id,style:st,x:t.x,y:t.y,angle:a,start:T,end:T+(st==='heavy'||st==='axe'?.32:.24),color:s.color||'#e8f4ff',crit:!!e.critical,flip:((s.fxFlip=!s.fxFlip))?1:-1})});
  c.on('AbilityCommitted',e=>{if(typeof e.abilityId!=='number'||e.abilityId<0)return;let s=unitsFn().find(u=>u.id===e.sourceId);if(!s||s.type!=='hero')return;let T=clock();s.poseCastV20={i:e.abilityId,at:T};push({kind:'cast',id:s.id,x:s.x,y:s.y,angle:s.angle||0,start:T,end:T+.3,color:s.color||'#e8f4ff',ult:e.abilityId===3})})}
 function arc(ctx,r,a0,a1,w,c){ctx.beginPath();ctx.arc(0,0,r,a0,a1);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}

@@ -5,9 +5,10 @@ const test=(name,fn)=>{fn();n++;console.log('PASS resource bars: '+name)};
 const names=(id,edit)=>{const u=h.reset(id);h.step(.05);edit?.(u);return Array.from(R.rows(u,a.m,a.time),r=>r.name)};
 const want={ashe:['法力','专注'],garen:[],lux:['法力'],zero:['法力'],yasuo:['剑意','旋风'],masteryi:['法力','双重打击'],khazix:['法力'],sett:['豪意'],genji:['弹药'],darius:['法力'],illaoi:['法力'],ana:['法力','弹药'],
  dva:['矩阵'],zarya:['能量','弹药'],dio:['能量'],longsword_hunter:['气刃'],herrscher_of_the_void:['律者能量'],xuefeng:[],anvil:['能量'],great_sword:['法力'],claude:['能量'],cassidy:['弹药'],chainbreaker:['法力','强化普攻'],riftknight:[],emberweaver:['法力'],tracer:['弹药','闪现','时间能量'],
- nightveil:['能量','影丝'],crimsonbell:['法力'],sandstinger:[],headhunter:[],phantommoth:['法力'],crimsonfang:[],longbolt:['法力','校准'],wheelgunner:['法力','热量'],stormplume:['法力','静电'],mountaincannon:['法力']};
+ akali:['能量'],zed:['能量'],katarina:[],talon:['法力'],ekko:['法力'],fizz:['法力'],vayne:['法力'],jinx:['法力'],caitlyn:['法力','爆头'],ezreal:['法力','咒能'],dmon:[]};
 test('every hero shows its own resources',()=>{for(const id of Object.keys(C.heroes)){assert(want[id],id+' 没有登记资源');assert.deepEqual(names(id),want[id],id)}});
 test('values are finite and inside the bar',()=>{for(const id of Object.keys(C.heroes)){const u=h.reset(id);h.step(.05);for(const r of R.rows(u,a.m,a.time)){assert(Number.isFinite(r.value)&&r.max>0,id+' '+r.name);assert(r.value>=0&&r.value<=r.max+1e-6,`${id} ${r.name} ${r.value}/${r.max}`);assert(!/NaN|undefined/.test(R.text([r])),id+' '+R.text([r]))}}});
+test('D.Mon: 机甲显示屏障和燃料，驾驶员显示弹药和充能',()=>{const u=h.reset('dmon');u.skillRanks=[1,1,1,0];h.step(.05);assert.deepEqual(names2(u),['屏障','燃料']);a.m.v22.state(u).form='pilot';assert.deepEqual(names2(u),['弹药','机甲充能']);function names2(u){return Array.from(R.rows(u,a.m,a.time),r=>r.name)}});
 test('live values',()=>{let u=h.reset('sett');u.championState={grit:100,gritEntries:[]};u.grit=100;let r=R.rows(u,a.m,a.time)[0];assert.equal(r.value,100);assert.equal(r.max,u.maxHp*.5);
  u=h.reset('yasuo');u.championState={flow:100,qStacks:2,qExpires:a.time+3};r=R.rows(u,a.m,a.time);assert.equal(r[0].color,'#ffffff');assert.equal(r[1].value,2);
  u=h.reset('cassidy');u.cassidyState={ammo:0,reloadUntil:a.time+C.heroParams.cassidy.P.reload/2};r=R.rows(u,a.m,a.time)[0];assert(Math.abs(r.loading-.5)<1e-9);assert(/换弹/.test(R.text([r])));

@@ -89,15 +89,14 @@ window.installTracer=function(m,env){
   let best=null,bd=1e9;for(let t of units()){if(!foeUnit(u,t)||t.untargetable>0||!live(t))continue;let d=dist(u,t);if(d>q.range+(t.radius||0))continue;
    let da=Math.abs(((Math.atan2(t.y-u.y,t.x-u.x)-a)%TAU+TAU*1.5)%TAU-Math.PI);if(da>q.half_angle&&d>(u.radius||22)+(t.radius||0))continue;if(d<bd){bd=d;best=t}}
   if(best){let dmg=at(q.damage,u,0)+q.ad_ratio*(u.attack||0);if(m.deal(best,dmg,u,'physical',{event:e,once:true,hitIndex:'melee:'+best.id,abilityId:0})){core.emit('AbilityHit',u,best,{castId:e?.castId,abilityId:0});if(best.type==='hero'){s.lastCombat=now();if(!s.skillHitCast.has(e?.castId)){s.skillHitCast.add(e?.castId);gain(u,P.P.energy_skill)}}}}
-  fx(u,{kind:'melee',x:u.x,y:u.y,angle:a,life:.25});if(s.ammo<P.P.magazine&&!(best?.type==='hero'&&u.kineticAt===now())/* 时空脉冲枪·动能装填：命中英雄时直接补弹，不进入换弹 */){s.reloadUntil=0;startReload(u)}sound(u,180,.08)}
- let audio=null;function sound(u,f,d,type='square'){if(!u?.player||typeof AudioContext==='undefined')return;try{audio??=new AudioContext();let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.value=.02;g.gain.exponentialRampToValueAtTime(.0005,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+  fx(u,{kind:'melee',x:u.x,y:u.y,angle:a,life:.25});if(s.ammo<P.P.magazine&&!(best?.type==='hero'&&u.kineticAt===now())/* 时空脉冲枪·动能装填：命中英雄时直接补弹，不进入换弹 */){s.reloadUntil=0;startReload(u)}}
 
  m.registerBehavior(ID,(u,c,sk,e)=>{let s=S(u),a=c.angle??Math.atan2((c.p?.y??u.y)-u.y,(c.p?.x??u.x+1)-u.x);
   if(c.i===0)melee(u,a,e);
   if(c.i===1){u.cd[1]=0;if(s.bonusBlink>0)s.bonusBlink--;else{if(s.charges>=P.W.charges_max)s.nextCharge=now()+P.W.recharge;s.charges=Math.max(0,s.charges-1);if(!s.nextCharge)s.nextCharge=now()+P.W.recharge}
-   let from={x:u.x,y:u.y},to={x:u.x+Math.cos(a)*P.W.distance,y:u.y+Math.sin(a)*P.W.distance};u.pendingAttack=null;core.startDisplacement(u,to,{type:'BLINK',duration:0,source:u,abilityId:1});u.angle=a;fx(u,{kind:'blink',x0:from.x,y0:from.y,x1:u.x,y1:u.y,life:.45});sound(u,1400,.06,'sine')}
-  if(c.i===2){recall(u,e);sound(u,500,.3,'sine')}
-  if(c.i===3){s.bomb={state:'fly',x:u.x,y:u.y,angle:a,travel:0,event:e,start:now()};sound(u,260,.2)}
+   let from={x:u.x,y:u.y},to={x:u.x+Math.cos(a)*P.W.distance,y:u.y+Math.sin(a)*P.W.distance};u.pendingAttack=null;core.startDisplacement(u,to,{type:'BLINK',duration:0,source:u,abilityId:1});u.angle=a;fx(u,{kind:'blink',x0:from.x,y0:from.y,x1:u.x,y1:u.y,life:.45});}
+  if(c.i===2){recall(u,e);}
+  if(c.i===3){s.bomb={state:'fly',x:u.x,y:u.y,angle:a,travel:0,event:e,start:now()};}
  },{attackTiming:{windup:.12,recovery:.08}});
 
  m.heroHooks[ID]={
@@ -111,7 +110,7 @@ window.installTracer=function(m,env){
   // 冲锋枪：固定 0.75 秒打完 40 发（不随攻速变化）；每发按一次普攻结算（普攻特效按 on_hit_scale 比例生效）
   attackInterval:(u)=>P.P.empty_time/P.P.magazine*Math.min(1,Math.pow((u.baseAS||P.BASE.as_base)/Math.max(.01,u.attackSpeed),P.P.as_scaling)),
   attackPacket(u,t,p){if(!p||!Number.isFinite(p.damage))return;let s=S(u);p.bullets=1;p.onHitScale=P.P.on_hit_scale;p.runeEvery=P.P.rune_every;let mul=(u.attack>0?p.damage/u.attack:1)/* 保留暴击等倍率 */;p.damage=mul*(P.P.bullet_base+P.P.bullet_per_level*(u.level||1)+P.P.bullet_bonus_ad_ratio*bonusAD(u))},
-  attackRelease(u,t,p){let s=S(u);if(t?.type==='hero'&&t.team!==u.team)s.lastCombat=now();let per=P.P.empty_time/P.P.magazine*Math.min(1,Math.pow((u.baseAS||P.BASE.as_base)/Math.max(.01,u.attackSpeed),P.P.as_scaling)),gap=now()-(s.lastShot??-99),n=gap>.25?1:Math.max(1,Math.min(4,Math.round(gap/per)));n=Math.min(n,s.ammo);s.ammo=Math.max(0,s.ammo-n);s.lastShot=now();for(let k=1;k<n;k++){if(!live(t))break;m.basicImpact(u,t,{...p,impacted:false,event:{...p.event,attackProcClaimed:false},hitIndex:'tracer-b'+k+'-'+now()})}if(s.ammo<=0)startReload(u);s.side=!s.side;fx(u,{kind:'burst',x:u.x,y:u.y,tx:t.x,ty:t.y,n:1,side:(s.side=!s.side)?1:-1,life:.08});sound(u,s.qUntil>now()?1500:1200,.025)},
+  attackRelease(u,t,p){let s=S(u);if(t?.type==='hero'&&t.team!==u.team)s.lastCombat=now();let per=P.P.empty_time/P.P.magazine*Math.min(1,Math.pow((u.baseAS||P.BASE.as_base)/Math.max(.01,u.attackSpeed),P.P.as_scaling)),gap=now()-(s.lastShot??-99),n=gap>.25?1:Math.max(1,Math.min(4,Math.round(gap/per)));n=Math.min(n,s.ammo);s.ammo=Math.max(0,s.ammo-n);s.lastShot=now();for(let k=1;k<n;k++){if(!live(t))break;m.basicImpact(u,t,{...p,impacted:false,event:{...p.event,attackProcClaimed:false},hitIndex:'tracer-b'+k+'-'+now()})}if(s.ammo<=0)startReload(u);s.side=!s.side;fx(u,{kind:'burst',x:u.x,y:u.y,tx:t.x,ty:t.y,n:1,side:(s.side=!s.side)?1:-1,life:.08});},
   attackHit(u,t,p){if(t?.type!=='hero'||t.team===u.team)return;let s=S(u);s.lastCombat=now();gain(u,P.P.energy_aa)},
   reduceDamage(t,value,src){if(S(t).rewind)return 0;if(src&&src.team!==t.team)S(t).lastCombat=now();return value},
   tick(u,dt){let s=S(u),t=now();

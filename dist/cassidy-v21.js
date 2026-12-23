@@ -62,9 +62,9 @@ window.installCassidy=function(m,env){
   let best=null,bd=Infinity;for(let t of units()){if(!foeUnit(u,t))continue;let dx=t.x-u.x,dy=t.y-u.y,along=dx*cos+dy*sin;if(along<0||along>q.range+(t.radius||20))continue;let side=Math.abs(-dx*sin+dy*cos);if(side>(t.radius||20)+q.bullet_radius)continue;if(!los(u,t))continue;if(along<bd){bd=along;best=t}}
   let end=best?{x:u.x+cos*bd,y:u.y+sin*bd}:{x:u.x+cos*q.range,y:u.y+sin*q.range};
   let crit=false;if(best){crit=critRoll(u);m.deal(best,(at(q.damage,u,0)+q.bonus_ad_ratio*bonusAD(u))*(crit?critMult(u):1),u,'physical',{event:f.event,once:true,hitIndex:'fan'+k,abilityId:0,displayCritical:crit,critical:crit})}
-  fx(u,{kind:'tracer',x0:u.x,y0:u.y,x1:end.x,y1:end.y,hit:!!best,life:.16});f.fired++;spend(u);u.angle=f.angle;sound(u,1100-k*40,.03)}
+  fx(u,{kind:'tracer',x0:u.x,y0:u.y,x1:end.x,y1:end.y,hit:!!best,life:.16});f.fired++;spend(u);u.angle=f.angle;m.sfx?.(u,'fan',{gap:.02})}
  // ---- E：闪光弹 ----
- function explode(u,b){let e=P.E;fx(u,{kind:'flashbang',x:b.x,y:b.y,r:e.radius,life:.45});for(let t of units()){if(!foeUnit(u,t)||dist(t,b)>e.radius+(t.radius||0))continue;
+ function explode(u,b){let e=P.E;m.sfx?.(u,'flash');fx(u,{kind:'flashbang',x:b.x,y:b.y,r:e.radius,life:.45});for(let t of units()){if(!foeUnit(u,t)||dist(t,b)>e.radius+(t.radius||0))continue;
   let ok=m.deal(t,at(e.damage,u,2)+e.bonus_ad_ratio*bonusAD(u),u,'physical',{event:b.event,once:true,hitIndex:'flash',abilityId:2});if(!ok)continue;core.emit('AbilityHit',u,t,{castId:b.event?.castId,abilityId:2});
   if(ccImmune(t))continue;m.slow(t,e.slow,e.slow_duration,u);if(t.type==='hero'){if(e.interrupt_dash&&t.displacement&&['DASH','LEAP','BLINK'].includes(t.displacement.type)&&(t.displacement.sourceId??t.id)===t.id){t.displacement=null;core.spatial?.update?.(t);fx(u,{kind:'deadMiss',x:t.x,y:t.y,life:.4})}t.groundedUntil=Math.max(t.groundedUntil||0,now()+e.ground_duration);t.cassidyFlashed=now()+e.ground_duration}}}
  // ---- R：神枪手 ----
@@ -88,15 +88,14 @@ window.installCassidy=function(m,env){
  function shoot(u,item,event){let d={event},r=P.R,n=0,L=item.L,t=L.t;if(!item.lockedOk||!lockable(u,t)){fx(u,{kind:'deadMiss',x:t.x,y:t.y,life:.5});return}
    let wall=!los(u,t),blk=blocker(u,t);if(wall&&!blk){let wp=wallPoint(u,t);fx(u,{kind:'deadShot',x0:u.x,y0:u.y,x1:wp.x,y1:wp.y,life:.35});return}
    let mult=item.mult,hitT=blk||t,dmg=(at(r.damage,u,3)+at(r.bonus_ad_ratio,u,3)*ChampionRules.ultimateAD(u,'bonus'))*mult,structure=['tower','nexus','inhibitor'].includes(hitT.type),missDmg=structure?0:at(r.missing_hp_ratio,u,3)*Math.max(0,(hitT.maxHp||0)-(hitT.hp||0));if(hitT.team!==u.team){let crit=false;dmg+=missDmg;if(structure||hitT.type==='monster')dmg*=r.pve_ratio;if(m.deal(hitT,dmg,u,'physical',{event:d.event,once:true,hitIndex:'deadeye:'+t.id,abilityId:3,displayCritical:crit,critical:crit})){n++;core.emit('AbilityHit',u,hitT,{castId:d.event?.castId,abilityId:3})}}fx(u,{kind:'deadShot',x0:u.x,y0:u.y,x1:hitT.x,y1:hitT.y,life:.35})
-  fx(u,{kind:'muzzle',x:u.x,y:u.y,angle:Math.atan2(t.y-u.y,t.x-u.x),life:.25,big:true});sound(u,180,.18);u.angle=Math.atan2(t.y-u.y,t.x-u.x)}
+  fx(u,{kind:'muzzle',x:u.x,y:u.y,angle:Math.atan2(t.y-u.y,t.x-u.x),life:.25,big:true});m.sfx?.(u,'deadShot',{gap:.03});u.angle=Math.atan2(t.y-u.y,t.x-u.x)}
  function cancelDeadeye(u){let s=S(u);if(s.dead){s.dead=null;fx(u,{kind:'deadCancel',x:u.x,y:u.y,life:.4})}}
- let audio=null;function sound(u,f,d){if(!u?.player||typeof AudioContext==='undefined')return;try{audio??=new AudioContext();let o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=f;g.gain.value=.025;g.gain.exponentialRampToValueAtTime(.0005,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
  m.registerBehavior(ID,(u,c,sk,e)=>{let s=S(u),a=c.angle??Math.atan2((c.p?.y??u.y)-u.y,(c.p?.x??u.x+1)-u.x);
   if(c.i===0){s.fan={angle:a,event:e,fired:0,total:s.ammo,next:now()};fx(u,{kind:'fanSpin',x:u.x,y:u.y,life:s.ammo*P.Q.interval+.1})}
   if(c.i===1){let w=P.W,to={x:u.x+Math.cos(a)*w.distance,y:u.y+Math.sin(a)*w.distance};s.roll={until:now()+w.duration,angle:a,from:{x:u.x,y:u.y}};if(w.reset_q&&u.cd)u.cd[0]=0;s.fan=null;core.startDisplacement(u,to,{type:'DASH',duration:w.duration,source:u,abilityId:1});fx(u,{kind:'roll',x:u.x,y:u.y,angle:a,life:w.duration+.25})}
   if(c.i===2){let e2=P.E,d=Math.min(e2.range,Math.hypot((c.p?.x??u.x)-u.x,(c.p?.y??u.y)-u.y)),tx=u.x+Math.cos(a)*d,ty=u.y+Math.sin(a)*d;s.flash.push({x0:u.x,y0:u.y,x:tx,y:ty,start:now(),land:now()+Math.max(.12,d/e2.speed),event:e})}
-  if(c.i===3){let r=P.R;s.dead={start:now(),until:now()+r.max_charge,event:e,locks:[],angle:a};s.dead.locks=units().filter(t=>lockable(u,t)).sort((x,y)=>dist(u,x)-dist(u,y)).slice(0,r.max_targets).map(t=>({t,since:now(),prog:0}));s.fan=null;u.target=null;refill(u);if(P.R.reset_q&&u.cd)u.cd[0]=0;sound(u,300,.4)}
+  if(c.i===3){let r=P.R;s.dead={start:now(),until:now()+r.max_charge,event:e,locks:[],angle:a};s.dead.locks=units().filter(t=>lockable(u,t)).sort((x,y)=>dist(u,x)-dist(u,y)).slice(0,r.max_targets).map(t=>({t,since:now(),prog:0}));s.fan=null;u.target=null;refill(u);if(P.R.reset_q&&u.cd)u.cd[0]=0;}
  },{attackTiming:{windup:.2,recovery:.12}});
 
  m.heroHooks[ID]={
@@ -105,7 +104,7 @@ window.installCassidy=function(m,env){
   canMove(u){return true},
   beforeAttack(u){let s=S(u);if(s.dead||s.volley||s.fan||(s.roll&&s.roll.until>now()))return false;if(s.reloadUntil||s.ammo<=0){startReload(u);return false}},
   attackProfile:()=>({windup:.2,recovery:.12,projectileSpeed:P.P.projectile_speed}),
-  attackRelease(u,t,p){spend(u);fx(u,{kind:'muzzle',x:u.x,y:u.y,angle:Math.atan2(t.y-u.y,t.x-u.x),life:.12});sound(u,900,.04)},
+  attackRelease(u,t,p){spend(u);fx(u,{kind:'muzzle',x:u.x,y:u.y,angle:Math.atan2(t.y-u.y,t.x-u.x),life:.12});},
   attackPacket(u,t,p){if(p&&Number.isFinite(p.damage))p.damage*=P.P.aa_ad_ratio},
   attackHit(u,t,p){if(p?.critical&&t?.type==='hero'&&t.team!==u.team&&u.cd?.[1]>0)u.cd[1]=Math.max(0,u.cd[1]-P.P.crit_w_refund)},
   reduceDamage(t,value,source,type){if(type==='true')return value;let s=S(t);if(s.dead)value*=1-P.R.damage_reduction;return s.roll&&s.roll.until>now()?value*(1-P.W.damage_reduction):value},
@@ -119,7 +118,7 @@ window.installCassidy=function(m,env){
    if(s.dead){if(core.hardLocked(u)||u.silence>0)cancelDeadeye(u);else{for(let L of s.dead.locks){L.lost=!lockable(u,L.t);if(!L.lost){if((L.prog||0)>=P.R.lock_time)L.charge=(L.charge||0)+dt;L.prog=Math.min(P.R.lock_time,(L.prog||0)+dt)}}
      m.slow(u,s.dead.until-t<=P.R.end_window?P.R.move_slow_end:P.R.move_slow,.12,u,null,'cassidy-deadeye');
      if(s.dead.locks.length<P.R.max_targets)for(let v of units().filter(v=>lockable(u,v)&&!s.dead.locks.some(L=>L.t===v)).sort((a,b)=>dist(u,a)-dist(u,b)).slice(0,P.R.max_targets-s.dead.locks.length))s.dead.locks.push({t:v,since:t,prog:0});
-     if(Math.floor((t-s.dead.start)*6)!==s.dead.beat){s.dead.beat=Math.floor((t-s.dead.start)*6);sound(u,320+260*(chargeMult(u)-1)*2,.05)}
+     if(Math.floor((t-s.dead.start)*6)!==s.dead.beat){s.dead.beat=Math.floor((t-s.dead.start)*6);m.sfx?.(u,'lock')}
      if(t>=s.dead.until)fireDeadeye(u)}}},
   interrupt(u){cancelDeadeye(u);S(u).fan=null},
   reset(u){let s=S(u);s.volley=null;s.ammo=P.P.magazine;s.reloadUntil=0;s.fan=null;s.roll=null;s.flash=[];s.dead=null},

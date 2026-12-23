@@ -13,7 +13,9 @@ const SIG={genji:'DRAGON_EDGE',anvil:'SEISMIC_GAUNTLET',dva:'DEFENSE_MATRIX',ana
 // 坦克/肉装英雄：只从防御装中选，第1件固定心之钢。
 // 以法强爆发为主的近战英雄：按法师出装（前三件输出、整套最多一件防御装）
 const AP_BURST=['chainbreaker'];
-const TANKS=['garen','sett','dva','zarya','anvil','great_sword','illaoi'];
+// 靠一套连招秒人的刺客：输出只算 4 秒（从技能全好开始的一套），否则 12 秒的木桩会选出一直平砍的攻速装；法术刺客固定出法术装
+const BURST={akali:'magic',katarina:'magic',ekko:'magic',fizz:'magic',zed:'physical',talon:'physical'};
+const TANKS=['garen','sett','dva','dmon','zarya','anvil','great_sword','illaoi'];
 // 人工指定的推荐出装（按购买顺序），重新评分时不覆盖。源氏：暴击流；腕豪：生命 + 攻击力
 const PINNED={genji:['DIMENSION_BLADE','infinity','VERDICT_SCIMITAR','DRAGON_EDGE','RECOIL_ARC','deathdance'],
  sett:['SPEAR_OF_SHOJIN','BLOOD_FIST','FORGED_HEART','GIANT_MAW','trinity','SEISMIC_GAUNTLET']};
@@ -37,6 +39,7 @@ function optimizeHero(id){
  const A=tank?.35:fighter?.5:.7;
  // 技能全是魔法伤害但没有法力值的非坦克英雄（如 Claude、虚空掌控者）：物理、法术两套都算，取评分高的
  const magicOnly=(C.heroes[id].skills||[]).filter(x=>x.damageType),types=!tank&&magicOnly.length&&magicOnly.every(x=>x.damageType==='magic')&&!(C.heroes[id].stats?.mana>0)?['physical','magic']:[dmgType];
+ if(BURST[id])types.splice(0,types.length,BURST[id]);
  let out=null;for(const type of types){const r=run(type);if(!out||r.score>out.score)out=r}
  console.log(JSON.stringify(out));
  function run(dmgType){
@@ -45,8 +48,8 @@ function optimizeHero(id){
  const ug=x=>(I.get(x)?.uniqueGroups||[]).filter(g=>g&&g!=='none'&&!['spellblade','tear'].includes(g));
  const pctPen=new Set(C.percentArmorPenItems||[]);
  const ok=(b,x)=>!b.includes(x)&&!(group(x)&&b.some(y=>group(y)===group(x)))&&!ug(x).some(g=>b.some(y=>ug(y).includes(g)))&&!(pctPen.has(x)&&b.some(y=>pctPen.has(y)));
- const f=I.get(cur[0]),boots=types.length>1?(dmgType==='magic'?'B_3020':'B_3006'):f?.category==='magic'?'B_3020':f?.category==='defense'?'B_3047':'B_3006';
- const evalB=b=>{let r=score(h,id,[boots,...b]);return Math.pow(Math.max(1,r.dps),A)*Math.pow(r.ehp,1-A)};
+ const f=I.get(cur[0]),boots=types.length>1||BURST[id]?(dmgType==='magic'?'B_3020':'B_3006'):f?.category==='magic'?'B_3020':f?.category==='defense'?'B_3047':'B_3006';
+ const evalB=b=>{let r=score(h,id,[boots,...b],BURST[id]?4:12);return Math.pow(Math.max(1,r.dps),A)*Math.pow(r.ehp,1-A)};
  let build=tank?['heartsteel']:[],s0=evalB(build);
  // 惰性筛选：每件装备第一次都完整评估；之后每一步只重算上一步效率靠前的 TOP 件（装备多了以后省一半以上时间）
  const TOP=16,last=new Map;
@@ -67,7 +70,9 @@ function score1(h,id,items,secs,T){
  let t=h.a.enemy('garen',u.x+100,u.y);const reach=()=>Math.min(200,h.a.m.attackRange(u)+(t.radius||15)-2),near=()=>{u.x=t.x-(reach()-15);u.y=t.y};near();t.hp=t.maxHp=T.hp;t.armor=T.armor;t.mr=T.mr;t.baseArmor=T.armor;t.baseMr=T.mr;
  let dealt=0;h.a.m.core.on('DamageApplied',e=>{if(e.sourceId===u.id&&e.targetId===t.id)dealt+=e.amount||0});
  for(let k=0;k<secs/.05;k++){if(t.hp<=0||t.death>0)t.death=0;/* 木桩被秒后立刻复活，否则装备越强评分越低 */if(t.hp<T.hp*.4)t.hp=T.hp;t.armor=T.armor;t.mr=T.mr;u.hp=u.maxHp;if(u.mp<u.maxMana*.5)u.mp=u.maxMana;
-  for(let i of [3,0,2,1]){if(u.skillRanks[i]>0&&!u.pendingCast&&!(u.castWindup>0)){try{if((h.a.m.abilityCooldownRemaining?.(u,i)??u.cd?.[i]??0)<=0)h.a.cast(u,i,{x:t.x,y:t.y,target:t})}catch(e){}}}
+  // D.Mon 的 Q/W/E 再按一次是收起：机枪打完再放，屏障只为放突进斩举起，放完就收
+  const mech=id==='dmon'?u.v22State:null,V=mech&&h.a.m.v22.HERO.dmon;if(mech?.guard&&!V.strikeReady(u))V.lower(u);
+  for(let i of [3,0,2,1]){if(mech&&(i===2||i===0&&(mech.gun||mech.guard)||i===1&&(mech.gun||mech.guard||!V.strikeReady(u))))continue;if(u.skillRanks[i]>0&&!u.pendingCast&&!(u.castWindup>0)){try{if((h.a.m.abilityCooldownRemaining?.(u,i)??u.cd?.[i]??0)<=0)h.a.cast(u,i,{x:t.x,y:t.y,target:t})}catch(e){}}}
   // 麦克雷大招要按普攻开火：瞄准 1.2 秒后开火，否则会一直瞄到超时
   if(u.cassidyState?.dead&&h.a.time-u.cassidyState.dead.start>1.2)h.a.m.cassidy.fireDeadeye(u);
   // 有伤害/增益的主动装备好了就用
