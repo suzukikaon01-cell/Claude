@@ -108,7 +108,7 @@ window.installHeroesV22=function(m,env){
    attackStart(u,t,p,w){H.attackStart?.(u,t,p,w)},attackPacket(u,t,p){H.attackPacket?.(u,t,p)},attackHit(u,t,p){H.attackHit?.(u,t,p)},
    ...(H.attackRequest?{attackRequest:(u,t,o)=>H.attackRequest(u,t,o)}:{}),
    bonusRange:u=>H.bonusRange?H.bonusRange(u):0,bonusAS:u=>H.bonusAS?H.bonusAS(u):0,
-   reduceDamage(u,value,source,type,meta){return H.reduceDamage?.(u,value,source,type,meta)??value},
+   reduceDamage(u,value,source,type,meta,raw){return H.reduceDamage?.(u,value,source,type,meta,raw)??value},
    derive(u,s){if(d.res==='ENERGY'){u.resourceType='ENERGY';u.maxEnergy=Pr(u).BASE.max_energy+(H.extraEnergy?.(u)||0);u.energy=Math.min(u.maxEnergy,Math.max(0,u.energy??u.maxEnergy))}H.derive?.(u,s)},
    projectileImpact(p,t){const u=p.source;if(!u||p.v22===undefined)return;H.projectile?.(u,p,t)},
    projectileWall(p){H.wall?.(p.source,p)},projectileExpire(p){H.expire?.(p.source,p)},

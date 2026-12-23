@@ -4,7 +4,10 @@
  let snapshot=window.CONFIG_SNAPSHOT;
  try{let pinned=sessionStorage.getItem('rift-resume-config');if(pinned){sessionStorage.removeItem('rift-resume-config');snapshot=JSON.parse(pinned)}}catch{}
  if(!snapshot?.version||!snapshot.config)throw Error('V9.1配置不可用：请检查Excel校验报告');
- window.CONFIG_SNAPSHOT=freeze(snapshot);window.GAME_CONFIG=copy(snapshot.config.C);window.RUNE_DATA_V8=copy(snapshot.config.runes);
+ window.CONFIG_SNAPSHOT=freeze(snapshot);window.GAME_CONFIG=copy(snapshot.config.C);
+ // 联盟英雄的技能距离、宽度、弹速 = 端游数值 × 这个比例（普攻距离、移速、全图大招的射程和弹速仍用地图比例 0.65）
+ window.GAME_CONFIG.lolSkillScale=.55;
+ window.RUNE_DATA_V8=copy(snapshot.config.runes);
  window.ChampionStats=Object.fromEntries(Object.entries(GAME_CONFIG.heroes).map(([id,h])=>[id,h.stats]));window.ChampionAbilities=Object.fromEntries(Object.entries(GAME_CONFIG.heroes).map(([id,h])=>[id,h.skills]));
  let state='lobby',pending=null;
  window.ConfigRuntime={version:snapshot.version,snapshot,params:snapshot.config.params,setState(v){state=v;document.documentElement.dataset.matchConfig=snapshot.version},beforeStart(hero,difficulty){if(pending){sessionStorage.setItem('rift-auto-start',JSON.stringify({hero,difficulty}));location.reload();return false}return true},resume(saved){if(!saved.configVersion){alert('此存档来自旧版数值系统，请开始新对局。');return false}if(saved.configVersion!==snapshot.version){let old=saved.configSnapshot;if(!old||old.version!==saved.configVersion){alert('存档配置快照缺失，未切换到其他版本。');return false}sessionStorage.setItem('rift-resume-config',JSON.stringify(old));sessionStorage.setItem('rift-auto-resume','1');location.reload();return false}return true},pending:()=>pending};

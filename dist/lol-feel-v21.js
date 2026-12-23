@@ -1,12 +1,13 @@
 /* V21 端游手感（在 skill-scale-v21.js、yasuo-feel-v21.js 之后加载）：艾希、盖伦、拉克丝、易大师、卡兹克、瑟提、德莱厄斯、俄洛伊，以及亚索的普攻。
- * 时间直接用端游秒数；距离、宽度、弹速按本作统一比例 ×0.65。伤害、冷却秒数、蓝耗不变。
+ * 时间直接用端游秒数；技能的距离、宽度、弹速按联盟技能比例 lolSkillScale（见 config-v9.js）；
+ * 普攻距离、普攻弹速、强化普攻加的射程和艾希 R 的弹速用地图比例 ×0.65。伤害、冷却秒数、蓝耗不变。
  * 普攻距离：端游从双方身体边缘算起，本作从自己的中心算到目标边缘，所以再加上自己的身体半径 22。
  * 普攻前摇 = 端游前摇占比 ÷ 基础攻速，随攻速同比缩短；盖伦、诺手只缩短一半（端游规则）。
  * 端游没有公布、按感觉取的值：腕豪 R 冲向目标的时间 0.3 秒、扛起跳跃 0.93 秒、落地后滑行 0.27 秒（总时长 1.5 秒与 1.23 秒落地是端游值），
  *   拉克丝 W 的减速曲线，卡兹克 E 的飞行时间 0.5 秒（沿用原值），俄洛伊 W 跃向目标的时间（等于普攻前摇）。 */
 (()=>{'use strict';
 const C=window.GAME_CONFIG;if(!C||C.lolFeelV21)return;
-const K=.65,BODY=22,k=v=>+(v*K).toFixed(4),H=C.heroes,P=C.heroParams;
+const K=C.lolSkillScale??.65,MAP=.65,BODY=22,k=v=>+(v*K).toFixed(4),g=v=>+(v*MAP).toFixed(4),H=C.heroes,P=C.heroParams;
 const L=C.lolFeelV21={factor:K,body:BODY,ids:['ashe','garen','lux','yasuo','masteryi','khazix','sett','darius','illaoi',...Object.keys(C.lolAttackV22||{})],attack:{}};
 // 普攻：[端游距离, 前摇占比, 弹速, 攻速对前摇的影响]
 const ATTACK={...C.lolAttackV22,ashe:[600,.2193,2500],garen:[175,.18,0,.5],lux:[550,.15625,1600],yasuo:[175,.22],masteryi:[175,.24375],khazix:[125,.2005],sett:[125,.2143],darius:[175,.2,0,.5],illaoi:[125,.375/1.75]};
@@ -15,17 +16,17 @@ const ATTACK={...C.lolAttackV22,ashe:[600,.2193,2500],garen:[175,.18,0,.5],lux:[
 L.rapid=.35;L.windupPct={zero:.18,genji:.18,ana:.2,dva:.2,zarya:.2,dio:.2,longsword_hunter:.2,herrscher_of_the_void:.18,xuefeng:.2,anvil:.2,great_sword:.24,claude:.18,cassidy:.2,chainbreaker:.18,riftknight:.2,emberweaver:.2,tracer:.2,...C.windupPctV22};
 const both=(id,slot,values)=>{for(const p of new Set([P[id],H[id]?.params]))if(p)Object.assign(p[slot]??={},values)};
 for(const [id,[range,pct,missile,modifier]] of Object.entries(ATTACK)){const h=H[id];if(!h)continue;
- h.stats.range=k(range)+BODY;both(id,'BASE',{attack_range:h.stats.range});
- L.attack[id]={windup:+(pct/(h.stats.baseAS||.625)).toFixed(4),modifier:modifier??1,projectileSpeed:missile?k(missile):undefined}}
+ h.stats.range=g(range)+BODY;both(id,'BASE',{attack_range:h.stats.range});
+ L.attack[id]={windup:+(pct/(h.stats.baseAS||.625)).toFixed(4),modifier:modifier??1,projectileSpeed:missile?g(missile):undefined}}
 const S=(id,i,values)=>H[id]&&Object.assign(H[id].skills[i],values);
 const none={windup:0,recovery:0},rad=v=>v*Math.PI/180;
 // 艾希
 S('ashe',0,none);
 S('ashe',1,{windup:.25,recovery:0,range:k(1200),projectileRadius:k(10),projectileSpeed:k(2000),arrowGap:rad(4.625),cone:H.ashe.skills[1].arrows.map(n=>(n-1)*rad(4.625))});
 S('ashe',2,{windup:.25,recovery:0,visionRadius:k(1000),projectileSpeed:k(1400)});
-S('ashe',3,{windup:.25,recovery:0,projectileRadius:k(130),projectileSpeed:k(1500),maxSpeed:k(2100),acceleration:k(200),radius:k(400),stunFrom:k(800),stunDistance:k(2800),stunStep:k(200)});
+S('ashe',3,{windup:.25,recovery:0,projectileRadius:k(130),projectileSpeed:g(1500),maxSpeed:g(2100),acceleration:g(200),radius:k(400),stunFrom:g(800),stunDistance:g(2800),stunStep:g(200)});
 both('ashe','W',{cast_range:k(1200),projectile_speed:k(2000)});both('ashe','E',{reveal_radius:k(1000),projectile_speed:k(1400)});
-both('ashe','R',{arrow_radius:k(130),projectile_speed_initial:k(1500),projectile_speed_max:k(2100),explosion_radius:k(400)});
+both('ashe','R',{arrow_radius:k(130),projectile_speed_initial:g(1500),projectile_speed_max:g(2100),explosion_radius:k(400)});
 // 盖伦
 S('garen',0,none);S('garen',1,none);S('garen',2,{...none,radius:k(325),range:k(325)});S('garen',3,{windup:.435,recovery:0,range:k(400)});
 both('garen','E',{radius:k(325)});both('garen','R',{cast_range:k(400)});
@@ -43,20 +44,20 @@ both('masteryi','Q',{mark_interval:.231,exit_delay:.165,exit_distance:k(75),chai
 S('khazix',0,{windup:.25,recovery:0,range:k(325)});
 S('khazix',1,{windup:.25,recovery:0,range:k(1025),radius:k(275),projectileRadius:k(70),projectileSpeed:k(1700)});
 S('khazix',2,{...none,range:k(700),radius:k(300)});S('khazix',3,none);
-both('khazix','P',{isolation_radius:k(375)});both('khazix','Q',{range:k(325),evolve_range_bonus:k(50),evolve_range_total:k(375),evolve_attack_range_bonus:k(50)});
+both('khazix','P',{isolation_radius:k(375)});both('khazix','Q',{range:k(325),evolve_range_bonus:k(50),evolve_range_total:k(375),evolve_attack_range_bonus:g(50)});
 both('khazix','E',{range:k(700),evolve_range_bonus:k(200)});both('khazix','R',{recast_delay:2});
 // 腕豪
 S('sett',0,none);
 S('sett',1,{windup:0,recovery:.75,range:k(720),back:k(25),width:k(620),nearWidth:k(300),centerWidth:k(70)});
 S('sett',2,{windup:.25,recovery:.25,range:k(450),width:k(280),totalLength:k(900)});
 S('sett',3,{...none,range:k(400),radius:k(600),travel:k(600)});delete H.sett.skills[3].flightSpeed;
-both('sett','P',{bonus_range:k(50)});both('sett','Q',{bonus_range:k(50),empower_duration:5});both('sett','W',{windup:.75});
+both('sett','P',{bonus_range:g(50)});both('sett','Q',{bonus_range:g(50),empower_duration:5});both('sett','W',{windup:.75});
 both('sett','E',{width:k(280),length:k(900),windup:.25,lock:.25,pull_to:k(150)});
 both('sett','R',{range:k(400),radius:k(600),leap_distance:k(600),slide_distance:k(250),epicenter:k(125),dash_time_max:.3,leap_time:.93,slide_time:.27});
 // 德莱厄斯
 S('darius',0,{windup:.75,recovery:0,range:k(460),radius:k(460),innerRadius:k(240)});S('darius',1,none);
 S('darius',2,{windup:.25,recovery:0,range:k(535),cone:rad(50)});S('darius',3,{windup:.3667,recovery:0,range:k(475)});
-both('darius','Q',{outer_radius:k(460),inner_radius:k(240),windup:.75});both('darius','W',{empower_duration:4,range_bonus:k(25)});
+both('darius','Q',{outer_radius:k(460),inner_radius:k(240),windup:.75});both('darius','W',{empower_duration:4,range_bonus:g(25)});
 both('darius','E',{range:k(535),fan_angle:50,pull_distance_in_front:k(150),lock:.4});both('darius','R',{range:k(475),windup:.3667,backswing:.25,landing_target_distance:k(150)});
 // 俄洛伊
 S('illaoi',0,{windup:.75,recovery:0,range:k(802.75),width:k(200)});S('illaoi',1,none);

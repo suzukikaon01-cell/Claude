@@ -66,6 +66,8 @@ window.createBotAI=function(m,env){
  // ---------- 威胁 ----------
  // 敌方正在前摇的技能：k 形状，len 距离，w 宽度，r 半径，big 需要用保命技能躲，cc 带控制
  const WIND={sett:{1:{k:'line',len:468,w:330,big:1},2:{k:'line',len:292,w:182,cc:1}},darius:{0:{k:'ring',r:299,inner:150},2:{k:'line',len:348,w:200,cc:1},3:{k:'unit',big:1}},garen:{3:{k:'unit',big:1}},illaoi:{0:{k:'line',len:522,w:130},2:{k:'line',len:617,w:65,v:1235,cc:1},3:{k:'self',r:325,big:1}},lux:{0:{k:'line',len:806,w:91,v:780,cc:1},2:{k:'spot',r:201},3:{k:'line',len:2210,w:130,big:1}},ana:{1:{k:'line',len:500,w:44,v:1000,cc:1}},ashe:{1:{k:'line',len:600,w:260,v:1300},3:{k:'line',len:1800,w:168,v:1100,big:1,cc:1}},zero:{3:{k:'self',r:675,big:1}},dio:{1:{k:'spot',r:150},3:{k:'spot',r:150,big:1,cc:1}},zarya:{3:{k:'spot',r:270,big:1,cc:1}},genji:{2:{k:'line',len:375,w:110}},yasuo:{0:{k:'line',len:292,w:60}},herrscher_of_the_void:{1:{k:'spot',r:165,cc:1},3:{k:'line',len:650,w:620,big:1}},emberweaver:{0:{k:'line',len:700,w:60,v:1300},2:{k:'spot',r:200},3:{k:'spot',r:300,big:1}},khazix:{1:{k:'line',len:666,w:91,v:1105}},great_sword:{}};
+ // 联盟英雄的技能距离按 lolSkillScale 换算（表里写的是地图比例 ×0.65 的数值；艾希大招射程和弹速不变）
+ const rg=v=>v*(C.lolSkillScale??.65)/.65;for(const id of ['ashe','garen','lux','yasuo','khazix','sett','darius','illaoi'])for(const i in WIND[id]){const w=WIND[id][i];for(const k of ['len','w','v','r','inner'])if(w[k]&&!(id==='ashe'&&+i===3&&k!=='w'))w[k]=rg(w[k])}
  if(window.BOT_V22)Object.assign(WIND,BOT_V22.wind);
  function threats(u){let out=[],T=now(),R=u.radius||22,add=o=>out.push(o);
   for(let p of env.shots()){let src=p?.source;if(!src||src.team===u.team||p.dead||p.healing&&!p.damage)continue;let d=dist(p,u);if(d>1300)continue;
@@ -134,14 +136,14 @@ window.createBotAI=function(m,env){
  H.ashe={farm:{1:3},gap:.92,
   combo(c){let{u,t}=c;
    if(c.on(0)&&(u.focusStacks||0)>=(u.skills[0].requiredFocus||4)&&c.inAA&&(c.after||u.attackCd>.1))return c.cast(0,u);
-   if(c.on(3)&&c.lock<.3&&!blockers(u,t,70,{heroesOnly:true})){let o={speed:1100,delay:.25,r:84},peel=c.d<240&&c.tMelee&&c.mine<.5;if(peel||c.d>280&&c.d<1500&&(c.lethal([1,3],aaDps(u,t)*2)||c.go&&c.hp<.6||c.pals(900,t).length>1&&c.hp<.8)&&c.good(3,o,.55))return c.cast(3,c.lead(o))}
-   if(c.on(1)&&c.d<=760&&c.weave&&(c.d>c.range||c.after||c.stance==='flee'||c.d<230)&&(c.mana>.3||c.hp<.4))return c.cast(1,c.lead({speed:1300,delay:.25}));return false}};
+   if(c.on(3)&&c.lock<.3&&!blockers(u,t,rg(70),{heroesOnly:true})){let o={speed:1100,delay:.25,r:rg(84)},peel=c.d<240&&c.tMelee&&c.mine<.5;if(peel||c.d>280&&c.d<1500&&(c.lethal([1,3],aaDps(u,t)*2)||c.go&&c.hp<.6||c.pals(900,t).length>1&&c.hp<.8)&&c.good(3,o,.55))return c.cast(3,c.lead(o))}
+   if(c.on(1)&&c.d<=rg(760)&&c.weave&&(c.d>c.range||c.after||c.stance==='flee'||c.d<230)&&(c.mana>.3||c.hp<.4))return c.cast(1,c.lead({speed:rg(1300),delay:.25}));return false}};
  H.garen={farm:{2:2},gap:.55,
   combo(c){let{u,t}=c,r=c.dmg(3);
    if(u.spin>0){if(c.on(3)&&r>=ehp(t)&&c.d<=u.skills[3].range+(t.radius||22)){c.cast(2,u)}return true}
    if(c.on(3)&&r>=ehp(t)&&c.d<=u.skills[3].range+(t.radius||22))return c.cast(3,t);
    if(c.on(0)&&!(u.empowered>0)&&(c.inAA?c.after:c.d<620&&c.go))return c.cast(0,u); // Q：追人加速，贴身时当重置普攻
-   if(c.on(2)&&c.d<=185&&!(u.empowered>0)&&c.weave)return c.cast(2,u);           // 沉默打出去之后再转
+   if(c.on(2)&&c.d<=rg(185)&&!(u.empowered>0)&&c.weave)return c.cast(2,u);           // 沉默打出去之后再转
    if(c.on(1)&&c.d<420&&c.taken>.06)return c.cast(1,u);return false},
   def(c,h){return c.on(1)&&(h.big||h.cc||c.taken>.08)&&c.cast(1,c.u)},
   flee(c){return c.on(0)?c.cast(0,c.u):c.on(1)&&c.taken>.04&&c.cast(1,c.u)}};
@@ -149,9 +151,9 @@ window.createBotAI=function(m,env){
   combo(c){let{u,t}=c,own=(m.areas?.()||[]).find(a=>a.source===u&&a.kind==='luxE');
    if(own&&now()>=c.b.next){let inIt=dist(own,t)<=own.radius+(t.radius||22)*.5,v=vel(t),f={x:t.x+v.vx*.2,y:t.y+v.vy*.2};if(inIt&&(dist(own,f)>own.radius-10||c.lock>0||c.lethal([2])||u.pendingCast?.i===3))return c.cast(2,u)}
    if(u.pendingCast)return false;
-   if(c.on(3)){let ks=units().filter(v=>hero(v)&&v.team!==u.team&&alive(v)&&dist(u,v)<2100&&env.sees(u,v)&&dmg(u,3,v)>=ehp(v)&&sure(u,v,{delay:1,r:65})>=(c.k.r>4?.34:.1))[0];if(ks)return c.cast(3,lead(u,ks,{delay:1}));if(c.lock>=.85&&(c.hp<.65||c.lethal([2,3],aaDps(u,t)))&&!c.on(2))return c.cast(3,t)} // 定住 → E → R
-   if(c.on(2)&&!own&&c.d<=700){if(c.lock>.3)return c.cast(2,t);if((!c.on(0)||c.mana>.6)&&c.mana>.35&&c.good(2,{speed:780,delay:.25,r:190},.6))return c.cast(2,c.lead({speed:780,delay:.25}))}
-   if(c.on(0)&&c.lock<.2&&c.d<=780&&blockers(u,t,46)<2&&c.good(0,{speed:780,delay:.25,r:45},.6))return c.cast(0,c.lead({speed:780,delay:.25}));
+   if(c.on(3)){let ks=units().filter(v=>hero(v)&&v.team!==u.team&&alive(v)&&dist(u,v)<rg(2100)&&env.sees(u,v)&&dmg(u,3,v)>=ehp(v)&&sure(u,v,{delay:1,r:rg(65)})>=(c.k.r>4?.34:.1))[0];if(ks)return c.cast(3,lead(u,ks,{delay:1}));if(c.lock>=.85&&(c.hp<.65||c.lethal([2,3],aaDps(u,t)))&&!c.on(2))return c.cast(3,t)} // 定住 → E → R
+   if(c.on(2)&&!own&&c.d<=rg(700)){if(c.lock>.3)return c.cast(2,t);if((!c.on(0)||c.mana>.6)&&c.mana>.35&&c.good(2,{speed:rg(780),delay:.25,r:rg(190)},.6))return c.cast(2,c.lead({speed:rg(780),delay:.25}))}
+   if(c.on(0)&&c.lock<.2&&c.d<=rg(780)&&blockers(u,t,rg(46))<2&&c.good(0,{speed:rg(780),delay:.25,r:rg(45)},.6))return c.cast(0,c.lead({speed:rg(780),delay:.25}));
    if(c.on(1)&&(c.taken>.05||c.stance==='flee'))return c.cast(1,c.pals(700).filter(v=>v!==u).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]||t);return false},
   def(c,h){return c.on(1)&&(h.big||h.skill)&&c.cast(1,c.u)}};
  H.zero={farm:{1:4},last:0,gap:.92,
@@ -164,14 +166,14 @@ window.createBotAI=function(m,env){
   flee(c){return c.on(2)&&c.taken>.05&&c.cast(2,c.u)}};
  H.yasuo={gap:.6,
   combo(c){let{u,t}=c,z=u.championState||{},T=now(),third=(z.qStacks||0)>=PR('yasuo').Q.stack_cap,dash=u.displacement?.abilityId===2&&u.displacement.type==='DASH',free=v=>!(((z.eTargets||{})[v.id]||0)>T);
-   if(c.on(3)){let up=near(u,900,u.team).filter(v=>v.airborne>0).sort((a,b)=>a.hp-b.hp)[0];if(up&&(c.go||c.foes(300,up).filter(v=>v.airborne>0).length>1||dmg(u,3,up)>=ehp(up))&&(!env.towerAt(u,up)||dmg(u,3,up)+aaDps(u,up)*1.5>=ehp(up)))return c.cast(3,up)}
+   if(c.on(3)){let up=near(u,rg(900),u.team).filter(v=>v.airborne>0).sort((a,b)=>a.hp-b.hp)[0];if(up&&(c.go||c.foes(300,up).filter(v=>v.airborne>0).length>1||dmg(u,3,up)>=ehp(up))&&(!env.towerAt(u,up)||dmg(u,3,up)+aaDps(u,up)*1.5>=ehp(up)))return c.cast(3,up)}
    if(dash){let D=u.displacement,to=D.to||D.end||{x:D.x??u.x,y:D.y??u.y};if(c.on(0)&&dist(to,t)<=(u.skills[0].eqRadius||140)+(t.radius||22)*.5){c.free=true;return c.cast(0,t)}return false} // E 途中接环斩（两层时环斩击飞）
    if(c.go&&c.on(2)&&c.d<=u.skills[2].range+(t.radius||22)&&free(t)){let a=ang(u,t),land={x:u.x+Math.cos(a)*u.skills[2].range,y:u.y+Math.sin(a)*u.skills[2].range};if(c.safe(land)&&(third&&cdOf(u,0)<.25||c.d>c.range+20||c.after&&c.on(0)||c.lethal([2])))return c.cast(2,t)}
    if(c.go&&c.on(2)&&c.d>c.range+90){let best=null;for(let v of units()){if(v.team===u.team||!['minion','monster','hero'].includes(v.type)||!alive(v)||v.untargetable>0||v===t||!free(v)||dist(u,v)>u.skills[2].range+(v.radius||15))continue;let a=ang(u,v),p={x:u.x+Math.cos(a)*u.skills[2].range,y:u.y+Math.sin(a)*u.skills[2].range},left=dist(p,t);if(left<c.d-90&&c.safe(p)&&(!best||left<best.left))best={v,left}}if(best)return c.cast(2,best.v)} // 踩兵接近
-   if(c.on(0)){if(third){let o={speed:780,delay:.3,r:58};if(c.d<=700&&!(c.go&&c.on(2)&&free(t)&&c.d<300)&&c.good(0,o,.55))return c.cast(0,c.lead(o))}else if(c.d<=285+(t.radius||22)*.5&&c.weave)return c.cast(0,c.lead({delay:.25}))}
-   if(!third&&c.on(0)&&c.d>330){let mob=c.mobs(270)[0];if(mob)return c.cast(0,mob)}                    // 用小兵攒旋风
+   if(c.on(0)){if(third){let o={speed:rg(780),delay:.3,r:rg(58)};if(c.d<=rg(700)&&!(c.go&&c.on(2)&&free(t)&&c.d<rg(300))&&c.good(0,o,.55))return c.cast(0,c.lead(o))}else if(c.d<=rg(285)+(t.radius||22)*.5&&c.weave)return c.cast(0,c.lead({delay:.25}))}
+   if(!third&&c.on(0)&&c.d>rg(330)){let mob=c.mobs(rg(270))[0];if(mob)return c.cast(0,mob)}                    // 用小兵攒旋风
    return false},
-  farmAct(c){let{u,t}=c;if(c.on(0)&&c.d<=280&&(u.championState?.qStacks||0)<2)return c.cast(0,t);let e=u.championState?.eTargets||{};return c.on(2)&&t.type==='minion'&&dmg(u,2,t)>=t.hp&&!((e[t.id]||0)>now())&&c.d<=300&&!env.towerAt(u,c.toward(300))&&near(u,900,u.team).length===0&&c.cast(2,t)},
+  farmAct(c){let{u,t}=c;if(c.on(0)&&c.d<=rg(280)&&(u.championState?.qStacks||0)<2)return c.cast(0,t);let e=u.championState?.eTargets||{};return c.on(2)&&t.type==='minion'&&dmg(u,2,t)>=t.hp&&!((e[t.id]||0)>now())&&c.d<=rg(300)&&!env.towerAt(u,c.toward(rg(300)))&&near(u,900,u.team).length===0&&c.cast(2,t)},
   def(c,h){return c.on(1)&&h.blockable&&(h.skill||c.mine<.35)&&h.t>.05&&c.cast(1,h.src)}};
  H.masteryi={farm:{},gap:.6,
   combo(c){let{u,t}=c,z=u.championState||{};
@@ -188,7 +190,7 @@ window.createBotAI=function(m,env){
   combo(c){let{u,t}=c,iso=!!m.isolated?.(t,u),z=u.championState||{},q=u.skills[0].range+(t.radius||22),kill=c.lethal([0,1,2],dmg(u,0,t)*(iso?1.1:0)+aaDps(u,t)*1.4);
    if(z.leap)return c.on(0)&&c.d<=q?(c.free=true,c.cast(0,t)):false;                              // 跃击途中出 Q
    if(c.on(0)&&c.d<=q&&c.weave)return c.cast(0,t);
-   if(c.on(1)&&c.d<=640&&!u.invisible&&blockers(u,t,46)===0&&(c.d<200?c.after||!c.inAA:c.good(1,{speed:1105,delay:.25,r:45},.6)))return c.cast(1,c.lead({speed:1105,delay:.25}));
+   if(c.on(1)&&c.d<=rg(640)&&!u.invisible&&blockers(u,t,rg(46))===0&&(c.d<200?c.after||!c.inAA:c.good(1,{speed:rg(1105),delay:.25,r:rg(45)},.6)))return c.cast(1,c.lead({speed:rg(1105),delay:.25}));
    if(c.on(2)&&c.d>q&&c.d<=u.skills[2].range+90&&c.go&&(kill||iso&&(c.hp<.75||c.b.adv>1)||c.hp<.35)&&c.safe(t))return c.cast(2,c.lead({delay:.35}));
    if(c.on(3)&&!(u.invisible>0)&&c.go&&(kill&&c.d>q&&c.d<800&&!c.on(2)||c.d<260&&!c.on(0)&&cdOf(u,0)>1&&(iso||c.taken>.08)))return c.cast(3,u); // Q 冷却时隐身，刷新被动再出手
    return false},
@@ -197,11 +199,11 @@ window.createBotAI=function(m,env){
  H.sett={farm:{2:3},gap:.65,
   combo(c){let{u,t}=c,z=u.championState||{},grit=z.grit||0,cap=u.maxHp*(PR('sett').W.grit_cap_hp_pct||.5),punch=PR('sett').Q;
    if(z.slam)return true;
-   if(c.on(1)&&c.d<=400){let raw=dmg(u,1,t)+grit*.2*bonusAD(u)/100,firm=c.lock>=.45||c.lock<=0&&c.d<150&&t.slow>0,ready=grit>=cap*.55||c.mine<.4&&grit>=cap*.25||raw>=ehp(t);if(ready&&(firm||c.mine<.32||raw>=ehp(t)&&c.d<260||grit>=cap*.92&&c.d<240))return c.cast(1,c.lead({delay:.75}))} // 豪意攒够、对方被晕时用中线命中
-   if(c.on(3)&&c.d<=u.skills[3].range+(t.radius||22)){let many=c.foes(420,c.toward(390)).length;if(c.lethal([1,3],aaDps(u,t))||c.go&&(c.hp<.5||many>1))return c.cast(3,many>1?c.foes(u.skills[3].range).sort((a,b)=>b.maxHp-a.maxHp)[0]||t:t)}
-   if(c.on(2)&&c.d<=290+(t.radius||22)*.5&&c.weave){let a=ang(u,t),back=units().some(v=>v!==t&&v.team!==u.team&&alive(v)&&['hero','minion','monster'].includes(v.type)&&dist(u,v)<290&&Math.abs(wrap(ang(u,v)-a))>2.2);if(back||c.d>c.range+15||c.after)return c.cast(2,c.lead({delay:.25}))} // 身后有兵就能两侧夹晕
+   if(c.on(1)&&c.d<=rg(400)){let raw=dmg(u,1,t)+grit*.2*bonusAD(u)/100,firm=c.lock>=.45||c.lock<=0&&c.d<150&&t.slow>0,ready=grit>=cap*.55||c.mine<.4&&grit>=cap*.25||raw>=ehp(t);if(ready&&(firm||c.mine<.32||raw>=ehp(t)&&c.d<rg(260)||grit>=cap*.92&&c.d<rg(240)))return c.cast(1,c.lead({delay:.75}))} // 豪意攒够、对方被晕时用中线命中
+   if(c.on(3)&&c.d<=u.skills[3].range+(t.radius||22)){let many=c.foes(rg(420),c.toward(rg(390))).length;if(c.lethal([1,3],aaDps(u,t))||c.go&&(c.hp<.5||many>1))return c.cast(3,many>1?c.foes(u.skills[3].range).sort((a,b)=>b.maxHp-a.maxHp)[0]||t:t)}
+   if(c.on(2)&&c.d<=rg(290)+(t.radius||22)*.5&&c.weave){let a=ang(u,t),back=units().some(v=>v!==t&&v.team!==u.team&&alive(v)&&['hero','minion','monster'].includes(v.type)&&dist(u,v)<rg(290)&&Math.abs(wrap(ang(u,v)-a))>2.2);if(back||c.d>c.range+15||c.after)return c.cast(2,c.lead({delay:.25}))} // 身后有兵就能两侧夹晕
    if(c.on(0)&&!(z.qAttacks>0)&&(c.inAA?c.after:c.go&&c.d<520))return c.cast(0,u);return false},
-  def(c,h){let z=c.u.championState||{};return c.on(1)&&h.big&&(z.grit||0)>c.u.maxHp*.15&&c.d<420&&c.cast(1,c.t)}};
+  def(c,h){let z=c.u.championState||{};return c.on(1)&&h.big&&(z.grit||0)>c.u.maxHp*.15&&c.d<rg(420)&&c.cast(1,c.t)}};
  H.genji={farm:{0:3},gap:.88,want:c=>m.genji.blade(c.u)?150:c.on(0)&&(c.stance==='kill'||c.go&&!c.tMelee&&c.mine>.5)?165:0, // 贴脸时 Q 的飞镖全中
  
   combo(c){let{u,t}=c,z=m.genji.state(u),blade=m.genji.blade(u);
@@ -217,16 +219,16 @@ window.createBotAI=function(m,env){
   combo(c){let{u,t}=c,b=t.dariusBleed?.[u.id],n=b&&b.until>now()?b.stacks||0:0,r=dmg(u,3,t)*(1+(PR('darius').R.bonus_per_bleed_stack||.2)*Math.min(5,n));
    if(u.pendingCast?.i===0)return c.on(1)&&c.inAA&&(c.free=true,c.cast(1,u));
    if(c.on(3)&&c.d<=u.skills[3].range+(t.radius||22)&&r>=ehp(t))return c.cast(3,t);
-   if(c.on(2)&&c.d>c.range+10&&c.d<=330&&c.go&&c.good(2,{delay:.25,r:80},.5))return c.cast(2,c.lead({delay:.25}));
+   if(c.on(2)&&c.d>c.range+10&&c.d<=rg(330)&&c.go&&c.good(2,{delay:.25,r:rg(80)},.5))return c.cast(2,c.lead({delay:.25}));
    if(c.on(1)&&c.after&&!(u.v9State?.wUntil>now()))return c.cast(1,u);
-   if(c.on(0)&&c.d<=330&&c.weave&&!(u.v9State?.wUntil>now()&&c.inAA)&&(c.d>120||c.mine<.7||!c.on(1)))return c.cast(0,u);return false},
-  move(c){if(c.u.pendingCast?.i!==0)return null;let a=ang(c.t,c.u),v=vel(c.t),k=.25;return{x:c.t.x+v.vx*k+Math.cos(a)*225,y:c.t.y+v.vy*k+Math.sin(a)*225}}}; // Q 蓄力时走到斧刃距离
+   if(c.on(0)&&c.d<=rg(330)&&c.weave&&!(u.v9State?.wUntil>now()&&c.inAA)&&(c.d>120||c.mine<.7||!c.on(1)))return c.cast(0,u);return false},
+  move(c){if(c.u.pendingCast?.i!==0)return null;let a=ang(c.t,c.u),v=vel(c.t),k=.25;return{x:c.t.x+v.vx*k+Math.cos(a)*rg(225),y:c.t.y+v.vy*k+Math.sin(a)*rg(225)}}}; // Q 蓄力时走到斧刃距离
  H.illaoi={farm:{0:3},gap:.7,
-  combo(c){let{u,t}=c,z=u.v9State||{},sp=z.spirit&&alive(z.spirit)?z.spirit:null,near1=c.foes(325);
-   if(c.on(3)&&near1.length&&c.go&&(near1.length+(sp&&dist(u,sp)<325?1:0)>1||c.hp<.7||c.mine<.6))return c.cast(3,u);
-   if(c.on(2)&&!sp&&c.d<=600&&blockers(u,t,34)===0&&c.good(2,{speed:1235,delay:.25,r:33},.6))return c.cast(2,c.lead({speed:1235,delay:.25}));
-   if(c.on(1)&&!(z.wUntil>now())&&(c.inAA?c.after:c.d<=245))return c.cast(1,u);
-   let aim=sp&&dist(u,sp)<=520&&(c.d>520||c.sure({delay:.75,r:65})<.35)?sp:t;if(c.on(0)&&dist(u,aim)<=520&&c.weave&&(aim===sp||c.good(0,{delay:.75,r:65},.5)))return c.cast(0,aim===sp?sp:c.lead({delay:.75}));return false},
+  combo(c){let{u,t}=c,z=u.v9State||{},sp=z.spirit&&alive(z.spirit)?z.spirit:null,near1=c.foes(rg(325));
+   if(c.on(3)&&near1.length&&c.go&&(near1.length+(sp&&dist(u,sp)<rg(325)?1:0)>1||c.hp<.7||c.mine<.6))return c.cast(3,u);
+   if(c.on(2)&&!sp&&c.d<=rg(600)&&blockers(u,t,rg(34))===0&&c.good(2,{speed:rg(1235),delay:.25,r:rg(33)},.6))return c.cast(2,c.lead({speed:rg(1235),delay:.25}));
+   if(c.on(1)&&!(z.wUntil>now())&&(c.inAA?c.after:c.d<=rg(245)))return c.cast(1,u);
+   let aim=sp&&dist(u,sp)<=rg(520)&&(c.d>rg(520)||c.sure({delay:.75,r:rg(65)})<.35)?sp:t;if(c.on(0)&&dist(u,aim)<=rg(520)&&c.weave&&(aim===sp||c.good(0,{delay:.75,r:rg(65)},.5)))return c.cast(0,aim===sp?sp:c.lead({delay:.75}));return false},
   pick(c){let sp=c.u.v9State?.spirit;return sp&&alive(sp)&&c.d>c.range&&dist(c.u,sp)<=m.attackRange(c.u)+20?sp:null}};
  H.ana={gap:.92,
   combo(c){let{u,t}=c,hurt=c.pals(520).filter(v=>v!==u&&v.hp<v.maxHp*.9).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0],low=hurt?hurt.hp/hurt.maxHp:1;
@@ -349,13 +351,13 @@ window.createBotAI=function(m,env){
  H.chainbreaker={farm:{0:3},gap:.75,
   combo(c){let{u,t}=c,s=m.chainbreaker.state(u),T=now(),passive=(s.charges||0)>0&&c.inAA&&attackReady(u,t)&&!c.lethal([0,1,2]);
    if(passive)return false;                                                                       // 每个技能后先打一下余震普攻
-   if(c.on(3)&&c.isHero){let b=m.chainbreaker.active?.(u);if(b){let R=u.skills[3],ally=['ana'].includes(b.hero),self=['garen','masteryi','khazix','genji','illaoi','dva','zero','anvil','xuefeng','claude'].includes(b.hero);if(ally){let v=c.pals(470).filter(v=>v!==u)[0];if(v&&c.go)return c.cast(3,v)}else if(c.d<=(self?330:Math.min(600,LoL[b.hero]?.skills[3]?.range||330))&&(c.hp<.65||c.foes(400,t).length>1||c.stance==='kill'))return c.cast(3,t)}
-    else{let v=c.foes(620).filter(v=>m.chainbreaker.canSteal?.(u,v)!==false&&v.skillRanks[3]>0).sort((a,b)=>b.level-a.level)[0];if(v&&c.d>150)return c.cast(3,v)}}
-   if(s.eRecast>T){let o={speed:1350,r:30};if(c.d<=410&&blockers(u,t,34)===0&&(c.good(2,o,.55)||s.eRecast-T<.5)){c.free=true;return c.cast(2,c.lead(o))}}
-   else if(c.on(2)&&c.go&&c.d>150&&c.d<=620&&c.safe(t))return c.cast(2,c.d>330?c.toward(260):{x:u.x+(t.y-u.y)*.8,y:u.y-(t.x-u.x)*.8});
-   if(c.on(0)&&c.d<=490&&(c.lock>.35||c.good(0,{delay:.4,r:80},.6)))return c.cast(0,c.lock>.35?t:c.lead({delay:.4}));       // 眩晕期间甩链，爆炸点必中
+   if(c.on(3)&&c.isHero){let b=m.chainbreaker.active?.(u);if(b){let R=u.skills[3],ally=['ana'].includes(b.hero),self=['garen','masteryi','khazix','genji','illaoi','dva','zero','anvil','xuefeng','claude'].includes(b.hero);if(ally){let v=c.pals(470).filter(v=>v!==u)[0];if(v&&c.go)return c.cast(3,v)}else if(c.d<=(self?(['dva','zero','anvil','xuefeng','claude','genji'].includes(b.hero)?330:rg(330)):Math.min(600,LoL[b.hero]?.skills[3]?.range||rg(330)))&&(c.hp<.65||c.foes(400,t).length>1||c.stance==='kill'))return c.cast(3,t)}
+    else{let v=c.foes(rg(620)).filter(v=>m.chainbreaker.canSteal?.(u,v)!==false&&v.skillRanks[3]>0).sort((a,b)=>b.level-a.level)[0];if(v&&c.d>150)return c.cast(3,v)}}
+   if(s.eRecast>T){let o={speed:rg(1350),r:rg(30)};if(c.d<=rg(410)&&blockers(u,t,rg(34))===0&&(c.good(2,o,.55)||s.eRecast-T<.5)){c.free=true;return c.cast(2,c.lead(o))}}
+   else if(c.on(2)&&c.go&&c.d>150&&c.d<=rg(620)&&c.safe(t))return c.cast(2,c.d>rg(330)?c.toward(rg(260)):{x:u.x+(t.y-u.y)*.8,y:u.y-(t.x-u.x)*.8});
+   if(c.on(0)&&c.d<=rg(490)&&(c.lock>.35||c.good(0,{delay:.4,r:rg(80)},.6)))return c.cast(0,c.lock>.35?t:c.lead({delay:.4}));       // 眩晕期间甩链，爆炸点必中
    if(c.on(1)&&c.d<=u.skills[1].range+(t.radius||22)&&c.weave&&(c.mine<.45||c.go))return c.cast(1,t);return false},
-  flee(c){return c.on(2)&&!(m.chainbreaker.state(c.u).eRecast>now())&&c.cast(2,c.away(260))}};
+  flee(c){return c.on(2)&&!(m.chainbreaker.state(c.u).eRecast>now())&&c.cast(2,c.away(rg(260)))}};
  H.riftknight={farm:{0:3},gap:.75,
   combo(c){let{u,t}=c,s=m.riftknight.state(u);if(s.leap||s.charge)return true;
    if(s.charged>now()&&c.inAA&&attackReady(u,t))return false;                                      // 剑气普攻优先

@@ -1,6 +1,7 @@
 /* 守望先锋英雄包：D.Mon（MEKA 小队的近战坦克，机甲「野兽」）。写法同 lol-heroes-v22.js，由 heroes-v22.js 接入引擎。
  * 换算：1 米 = 48 码（D.Va 的推进器 24 米 = 1200 码）；持续时间、挥剑间隔、射速、燃料消耗与原作相同；
- * 伤害、生命、护盾耐久按本作的坦克档位折算；近战挥剑距离 4 米，突进斩 5 米，大招 20 米。
+ * 屏障耐久 = 1.25 × 最大生命（原作 650 : 525），按未减免的伤害扣；机甲护甲折算为 15% 减伤（原作 525 生命里 250 是护甲）；
+ * 伤害、生命按本作的坦克档位折算；近战挥剑距离 4 米，突进斩 5 米，大招 20 米。
  * 按键：普攻 = 等离子剑（举盾时 = 突进斩），Q = 聚变连射，W = 能量屏障，E = 推进器，R = 极限突破。
  * 机甲被摧毁时弹出驾驶员（和 D.Va 一样），攒满充能后按 R 重新召唤机甲。 */
 (()=>{'use strict';
@@ -8,15 +9,15 @@ const M=48,rad=d=>d*Math.PI/180;
 const DEF={
 dmon:{name:'D.Mon',title:'MEKA 野兽',role:'近战坦克',kind:'TANK',res:'NONE',color:'#ff5470',tag:'等离子剑横扫 · 举盾突进斩 · 破甲增伤大招',hit:'heavy',
  stats:[720,137,0,0,62,3.6,38,4.95,32,2.05,1.524,0,8,.8,0,0,212,170],windupPct:.2,
- P:{swing:[.72,.592],cone:rad(115),ad_ratio:.8,bonus_hp_ratio:.012,eject_duration:.5,mech_radius:35,pilot_radius:20,pilot_hp:260,pilot_hp_growth:35,pilot_item_hp_ratio:.25,
+ P:{swing:[.72,.592],cone:rad(115),ad_ratio:1,bonus_hp_ratio:.02,mech_armor:.15,eject_duration:.5,mech_radius:35,pilot_radius:20,pilot_hp:260,pilot_hp_growth:35,pilot_item_hp_ratio:.25,
   pilot_range:400,pilot_interval:.256,pilot_ad_ratio:.28,pilot_on_hit:.3,pilot_ammo:30,pilot_reload:1.5,pilot_speed:1700,
   charge_max:100,charge_hero:4,charge_minion:1,charge_takedown:25,charge_delay:4,charge_regen:2,call_duration:1.25,call_hp_ratio:.8,pilot_r_auto_unlocked:1,
   land_radius:5*M,land_core:3*M,land_damage:[100,150,200],land_bonus_hp_ratio:.1,land_edge:.5,land_push:90},
- Q:{cooldown:[8,7.25,6.5,5.75,5],duration:4,startup:.2,range:470,interval:.224,damage:[9,14,19,24,29],ad_ratio:.24,bonus_hp_ratio:.004,on_hit:.15,speed:1900,minimum:.4},
- W:{cooldown:[0,0,0,0,0],barrier:[180,260,340,420,500],barrier_bonus_hp:.2,regen:.1,broken:5,half_width:82,offset:50,arc:rad(120),turn:rad(260),slow:.3,minimum:.25,seek:750,
-  strike_cooldown:[7,6.5,6,5.5,5],range:5*M,width:120,dash_time:.2,damage:[60,95,130,165,200],bonus_ad_ratio:.7,bonus_hp_ratio:.05,knockback:3*M,knockback_time:.25},
+ Q:{cooldown:[8,7.25,6.5,5.75,5],duration:4,startup:.2,range:470,interval:.224,damage:[12,19,26,33,40],ad_ratio:.3,bonus_hp_ratio:.006,on_hit:.15,speed:1900,minimum:.4},
+ W:{cooldown:[0,0,0,0,0],barrier_hp_ratio:1.25,regen:.1,broken:5,half_width:82,offset:50,arc:rad(120),turn:rad(260),slow:.3,minimum:.25,seek:750,
+  strike_cooldown:[7,6.5,6,5.5,5],range:5*M,width:120,dash_time:.2,damage:[80,120,160,200,240],bonus_ad_ratio:.9,bonus_hp_ratio:.06,lifesteal:1.25,lifesteal_minor:.25,knockback:3*M,knockback_time:.25},
  E:{cooldown:[1,1,1,1,1],fuel:100,drain:30,regen:[15,17,19,21,23],regen_delay:1,open:12,speed:[.5,.55,.6,.65,.7],burst:1.55,burst_time:.28,minimum:.2},
- R:{cooldown:[110,95,80],range:20*M,cone:rad(64),turn:rad(70),windup:1.6,slow_self:.3,damage:[160,260,360],bonus_ad_ratio:.9,bonus_hp_ratio:.06,
+ R:{cooldown:[110,95,80],range:20*M,cone:rad(64),turn:rad(70),windup:1.6,slow_self:.3,damage:[200,325,450],bonus_ad_ratio:1,bonus_hp_ratio:.08,
   shield:[200,325,450],shield_bonus_hp:.08,shield_hit:[40,70,100],shield_cap:2,shield_hold:3,shield_decay:3,amp:[.2,.25,.3],amp_duration:5,slow:.5,slow_duration:2.5},
  passive:['弹射！','机甲被摧毁时弹出驾驶员继续作战，充能满后重新召唤机甲。'],
  skills:[['聚变连射','连','self',{fixedCd:false}],['能量屏障','盾','direction',{range:'range',width:'width'}],['推进器','推','self',{fixedCd:true}],['极限突破','破','direction',{range:'range',cone:'cone',windup:1.6}]],dashes:[]}
@@ -31,7 +32,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
  const H=HERO.dmon={
   // ───── 读取状态 ─────
   pilot:u=>pilot(u)?S(u):null,
-  barrierMax:u=>at(P().W.barrier,u,1)+P().W.barrier_bonus_hp*bhp(u),
+  barrierMax:u=>P().W.barrier_hp_ratio*u.maxHp,
   barrier(u){const s=S(u);return s.barrier===undefined?this.barrierMax(u):Math.min(s.barrier,this.barrierMax(u))},
   fuel:u=>S(u).fuel??P().E.fuel,
   strikeReady:u=>!pilot(u)&&learned(u,1)&&!((S(u).strikeAt||0)>now()+EPS),
@@ -47,7 +48,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   surge(u,a){const s=S(u),w=P().W;if(!s.guard||!this.strikeReady(u)||!rootOK(u)||u.displacement||busyCast(u)||core.hardLocked(u)||!alive(u))return false;
    const e=m.event(u,1);if(!dash(u,polar(u,a,w.range),w.dash_time,1,{sweep:{width:w.width,event:e,a}}))return false;
    s.strikeAt=now()+haste(u,at(w.strike_cooldown,u,1));s.guard.angle=a;u.angle=a;s.surge={a,start:now(),until:now()+w.dash_time+.1};anim(u,'lunge',.32);fx(u,{kind:'surge',x:u.x,y:u.y,a,len:w.range,life:.35});core.emit('AbilityCommitted',u,null,{castId:e.castId,abilityId:1});return true},
-  swept(u,t,w){const p=P().W;if(strike(u,t,at(p.damage,u,1)+p.bonus_ad_ratio*bad(u)+p.bonus_hp_ratio*bhp(u),1,w.event,'surge')&&!['tower','nexus','inhibitor'].includes(t.type)&&!t.epic){const to=polar(t,w.a,p.knockback);core.startDisplacement(t,to,{type:'KNOCKBACK',duration:p.knockback_time,source:u})}fx(u,{kind:'cut',x:t.x,y:t.y,a:w.a,r:62,life:.25,big:1})},
+  swept(u,t,w){const p=P().W,left=()=>t.hp+(t.shield||0),had=left(),ok=strike(u,t,at(p.damage,u,1)+p.bonus_ad_ratio*bad(u)+p.bonus_hp_ratio*bhp(u),1,w.event,'surge'),done=had-left();if(ok&&done>0&&!['tower','nexus','inhibitor'].includes(t.type))m.heal(u,done*(hero(t)?p.lifesteal:p.lifesteal_minor),u,{event:w.event,abilityId:1});if(ok&&!['tower','nexus','inhibitor'].includes(t.type)&&!t.epic){const to=polar(t,w.a,p.knockback);core.startDisplacement(t,to,{type:'KNOCKBACK',duration:p.knockback_time,source:u})}fx(u,{kind:'cut',x:t.x,y:t.y,a:w.a,r:62,life:.25,big:1})},
   // ───── 聚变连射 ─────
   stopGun(u){const s=S(u);if(!s.gun)return;s.gun=null;u.cd[0]=m.abilityCooldown(u,0)},
   gunTarget(u){const q=P().Q,t=u.target,ok=v=>foe(u,v)&&env.canTarget(u,v)&&dist(u,v)<=q.range+(v.radius||20);return ok(t)?t:near(u,u,q.range)},
@@ -99,8 +100,10 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   projectile(u,p,t){if(p.v22==='slug'&&strike(u,t,p.gun,0,p.event,p.shot))onHit(u,t,p.event,p.shot,P().Q.on_hit)},
   // ───── 面板与结算 ─────
   derive(u,s){if(u.hero!=='dmon')return;const p=P().P,on=pilot(u);u.radius=on?p.pilot_radius:p.mech_radius;u.attackSpeed=s.attackSpeed=on?1/p.pilot_interval:2/(p.swing[0]+p.swing[1]);if(on){s.hp=p.pilot_hp+p.pilot_hp_growth*ChampionRules.growthFactor(u.level)+p.pilot_item_hp_ratio*(s.bonusHp||0);u.range=p.pilot_range}},
-  // 举盾时，正面打来的伤害由屏障承受；近战普攻会穿过屏障，持续伤害、背后和侧面不受保护
-  reduceDamage(u,value,source,type,meta={}){const s=u.v22State,g=s?.guard;if(!g||!(value>0)||!source||source===u||meta.delayed||meta.sourceType==='DAMAGE_OVER_TIME'||meta.basic&&(meta.melee||m.isMelee(source)))return value;const w=P().W,shot=m.activeProjectile,from=shot&&dist(shot,u)>1?shot:source;/* 弹道按飞来的方向算，不按射手的位置 */if(Math.abs(wrap(ang(u,from)-g.angle))>w.arc/2)return value;this.hurtBarrier(u,value,u.x+Math.cos(g.angle)*w.offset,u.y+Math.sin(g.angle)*w.offset);return 0},
+  // 举盾时，正面打来的伤害由屏障承受，按减免前的数值扣耐久；近战普攻会穿过屏障，持续伤害、背后和侧面不受保护
+  // 没被屏障挡住的伤害再由机甲护甲减免（真实伤害除外，驾驶员没有护甲）
+  guards(u,source,meta){const g=u.v22State?.guard;if(!g||!source||source===u||meta.delayed||meta.sourceType==='DAMAGE_OVER_TIME'||meta.basic&&(meta.melee||m.isMelee(source)))return false;const shot=m.activeProjectile,from=shot&&dist(shot,u)>1?shot:source;/* 弹道按飞来的方向算，不按射手的位置 */return Math.abs(wrap(ang(u,from)-g.angle))<=P().W.arc/2},
+  reduceDamage(u,value,source,type,meta={},raw=value){if(u.hero!=='dmon'||!(value>0)||pilot(u))return value;const w=P().W,g=u.v22State?.guard;if(this.guards(u,source,meta)){this.hurtBarrier(u,raw,u.x+Math.cos(g.angle)*w.offset,u.y+Math.sin(g.angle)*w.offset);return 0}return type==='true'?value:value*(1-P().P.mech_armor)},
   tick(u,dt){const s=S(u),T=now(),p=P();
    for(const h of u.shields||[])if(h.dmonShield&&T>=h.decayAt){h.full??=h.amount;h.amount=Math.min(h.amount,h.full*Math.max(0,1-(T-h.decayAt)/h.decayFor))}
    if(s.slash){const z=s.slash,c=z.cast;if(u.pendingCast!==c)this.slashOff(u);else{if(z.lock&&alive(z.lock)&&env.canTarget(u,z.lock)){const d=wrap(ang(u,z.lock)-c.angle),lim=p.R.turn*dt;c.angle+=Math.max(-lim,Math.min(lim,d))}u.angle=c.angle}}

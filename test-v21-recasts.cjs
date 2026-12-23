@@ -43,7 +43,7 @@ console.log('PASS per-target haste, blue buff, 100% floor, countdown and expiry'
  assert(!a.cast(u,3,t));assert(a.cast(u,3,other))
 }
 for(const scenario of ['success','miss','escape','stun','root','suppression','knockback','stunInFlight','qInFlight','Q','W','R','borrowedR','death','deathInFlight']){
- const {h,a,u,t,m,step,panel}=fixture('lux',scenario==='miss'?686:685);
+ const {h,a,u,t,m,step,panel}=fixture('lux',scenario==='miss'?581:580);
  Object.assign(t,{stun:0,ai:false,player:true,dest:null,attackCd:99,root:3});
  if(scenario==='borrowedR'){
   const caster=a.enemy('herrscher_of_the_void',u.x,u.y+200);assert(a.cast(u,3,caster));step(.4);

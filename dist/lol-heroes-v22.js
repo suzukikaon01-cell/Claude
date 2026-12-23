@@ -1,14 +1,15 @@
 /* 十名端游英雄：阿卡丽、劫、卡特琳娜、泰隆、艾克、菲兹、薇恩、金克丝、凯特琳、伊泽瑞尔。
- * 机制、伤害、冷却、消耗、前后摇取端游 26.24 的数值；距离、宽度、弹速、位移速度按本作统一比例 ×0.65（函数 k），时间不变。
+ * 机制、伤害、冷却、消耗、前后摇取端游 26.24 的数值；技能距离、宽度、弹速、位移速度按联盟技能比例 lolSkillScale（函数 k，见 config-v9.js），时间不变；
+ * 普攻射程加成、移速和全图大招的弹速用地图比例 ×0.65（函数 g）。
  * 普攻 attack=[端游攻击距离, 前摇占比, 弹速, 攻速对前摇的影响]。造型、图标、说明文字均为本作自绘自写。
  * 端游没有公布、按手感取的值：阿卡丽烟雾展开后的外半径（按 1175 直径算）、艾克 E 的翻滚速度 1150、菲兹 Q 的突进速度 1400、菲兹 E 起跳时间 0.25 秒、嚼火者手雷的间距 150。 */
 (()=>{'use strict';
-const TAU=Math.PI*2,rad=v=>v*Math.PI/180,k=v=>+(v*.65).toFixed(3);
+const TAU=Math.PI*2,rad=v=>v*Math.PI/180,SCALE=window.GAME_CONFIG?.lolSkillScale??.65,k=v=>+(v*SCALE).toFixed(3),g=v=>+(v*.65).toFixed(3);
 const DEF={
 // ───────────────────────── 刺客 ─────────────────────────
 akali:{name:'阿卡丽',title:'离群之刺',role:'近战刺客',kind:'ASSASSIN',res:'ENERGY',color:'#3ecf8e',tag:'出圈强化普攻 · 烟雾隐身 · 两段突进收割',magic:true,hit:'blade',
  stats:[600,119,0,0,62,3.3,23,4.7,37,2.05,.625,.032,9,.9,0,0,224,0],attack:[125,.139],
- P:{ring:k(500),offset:k(120),ring_duration:4,speed:[.3,.4,.5,.6],speed_duration:2,window:4,range:k(125),damage:[35,38,41,44,47,50,53,62,71,80,89,98,107,122,137,152,167,182],bonus_ad_ratio:.6,ap_ratio:.55},
+ P:{ring:k(500),offset:k(120),ring_duration:4,speed:[.3,.4,.5,.6],speed_duration:2,window:4,range:g(125),damage:[35,38,41,44,47,50,53,62,71,80,89,98,107,122,137,152,167,182],bonus_ad_ratio:.6,ap_ratio:.55},
  Q:{energy_cost:[110,100,90,80,70],cooldown:[1.5,1.5,1.5,1.5,1.5],range:k(500),tip:k(120),cone:rad(40),damage:[45,70,95,120,145],ad_ratio:.65,ap_ratio:.6,slow:.5,slow_duration:.5,cast:[.25,.225,.2,.175]},
  W:{energy_cost:[0,0,0,0,0],cooldown:[20,19,18,17,16],throw:k(250),radius:k(350),radius_max:k(587.5),smoke:k(280),grow:5,duration:[5,5.5,6,6.5,7],restore:100,restore_time:.4,extra_energy:100,speed:[.3,.35,.4,.45,.5],speed_duration:2,reveal:[1,.9,.825,.725,.625]},
  E:{energy_cost:[30,30,30,30,30],cooldown:[16,14.5,13,11.5,10],range:k(825),width:k(120),speed:k(1800),flip:k(400),flip_time:.3,damage:[21,42,63,84,105],ad_ratio:.3,ap_ratio:.33,mark:3,dash_speed:k(1500),recast_damage:[49,98,147,196,245],recast_ad_ratio:.7,recast_ap_ratio:.77},
@@ -55,7 +56,7 @@ fizz:{name:'菲兹',title:'潮汐海灵',role:'近战法刺',kind:'ASSASSIN',res
  stats:[640,106,317,52,58,3,26,4.6,32,2.05,.658,.031,8,.7,6,.8,218,0],attack:[175,.203],
  P:{flat:4,flat_monster:14,ap_ratio:.01,max:.5},
  Q:{cooldown:[8,7.5,7,6.5,6],mana:50,range:k(550),dash_speed:k(1400),leash:k(200),damage:[10,25,40,55,70],ap_ratio:.55,physical:1},
- W:{cooldown:[7,6,5,4,3],mana:[30,40,50,60,70],bleed:[30,45,60,75,90],bleed_ap:.25,bleed_time:3,tick:.5,window:4,range:k(50),damage:[50,75,100,125,150],ap_ratio:.45,structure:.5,monster:90,kill_cooldown:1,after:5,on_hit:[20,25,30,35,40],on_hit_ap:.3},
+ W:{cooldown:[7,6,5,4,3],mana:[30,40,50,60,70],bleed:[30,45,60,75,90],bleed_ap:.25,bleed_time:3,tick:.5,window:4,range:g(50),damage:[50,75,100,125,150],ap_ratio:.45,structure:.5,monster:90,kill_cooldown:1,after:5,on_hit:[20,25,30,35,40],on_hit_ap:.3},
  E:{cooldown:[16,14,12,10,8],mana:[75,80,85,90,95],range:k(400),jump:.25,perch:.75,recast:.15,hop:.5,hop_speed:.5,radius:k(375),damage:[80,130,180,230,280],ap_ratio:.95,slow:[.4,.45,.5,.55,.6],slow_duration:2,range2:k(300),range2_min:k(75),radius2:k(225),jump2:.3},
  R:{cooldown:[120,100,80],mana:100,range:k(1300),width:k(150),speed:k(1300),delay:2,near:k(455),far:k(910),damage:[180,300,420],ap_ratio:.6,mult:[1,1.25,1.5],slow:[.4,.6,.8],radius:[k(200),k(325),k(450)],knock:[k(150),k(250),k(350)],airborne:1,slow_duration:2},
  passive:['伶俐斗士','每次受到的伤害减少固定数值，最多减半。'],
@@ -63,7 +64,7 @@ fizz:{name:'菲兹',title:'潮汐海灵',role:'近战法刺',kind:'ASSASSIN',res
 // ───────────────────────── 射手 ─────────────────────────
 vayne:{name:'薇恩',title:'暗夜猎手',role:'远程射手',kind:'MARKSMAN',res:'MANA',color:'#b04a6a',tag:'三环真实伤害 · 翻滚 · 撞墙眩晕',ranged:true,hit:'arrow',
  stats:[580,98,232,35,60,2.35,23,4.6,33,1.1,.658,.028,5.5,.4,7,.4,214.5,0],attack:[550,.17544,2000],
- P:{sight:k(2000),speed:k(30),speed_ult:k(90)},
+ P:{sight:k(2000),speed:g(30),speed_ult:g(90)},
  Q:{cooldown:[6,5,4,3,2],mana:30,range:k(300),speed_base:k(500),window:3,ad_ratio:[.85,.95,1.05,1.15,1.25],ap_ratio:.5},
  W:{cooldown:[0,0,0,0,0],hits:3,window:3.5,percent:[.04,.055,.07,.085,.1],min:[40,55,70,85,100],cap:[140,155,170,185,200]},
  E:{cooldown:[20,18,16,14,12],mana:90,range:k(550),speed:k(2200),push:k(475),push_speed:k(2000),damage:[50,85,120,155,190],bonus_ad_ratio:.5,wall_damage:[75,127.5,180,232.5,285],wall_bonus_ad:.75,stun:1.5},
@@ -73,10 +74,10 @@ vayne:{name:'薇恩',title:'暗夜猎手',role:'远程射手',kind:'MARKSMAN',re
 jinx:{name:'金克丝',title:'暴走萝莉',role:'远程射手',kind:'MARKSMAN',res:'MANA',color:'#ff5fa8',tag:'机枪火箭切换 · 击杀狂奔 · 全图飞弹',ranged:true,hit:'shot',
  stats:[610,105,260,50,59,3,26,4.2,33,1.1,.625,.01,3.75,.5,6.7,1,211,0],attack:[525,.16875,2750],
  P:{window:3,speed:1.75,duration:6,attack_speed:.25,max:5},
- Q:{cooldown:[.9,.9,.9,.9,.9],stack:[.15,.275,.4,.525,.65],stacks:3,window:2.5,rocket_mana:20,rocket_ratio:1.1,splash:k(250),range_bonus:[k(100),k(125),k(150),k(175),k(200)],rocket_as:.1,rocket_speed:k(2000)},
+ Q:{cooldown:[.9,.9,.9,.9,.9],stack:[.15,.275,.4,.525,.65],stacks:3,window:2.5,rocket_mana:20,rocket_ratio:1.1,splash:k(250),range_bonus:[g(100),g(125),g(150),g(175),g(200)],rocket_as:.1,rocket_speed:g(2000)},
  W:{cooldown:[8,7,6,5,4],mana:[40,45,50,55,60],range:k(1500),width:k(120),speed:k(3300),cast:[.6,.4],cast_as:2.5,damage:[10,60,110,160,210],ad_ratio:1.4,slow:[.4,.5,.6,.7,.8],slow_duration:2},
  E:{cooldown:[24,20.5,17,13.5,10],mana:90,range:k(925),count:3,gap:k(150),land:.4,arm:.5,life:5,trigger:k(115),radius:k(225),damage:[90,140,190,240,290],ap_ratio:1,root:1.5},
- R:{cooldown:[85,65,45],mana:100,range:7000,width:k(280),speed:k(1700),speed_far:k(2200),far:k(1350),radius:k(400),damage:[200,350,500],bonus_ad_ratio:1.2,start:.1,ramp:k(1500),missing:[.25,.3,.35],splash:.8},
+ R:{cooldown:[85,65,45],mana:100,range:7000,width:k(280),speed:g(1700),speed_far:g(2200),far:g(1350),radius:k(400),damage:[200,350,500],bonus_ad_ratio:1.2,start:.1,ramp:g(1500),missing:[.25,.3,.35],splash:.8},
  passive:['罪恶快感','参与击杀英雄或摧毁建筑后狂奔并提高攻速。'],
  skills:[['枪炮交响曲！','枪','self',{fixedCd:true}],['震荡电磁波！','震','direction',{range:'range',width:'width',windup:.6}],['嚼火者手雷！','嚼','area',{range:'range',radius:'radius'}],['超究极死神飞弹！','飞','direction',{range:'range',width:'width',windup:.6}]],dashes:[]},
 caitlyn:{name:'凯特琳',title:'皮城女警',role:'远程射手',kind:'MARKSMAN',res:'MANA',color:'#8a6cff',tag:'爆头 · 捕兽夹 · 超远狙击',ranged:true,hit:'arrow',
@@ -94,7 +95,7 @@ ezreal:{name:'伊泽瑞尔',title:'探险家',role:'远程射手',kind:'MARKSMAN
  Q:{cooldown:[5.5,5.25,5,4.75,4.5],mana:[28,31,34,37,40],range:k(1200),width:k(120),speed:k(2000),damage:[20,45,70,95,120],ad_ratio:1.3,ap_ratio:.4,refund:1.5},
  W:{cooldown:[8,8,8,8,8],mana:50,range:k(1200),width:k(160),speed:k(1700),mark:4,damage:[80,135,190,245,300],bonus_ad_ratio:1.15,ap_ratio:1,mana_refund:60},
  E:{cooldown:[26,23,20,17,14],mana:70,range:k(475),seek:k(750),speed:k(2000),damage:[80,130,180,230,280],bonus_ad_ratio:.6,ap_ratio:.75},
- R:{cooldown:[120,105,90],mana:100,range:7000,width:k(320),speed:k(2000),damage:[350,600,850],bonus_ad_ratio:1.1,ap_ratio:1.2,small_damage:[150,225,300],small_bonus_ad:1,small_ap:1.1},
+ R:{cooldown:[120,105,90],mana:100,range:7000,width:k(320),speed:g(2000),damage:[350,600,850],bonus_ad_ratio:1.1,ap_ratio:1.2,small_damage:[150,225,300],small_bonus_ad:1,small_ap:1.1},
  passive:['咒能高涨','技能每命中一个敌人提高攻速。'],
  skills:[['秘术射击','秘','direction',{range:'range',width:'width',windup:.25}],['精华跃动','华','direction',{range:'range',width:'width',windup:.25,type:'magic'}],['奥术跃迁','跃','area',{range:'range',windup:.25,type:'magic'}],['精准弹幕','幕','direction',{range:'range',width:'width',windup:1,type:'magic'}]],dashes:[2]}
 };

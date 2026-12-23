@@ -1,7 +1,7 @@
 const make=require('./test-harness.cjs'),assert=require('assert');
 const fresh=id=>{let h=make();return {h,m:h.a.m,u:h.reset(id||'yasuo')}};
 // E 贴脸也位移308.75
-{let {h,m,u}=fresh(),t=h.a.enemy('garen',u.x+40,u.y);t.hp=t.maxHp=1e5;let x=u.x;h.ready(u,2);assert(h.a.cast(u,2,t));h.a.tickCast(u,.1);h.step(.6);assert(Math.abs((u.x-x)-308.75)<5,'E point-blank dash 308.75, got '+(u.x-x))}
+{let {h,m,u}=fresh(),t=h.a.enemy('garen',u.x+40,u.y);t.hp=t.maxHp=1e5;let x=u.x;h.ready(u,2);assert(h.a.cast(u,2,t));h.a.tickCast(u,.1);h.step(.6);assert(Math.abs((u.x-x)-261.25)<5,'E point-blank dash 261.25, got '+(u.x-x))}
 // E 优先未锁定目标
 {let {h,m,u}=fresh(),a=h.a.enemy('garen',u.x+150,u.y),b=h.a.enemy('lux',u.x+155,u.y+40);for(let t of [a,b])t.hp=t.maxHp=1e5;m.heroHooks.yasuo&&(u.championState||(u.championState={}));let z=u.championState;z.eTargets={[a.id]:h.a.time+5};let sel=m.heroHooks.yasuo.selectTarget(u,2,{target:a,x:a.x,y:a.y});assert.equal(sel,b,'locked target swapped to unlocked')}
 // EQ 只在E位移期间

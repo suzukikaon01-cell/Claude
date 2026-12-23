@@ -24,9 +24,9 @@ addBotsV22({
     if(c.on(2)&&!s.boost&&c.go&&c.d>c.range+70&&c.d<900&&c.safe(t)&&D.fuel(u)>35)return c.cast(2,u);
     return false},
    // 有弹道或大伤害从正面来就举盾；没有威胁、突进斩也用掉了就收起来继续砍
-   tick(c,list){const{u,b,t}=c,s=S(u),T=now();if(s.form==='pilot'||s.slash)return;const need=list.filter(h=>(h.blockable||h.big)&&(h.skill||h.kind==='homing'&&h.src?.type==='hero'&&!m.isMelee(h.src))&&h.t<.6);
-    if(s.guard){if(need.length)b.matrixAt=T;const hold=b.matrixAt&&T-b.matrixAt<.35||D.strikeReady(u)&&c.d<330&&c.go&&T-s.guard.start<.7;if(!hold&&T-s.guard.start>.3)D.lower(u)}
-    else if(c.on(1)&&!u.castWindup&&!u.pendingAttack&&D.barrier(u)>D.barrierMax(u)*.12&&need.some(h=>h.big||h.cc||h.skill&&(!c.inAA||c.mine<.6)||c.mine<.4&&!c.inAA)){b.matrixAt=T;env.cast(u,1,need[0].src)}},
+   tick(c,list){const{u,b,t}=c,s=S(u),T=now();if(s.form==='pilot'||s.slash)return;const need=list.filter(h=>(h.blockable||h.big)&&(h.skill||h.kind==='homing'&&h.src?.type==='hero'&&!m.isMelee(h.src))&&h.t<.6),soak=c.taken>.04&&c.mine<.75&&!c.inAA&&D.barrier(u)>D.barrierMax(u)*.25;
+    if(s.guard){if(need.length||soak)b.matrixAt=T;const hold=b.matrixAt&&T-b.matrixAt<.35||D.strikeReady(u)&&c.d<330&&c.go&&T-s.guard.start<.7;if(!hold&&T-s.guard.start>.3)D.lower(u)}
+    else if(c.on(1)&&!u.castWindup&&!u.pendingAttack&&D.barrier(u)>D.barrierMax(u)*.12&&(soak||need.some(h=>h.big||h.cc||h.skill&&(!c.inAA||c.mine<.6)||c.mine<.4&&!c.inAA))){b.matrixAt=T;env.cast(u,1,need[0]?.src||t)}},
    farmAct(c){const{u,t}=c,s=S(u);return!s.gun&&c.on(0)&&!c.inAA&&c.d<=440&&c.mobs(200,t).length>2&&c.cast(0,u)},
    flee(c){const{u,t}=c,s=S(u);if(s.form==='pilot')return(s.charge||0)>=P().P.charge_max&&!s.callUntil&&c.cast(3,u);return c.on(2)&&!s.boost&&D.fuel(u)>15?c.cast(2,u):false}};
   return H}
