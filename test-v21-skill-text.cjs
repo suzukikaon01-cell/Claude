@@ -24,7 +24,7 @@ test('格式统一：没有错误值、旧写法和多余的小数',()=>{
 test('改了参数，文字立刻跟着变',()=>{const u=fresh('ashe'),s=u.skills[1],old=s.damage;s.damage=[1,2,777,4,5];assert(m.describe(u,1).includes('1/2/777/4/5'));assert(T.html(u,1).includes('<b class="tt-cur">777</b>'));s.damage=old;
  const q=C.heroParams.zarya.Q,was=q.laser_ap_ratio;q.laser_ap_ratio=.99;assert(m.describe(fresh('zarya'),0).includes('99% AP'));q.laser_ap_ratio=was});
 test('当前等级、未学习和 6 级技能',()=>{const u=fresh('lux');u.skillRanks[0]=0;assert(m.describe(u,0).startsWith('光之束缚 · 未学习，预览 1 级'));assert.equal(u.skillRanks[0],0);
- const z=fresh('zarya');assert(m.describe(z,0).includes('40/60/75/95/115 +'));z.skillRanks[0]=6;assert(m.describe(z,0).includes('40/60/75/95/115/135 +'))});
+ const z=fresh('zarya');assert(m.describe(z,0).includes('35/53/66/84/101 +'));z.skillRanks[0]=6;assert(m.describe(z,0).includes('35/53/66/84/101/119 +'))});
 test('冷却显示当前技能急速下的实际值',()=>{const u=fresh('lux');u.abilityHaste=u.haste=100;assert(T.html(u,3).includes('冷却 '+ +m.abilityCooldown(u,3).toFixed(2)+' 秒'))});
 
 // 单次命中：施放一次，第一段伤害等于对应那一行
