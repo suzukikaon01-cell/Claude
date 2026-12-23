@@ -37,13 +37,13 @@ window.createBotAI=function(m,env){
   claude:[u=>40+35*u.skillRanks[0]+.7*u.ap+.2*u.attack,()=>0,u=>15+25*u.skillRanks[2]+.4*u.ap,u=>(u.energy||0)>=100?3*(20+40*u.skillRanks[3]+.3*u.attack+.35*u.ap):0],
   dio:[u=>9*(at(PR('dio').Q.damage_per_hit||PR('dio').Q.base_damage_per_hit||[5,8,11,14,17,20],u.skillRanks[0])+.3*u.attack),u=>7*(at(PR('dio').W.base_damage_per_knife,u.skillRanks[1])+.25*u.attack),()=>0,()=>0],
   illaoi:[u=>10+9*u.level+1.2*u.attack,(u,t)=>Math.max(20,.045*t.maxHp),()=>0,null],
-  dva:[u=>12*(3*u.skillRanks[0]+.09*u.attack),()=>0,null,u=>.6*(200+100*u.skillRanks[3]+.3*Math.max(0,u.maxHp-(u.baseStats?.hp||u.maxHp)))],
-  zarya:[u=>1.5*(20+19*u.skillRanks[0]+.48*u.ap+.04*u.maxHp),()=>0,()=>0,null],
-  cassidy:[(u,t)=>(u.cassidyState?.ammo??6)*(5*u.skillRanks[0]+.4*bonusAD(u))*.85,()=>0,null,u=>2.2*(50+50*u.skillRanks[3]+bonusAD(u))],
+  dva:[u=>{let q=PR('dva').Q,r=u.skillRanks[0],hp=Math.max(0,u.maxHp-(u.baseStats?.hp||u.maxHp));return 12*(at(q.base_damage,r)+at(q.explosion_damage,r)+(q.total_ad_ratio+q.explosion_total_ad_ratio)*u.attack+(q.bonus_hp_ratio+q.explosion_bonus_hp_ratio)*hp)},()=>0,null,u=>.6*(200+100*u.skillRanks[3]+.3*Math.max(0,u.maxHp-(u.baseStats?.hp||u.maxHp)))],
+  zarya:[u=>{let q=PR('zarya').Q;return 1.5*(at(q.laser_dps,u.skillRanks[0])+q.laser_ap_ratio*u.ap+q.laser_maxhp_ratio*u.maxHp)},()=>0,()=>0,null],
+  cassidy:[(u,t)=>{let q=PR('cassidy').Q;return(u.cassidyState?.ammo??6)*(at(q.damage,u.skillRanks[0])+q.bonus_ad_ratio*bonusAD(u))*.85},()=>0,null,u=>2.2*(50+50*u.skillRanks[3]+bonusAD(u))],
   genji:[(u,t)=>m.raw(u,0,t)*(dist(u,t)<190?2:1.3),()=>0,null,u=>3*(75+25*u.skillRanks[3]+1.35*bonusAD(u))],
   garen:[null,()=>0,(u,t)=>m.raw(u,2,t)*Math.max(5,m.spinCount?.(u)||7)*.8,(u,t)=>{let r=PR('garen').R,k=u.skillRanks[3];return at(r.base_true_damage,k)+at(r.missing_hp_ratio,k)*Math.max(0,t.maxHp-t.hp)}]};
  function dmg(u,i,t){if(!(u.skillRanks[i]>0))return 0;let f=EST[u.hero]?.[i],v=0;try{v=f?f(u,t):m.raw(u,i,t)}catch{v=0}if(!Number.isFinite(v)||v<0)v=0;return v*mit(u,t,u.skills[i].damageType)}
- function aaDps(u,t){let as=m.effectiveAS?.(u)||u.attackSpeed||.7,crit=1+(u.crit||0)*((C.baseCritMultiplier||1.75)-1);return u.attack*as*crit*mit(u,t,'physical')*(u.hero==='tracer'?.8:1)}
+ function aaDps(u,t){let as=m.effectiveAS?.(u)||u.attackSpeed||.7,crit=1+(u.crit||0)*((window.ChampionRules?.critBase?.(u)??C.baseCritMultiplier??1.75)-1);return u.attack*as*crit*mit(u,t,'physical')*(u.hero==='tracer'?.8:u.hero==='cassidy'?PR('cassidy').P.aa_ad_ratio:1)}
  if(m.v22&&window.BOT_V22){Object.assign(EST,BOT_V22.est(m))}
  const cdOf=(u,i)=>m.abilityCooldownRemaining(u,i);
  function canPay(u,i){let cost=at(u.skills[i].mana,u.skillRanks[i]);return !u.maxMana||u.resourceType==='ENERGY'||(u.mp??0)>=(cost||0)}

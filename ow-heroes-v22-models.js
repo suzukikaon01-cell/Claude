@@ -1,0 +1,73 @@
+/* D.Mon 的外观：选人头像、机甲与驾驶员两套 3D 模型、弹道、屏障与剑气特效。全部为本作自绘，不使用原作素材。
+ * 绘制工具由 heroes-v22-models.js 提供；模型坐标：正面朝 -z，+x 是右手（持剑），武器沿手臂方向（-y）伸出。 */
+(()=>{'use strict';
+HeroesV22Art.add(({wrap,face,eyes,mouth,eyesOf,hand,streak,poly,lw,bell,mix,c01,eo,TAU,rgba,circle})=>{
+const RED='#c9304a',DEEP='#8f1f35',WHITE='#eef1f4',STEEL='#5f7fa6',DARK='#2a2d38',GOLD='#e8b53a',TEAL='#3fe0b0',GLOW='#12a884';
+const portrait={dmon:wrap('dm','#7a1f3a','#0b0810',`<path d="M6 92L30 36 74 58 60 104ZM194 92L170 36 126 58 140 104Z" fill="#8f1f35"/><path d="M30 36L74 58 70 72 26 50ZM170 36L126 58 130 72 174 50Z" fill="#eef1f4"/><path d="M58 54Q100 10 142 54L148 128H52Z" fill="#1c5a58" opacity=".85"/><path d="M66 56Q100 24 128 48" stroke="#3fe0b0" stroke-width="3" fill="none" opacity=".8"/><path d="M8 220L18 128 8 116 26 110 34 220Z" fill="#c9304a"/><path d="M13 118L22 14 32 118Z" fill="#3fe0b0"/><path d="M19 112L23 34 27 112Z" fill="#d6fff2"/><path d="M58 100Q50 30 104 30Q160 34 148 106Q152 150 170 176Q150 184 136 172L128 118H72L66 172Q46 184 32 174Q56 146 58 100Z" fill="#4a35a0"/><path d="M24 220L44 176 82 150H118L156 176 176 220Z" fill="#2a2d38"/><path d="M62 220L72 172 100 186 128 172 138 220Z" fill="#eef1f4"/><path d="M44 176L70 162 72 190 52 220H26ZM156 176L130 162 128 190 148 220H174Z" fill="#7a4fd0"/><path d="M84 150H116L112 166 100 174 88 166Z" fill="#3a3e4c"/>${face('#f2d2c2')}<path d="M66 108Q56 44 102 42Q148 46 136 104Q134 74 104 60Q94 84 72 92Q68 98 66 108Z" fill="#5b44b8"/><path d="M104 44Q146 54 138 118Q130 88 104 60Z" fill="#4a35a0"/>${eyes('#6a5ad0',3)}${mouth('#b04a5e')}<path d="M130 78L166 30 160 84 142 112Z" fill="#3fe0b0"/><path d="M128 84L144 78 148 108 130 118Z" fill="#c9304a"/><path d="M126 112L108 124" stroke="#c9304a" stroke-width="4" stroke-linecap="round"/>`)};
+const style={dmon:'single'};
+const build={dmon(b,K,P){const{box,G}=K,b0=b.body,man=new G,mech=new G;for(const o of[...b0.children])man.add(o);b0.add(man);b0.add(mech);P.man=man;P.mech=mech;P.b=b;
+ // ───── 驾驶员：黑白紫作战服、紫色长发、青色耳机翼 ─────
+ K.recolor(man,'776089','#2a2d38');K.recolor(man,'e3c983','#4a35a0');const mb={body:man,arms:b.arms};for(const a of b.arms){box(8.8,11,8.8,'#7a4fd0',0,-5,0,a);box(9,9,9,'#2a2d38',0,-15,0,a)}
+ box(24,22,17,'#2a2d38',0,41,0,man);box(12,20,2,WHITE,0,43,-9,man);box(5,5,2,TEAL,0,48,-10,man,0,0,Math.PI/4,GLOW);box(26,5,19,'#7a4fd0',0,52,1,man);box(25,3,18,WHITE,0,30,0,man);for(const s of[-1,1]){box(9.6,16,13,'#2a2d38',s*6.2,20,0,man);box(3,14,13.4,'#7a4fd0',s*10.6,20,0,man);box(10,6,14,WHITE,s*6.2,3,-1,man)}
+ box(23,6,22,'#5b44b8',0,71,1,man);box(22,24,6,'#4a35a0',0,57,10,man);for(const s of[-1,1]){box(4,24,9,'#4a35a0',s*11.4,57,1,man);box(5,8,6,RED,s*13,62,-1,man)}box(3,16,8,TEAL,14.6,71,1,man,.35,0,-.3,GLOW);box(15,5,4,'#5b44b8',-3,68,-10.4,man,0,0,.2);eyesOf(K,mb,'#8a7aff');box(7,1.8,1.4,'#b04a5e',0,55,-11.4,man);
+ const pg=hand(K,b,1);box(5,14,8,DARK,0,-3,0,pg);box(4,8,5,RED,0,-12,1,pg);P.pMuzzle=box(5,3,5,'#c8fff0',0,-18,1,pg,0,0,0,GLOW);P.w=[hand(K,b,0),pg];
+ // ───── 机甲：红白装甲、钢蓝大腿、青绿座舱、爪形脚掌 ─────
+ box(38,20,30,DARK,0,42,2,mech);box(46,30,38,RED,0,62,2,mech);box(50,8,30,WHITE,0,52,-3,mech);box(30,24,12,'#1c5a58',0,64,-19,mech,-.18,0,0,'#0d6a5c');box(22,3,3,TEAL,0,72,-25,mech,0,0,0,GLOW);box(3,16,3,TEAL,0,63,-26,mech,-.18,0,0,GLOW);box(34,7,22,RED,0,80,-5,mech,-.1,0,0);box(12,5,14,WHITE,0,84,-8,mech);
+ for(const s of[-1,1]){box(6,24,12,WHITE,s*12,92,8,mech,-.45,0,s*-.28);box(5,11,9,RED,s*18,58,-19,mech,0,0,s*.3);box(4,4,4,GOLD,s*17,47,-19,mech)}
+ box(26,16,14,DEEP,0,62,25,mech);P.jet=[-1,1].map(s=>{box(12,16,12,DARK,s*13,58,30,mech,.3,0,0);return box(8,26,8,'#9ff7ff',s*13,40,37,mech,.55,0,0,'#2ac0f0')});
+ P.mLeg=[-1,1].map(s=>{const g=new G;g.position.set(s*19,40,2);mech.add(g);box(18,19,20,STEEL,s*2,-7,0,g);box(6,12,21,'#8fa8c8',s*9,-6,0,g);const k=new G;k.position.set(s*3,-17,-3);g.add(k);box(22,18,24,RED,0,-3,-1,k);box(10,10,4,DEEP,0,-2,-14,k,0,0,Math.PI/4);box(16,8,18,WHITE,0,-13,0,k);box(24,7,26,DARK,0,-19,-3,k);for(const x of[-8,0,8]){box(6,6,10,RED,x,-19,-18,k);box(5,5,7,WHITE,x,-20.4,-25,k)}box(7,5,8,WHITE,0,-20,12,k);return g});
+ P.mArm=[-1,1].map((s,i)=>{const g=new G;g.position.set(s*33,72,0);mech.add(g);box(24,20,30,RED,s*6,3,0,g,0,0,s*.22);box(25,5,16,WHITE,s*7,13,0,g,0,0,s*.22);box(4,14,18,GOLD,s*18,2,0,g,0,0,s*.22);box(12,16,14,WHITE,s*5,-14,0,g);const f=new G;f.position.set(s*5,-24,-1);g.add(f);box(18,20,20,RED,0,-8,0,f);box(19,5,21,WHITE,0,-1,0,f);box(14,8,16,DARK,0,-21,0,f);
+  if(i){const w=new G;w.position.set(0,-24,0);f.add(w);box(8,16,8,DARK,0,4,0,w);box(20,7,9,RED,0,-6,0,w);box(12,5,10,WHITE,0,-10,0,w);const B=new G;B.position.y=-12;w.add(B);box(10,46,4,TEAL,0,-23,0,B,0,0,0,GLOW);box(4.4,44,5,'#d6fff2',0,-21,0,B,0,0,0,TEAL);box(7,12,3.6,TEAL,0,-50,0,B,0,0,0,GLOW);box(3.6,7,3.4,'#d6fff2',0,-58,0,B,0,0,0,TEAL);P.blade=B;P.saber=w}
+  else{const w=new G;w.position.set(-s*2,-22,-4);f.add(w);for(const x of[-4,4])box(5,26,5,'#8a90a0',x,-8,-8,w);box(15,8,10,DARK,0,0,-7,w);P.mMuzzle=box(12,4,9,'#ffe2a0',0,-23,-8,w,0,0,0,'#ff9a2a')}return g});
+ // 能量屏障：机甲正前方的一面半透明墙
+ P.wall=new G;b0.add(P.wall);const W=GAME_CONFIG.heroParams.dmon.W,hw=W.half_width;for(const[x,w,ry]of[[0,hw*1.1,0],[-hw*.77,hw*.5,.32],[hw*.77,hw*.5,-.32]]){const m=box(w,76,2.4,TEAL,x,42,-W.offset+(x?6:0),P.wall,0,ry,0,GLOW);m.material.transparent=true;m.material.opacity=.32;m.material.depthWrite=false}P.edge=[-1,1].map(s=>box(4,80,4,WHITE,s*hw,42,-W.offset+13,P.wall));for(const y of[4,81])box(hw*1.1,3,3.4,'#c8fff0',0,y,-W.offset,P.wall,0,0,0,TEAL)}};
+// 机甲有自己的手脚，动作单独计算；驾驶员沿用通用姿势
+function pose(H,P,p,S,I,U){const pilot=S.form==='pilot',body=P.b.body;P.man.visible=pilot;P.mech.visible=!pilot;const g=S.guard;P.wall.visible=!!g&&!pilot;
+ if(pilot){const e=I-(S.ejectedAt??-9);if(e<.5)body.position.y+=95*Math.sin(c01(e/.5)*Math.PI);const f=U.attackTimeline?.started!=null&&I-U.attackTimeline.started<.18;if(f){P.b.arms[1].rotation.x=1.5+.08*Math.sin(I*60);P.w[1].rotation.x=0}P.pMuzzle.scale.setScalar(f?1.7:.6);return}
+ const land=I-(S.landedAt??-9);if(land<.3)body.position.y+=150*(1-land/.3);body.rotation.set(0,body.rotation.y-p.yaw,0);body.position.z=0;
+ const run=U.moving||U.dest?1:0,br=Math.sin(I*2.2),step=Math.sin(I*(S.boost?4:9))*(S.boost?.08:.42)*run;
+ let ra=.5+.03*br,rz=.1,fa=.35,la=.42-.03*br,lz=-.1,fl=.4,yaw=0,lean=-.03,wr=1.15,dy=1.2*br,big=1,dz=0;
+ const tl=U.attackTimeline,at=tl?.started!=null?I-tl.started:-1,aw=Math.max(.06,tl?.windup||.13),ar=.3,an=S.anim,T=an?I-an.at:99;
+ if(run){la+=step*.4;ra-=step*.3}
+ if(S.boost){lean=-.26;dy+=7}
+ if(at>=0&&at<aw+ar&&!g){if(P.key!==tl.started){P.key=tl.started;P.flip=!P.flip}const s=P.flip?-1:1,k=at<aw?eo(at/aw):0,q=at>=aw?eo((at-aw)/.16):0,back=at>=aw+.16?1-c01((at-aw-.16)/(ar-.16)):1;ra=mix(.5,1.45,Math.max(k,q*back));fa=mix(.35,.1,Math.max(k,q*back));wr=mix(1.15,.12,Math.max(k,q*back));yaw=s*(-.75*k+(q?-.75+1.85*q:0))*back;rz=.1+.3*k;lean=-.08-.1*bell(q)}
+ if(S.gun){la=1.5;fl=.06;lz=.02}
+ if(g){la=1.2;fl=.9;lz=.3;wr=1.5;ra=.35;fa=.8;lean=-.06;dy-=3}
+ if(S.slash){const c=S.slash,k=c01((I-c.start)/(c.until-c.start));ra=mix(.6,2.7,eo(k*1.6));fa=.15;rz=.25;wr=mix(1.1,.35,k);la=mix(.4,1.5,eo(k*1.6));yaw=-.55*eo(k*1.4);lean=.1*k;dy-=4*k;big=1+1.3*eo(k*1.2)+.05*Math.sin(I*50)*k}
+ if(an&&T<an.dur){const q=T/an.dur;if(an.kind==='lunge'){const u=bell(q);ra=1.55;fa=.05;wr=.02;lean=-.34*u;yaw=.35*u;dz=-10*u;la=.1}else if(an.kind==='slash0'){const w=eo(q/.5);ra=1.5;fa=.05;wr=.06;yaw=-1.2+2.5*w*(1-.35*c01((q-.7)/.3));lean=-.2*bell(q);big=2.3-1.3*c01((q-.6)/.4)}}
+ P.mech.rotation.set(lean,yaw,0);P.mech.position.set(0,dy,dz);
+ P.mArm[1].rotation.set(ra,0,rz);P.mArm[1].children[4].rotation.x=fa;P.saber.rotation.x=wr;P.blade.scale.set(1,big,1);P.mArm[0].rotation.set(la,0,lz);P.mArm[0].children[4].rotation.x=fl;
+ P.mLeg.forEach((o,i)=>o.rotation.x=(i?1:-1)*step-(S.boost?.35:0));
+ const shot=S.gun&&I-(S.gun.fired??-9)<.09;P.mMuzzle.scale.setScalar(shot?1.6:.45);
+ P.jet.forEach((o,i)=>{o.visible=!!S.boost||!!U.displacement&&!!S.surge&&S.surge.until>I;o.scale.set(1,.8+.35*Math.sin(I*40+i*2),1)});
+ if(g){P.wall.rotation.y=-Math.atan2(Math.sin(g.angle-U.angle),Math.cos(g.angle-U.angle));const k=c01((I-g.start)/.18);P.wall.scale.set(k,k,1);const hit=c01(1-(I-(S.barrierHit??-9))/.2);for(const m of P.wall.children)if(m.material.transparent)m.material.opacity=.26+.05*Math.sin(I*5)+.35*hit}}
+const glow=(H,S,I)=>S.slash?1.2:S.anim&&I-S.anim.at<.4?.9:.45;
+const shot={
+ slug(ctx,p,s){streak(ctx,46,'#ffb347',5,s);circle(ctx,0,0,4.5,'#fff3d0','#ffb347',2)},
+ pilotSlug(ctx,p,s){streak(ctx,34,TEAL,3.5,s);circle(ctx,0,0,3.2,'#e8fff8')}
+};
+const line=(ctx,x,y,x1,y1,c,w)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x1,y1);ctx.stroke()};
+// 一道月牙形剑光：从一侧扫到另一侧
+const crescent=(ctx,r,cone,k,flip,w,out)=>{const half=cone/2,go=eo(k*2.2),a1=flip?half-cone*go:-half+cone*go,a0=flip?half:-half,from=Math.min(a0,a1),to=Math.max(a0,a1);ctx.globalAlpha*=out;const g=ctx.createRadialGradient?.(0,0,r*.45,0,0,r);if(g){g.addColorStop(0,rgba(TEAL,0));g.addColorStop(.75,rgba(TEAL,.4));g.addColorStop(1,'rgba(214,255,242,.85)')}ctx.beginPath();ctx.arc(0,0,r,from,to);ctx.arc(0,0,r*.45,to,from,true);ctx.closePath();ctx.fillStyle=g||rgba(TEAL,.5);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=w;ctx.beginPath();ctx.arc(0,0,r,from,to);ctx.stroke()};
+const fx={
+ saber(ctx,f,k,c,u){ctx.translate(u.x,u.y);ctx.rotate(f.a);crescent(ctx,f.r,f.cone,k,f.flip,5*(1-k)+1,1-k)},
+ cut(ctx,f,k){ctx.translate(f.x,f.y);ctx.rotate(f.a+.7);ctx.globalAlpha=1-k;const L=f.r*(.4+.7*eo(k*3));for(const[w,col]of[[15,TEAL],[5,'#ffffff']])line(ctx,-L,0,L,0,col,w*(1-k)+1)},
+ surge(ctx,f,k){ctx.translate(f.x,f.y);ctx.rotate(f.a);ctx.globalAlpha=1-k;const g=ctx.createLinearGradient?.(0,0,f.len,0);if(g){g.addColorStop(0,rgba(TEAL,0));g.addColorStop(1,rgba(TEAL,.7))}poly(ctx,[[0,-20],[f.len*.9,-46],[f.len+50,0],[f.len*.9,46],[0,20]],g||rgba(TEAL,.4));for(const y of[-30,0,30])line(ctx,f.len*.2,y*.6,f.len*.95,y,'rgba(255,255,255,.75)',3*(1-k)+.5)},
+ guardUp(ctx,f,k,c,u){ctx.globalAlpha=1-k;circle(ctx,u.x,u.y,60+50*k,null,rgba(TEAL,.8),5*(1-k)+1)},
+ guardHit(ctx,f,k){ctx.globalAlpha=1-k;circle(ctx,f.x,f.y,10+26*k,rgba(TEAL,.35),'#d6fff2',4*(1-k)+1);for(let j=0;j<6;j++){const a=j*TAU/6+f.x;line(ctx,f.x+Math.cos(a)*(12+18*k),f.y+Math.sin(a)*(12+18*k),f.x+Math.cos(a)*(20+26*k),f.y+Math.sin(a)*(20+26*k),'#d6fff2',2.5)}},
+ guardBreak(ctx,f,k,c,u){const w=GAME_CONFIG.heroParams.dmon.W;ctx.translate(u.x,u.y);ctx.rotate(f.a);ctx.globalAlpha=1-k;for(let j=0;j<11;j++){const y=(j/10-.5)*2*w.half_width,x=w.offset+(20+(j*37%40))*k*2;ctx.save();ctx.translate(x,y*(1+k*.4));ctx.rotate(j*1.7+k*4);poly(ctx,[[10,0],[-5,-8],[-7,6]],rgba(TEAL,.75),'#d6fff2',2);ctx.restore()}},
+ // 极限突破：剑气按时间向外推开
+ limit(ctx,f,k){ctx.translate(f.x,f.y);ctx.rotate(f.a);const out=k>.5?1-(k-.5)/.5:1,r=f.r*(.25+.75*eo(k*1.9));ctx.globalAlpha=out;const g=ctx.createRadialGradient?.(0,0,r*.2,0,0,r);if(g){g.addColorStop(0,rgba(TEAL,0));g.addColorStop(.7,rgba(TEAL,.22));g.addColorStop(1,'rgba(214,255,242,.8)')}ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,-f.cone/2,f.cone/2);ctx.closePath();ctx.fillStyle=g||rgba(TEAL,.35);ctx.fill();for(const[w,c,q]of[[34,rgba(TEAL,.55),.965],[12,'#ffffff',1]]){ctx.strokeStyle=c;ctx.lineWidth=w*out+1;ctx.beginPath();ctx.arc(0,0,r*q,-f.cone/2,f.cone/2);ctx.stroke()}for(let j=0;j<7;j++){const a=(j/6-.5)*f.cone*.92;line(ctx,Math.cos(a)*r*.45,Math.sin(a)*r*.45,Math.cos(a)*r*.93,Math.sin(a)*r*.93,'rgba(214,255,242,.5)',4)}},
+ eject(ctx,f,k,c,u,FX){FX.boom(ctx,{...f,r:130,big:1},k,c,u);ctx.globalAlpha=1-k;for(let j=0;j<8;j++){const a=j*TAU/8+.3,r=30+110*eo(k*1.5);ctx.save();ctx.translate(f.x+Math.cos(a)*r,f.y+Math.sin(a)*r-60*bell(k));ctx.rotate(a+k*9);poly(ctx,[[14,-6],[8,9],[-12,7],[-9,-9]],j%2?RED:WHITE,DARK,2);ctx.restore()}},
+ call(ctx,f,k,c,u){const R=GAME_CONFIG.heroParams.dmon.P.land_radius;circle(ctx,f.x,f.y,R,rgba(c,.08+.12*k),rgba(c,.9),4);circle(ctx,f.x,f.y,R*(1-k),null,'#ffffff',3);circle(ctx,f.x,f.y,GAME_CONFIG.heroParams.dmon.P.land_core,null,rgba(c,.6),2);const y=f.y-900*(1-k)*(1-k);if(k>.35){ctx.globalAlpha=.85;poly(ctx,[[f.x-26,y-60],[f.x+26,y-60],[f.x+32,y-10],[f.x,y+14],[f.x-32,y-10]],RED,WHITE,4)}for(let j=0;j<3;j++){const q=(k*3+j/3)%1;poly(ctx,[[f.x-12,f.y-130+q*90],[f.x+12,f.y-130+q*90],[f.x,f.y-114+q*90]],rgba(c,1-q))}}
+};
+function over(ctx,u,s,T,{seen}){if(!seen)return;const p=GAME_CONFIG.heroParams.dmon;ctx.save();
+ if(s.guard&&s.form!=='pilot'){const w=p.W,h=w.half_width,k=c01((T-s.guard.start)/.18);ctx.save();ctx.translate(u.x,u.y);ctx.rotate(s.guard.angle);const g=ctx.createLinearGradient?.(w.offset-34,0,w.offset+8,0);if(g){g.addColorStop(0,rgba(TEAL,0));g.addColorStop(1,rgba(TEAL,.5))}ctx.fillStyle=g||rgba(TEAL,.3);ctx.fillRect(w.offset-34,-h*k,42,h*2*k);line(ctx,w.offset+4,-h*k,w.offset+4,h*k,'#d6fff2',5);ctx.restore()}
+ // 蓄力时显示剑气将要覆盖的扇形
+ if(s.slash){const r=p.R,k=c01((T-s.slash.start)/(s.slash.until-s.slash.start)),a=s.slash.cast.angle;ctx.save();ctx.translate(u.x,u.y);ctx.rotate(a);ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r.range,-r.cone/2,r.cone/2);ctx.closePath();ctx.fillStyle=rgba(TEAL,.07+.1*k);ctx.fill();ctx.strokeStyle=rgba(TEAL,.85);ctx.lineWidth=3.5;ctx.stroke();ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r.range*k,-r.cone/2,r.cone/2);ctx.closePath();ctx.fillStyle=rgba(TEAL,.12);ctx.fill();ctx.restore();for(let j=0;j<6;j++){const q=(T*2+j/6)%1,b=j*TAU/6+T;circle(ctx,u.x+Math.cos(b)*(1-q)*90,u.y+Math.sin(b)*(1-q)*90,4*q+1,'#d6fff2')}}
+ if(s.boost){const a=u.angle+Math.PI;for(const d of[-13,13]){const x=u.x+Math.cos(a)*34-Math.sin(a)*d,y=u.y+Math.sin(a)*34+Math.cos(a)*d,L=30+12*Math.sin(T*45+d);line(ctx,x,y,x+Math.cos(a)*L,y+Math.sin(a)*L,'rgba(90,216,255,.7)',11);line(ctx,x,y,x+Math.cos(a)*L*.6,y+Math.sin(a)*L*.6,'#ffffff',5)}}
+ ctx.restore()}
+// 被极限突破命中的目标：碎甲标记和剩余时间
+function marks(ctx,t,T){if(!t.statuses?.size)return;let end=0,start=0;for(const s of t.statuses.values())if(s.type==='DAMAGE_TAKEN_UP'&&s.endTime>T&&s.endTime>end){end=s.endTime;start=s.startTime}if(!end)return;const r=(t.radius||22)+14,y=t.y-(t.radius||22)-58,k=c01((end-T)/Math.max(.1,end-start));ctx.save();circle(ctx,t.x,t.y,r,rgba(TEAL,.1),rgba(TEAL,.35),3);ctx.strokeStyle=TEAL;ctx.lineWidth=5;ctx.beginPath();ctx.arc(t.x,t.y,r,-Math.PI/2,-Math.PI/2+TAU*k);ctx.stroke();poly(ctx,[[t.x-11,y-10],[t.x,y-14],[t.x+11,y-10],[t.x+9,y+5],[t.x,y+13],[t.x-9,y+5]],'#0f4a40',TEAL,2.5);ctx.strokeStyle='#ffffff';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(t.x+2,y-13);ctx.lineTo(t.x-3,y-3);ctx.lineTo(t.x+3,y+1);ctx.lineTo(t.x-1,y+12);ctx.stroke();ctx.restore()}
+return{portrait,style,build,shot,basic:{dmon:'pilotSlug'},fx,zone:{},over,marks,glow,pose,acting:()=>null,hidden:()=>false}});
+})();

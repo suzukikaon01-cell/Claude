@@ -120,8 +120,7 @@
 {let C=window.GAME_CONFIG,L=C?.heroParams?.longsword_hunter,H=C?.heroes?.longsword_hunter;for(let p of new Set([L,H?.params]))if(p?.W&&p.RELEASE&&p.R){let J=JSON.stringify;if(J(p.W.helm_tick_base_damage)==='[25,35,45,55,65]')p.W.helm_tick_base_damage=[20,25,30,35,40];if(p.W.helm_tick_bonus_ad_ratio_pct===.3)p.W.helm_tick_bonus_ad_ratio_pct=.4;if(J(p.RELEASE.tick_base_damage)==='[15,20,25,30,35]')p.RELEASE.tick_base_damage=[15,15,20,20,25];if(p.RELEASE.tick_bonus_ad_ratio_pct===.35)p.RELEASE.tick_bonus_ad_ratio_pct=.4;if(J(p.R.spirit_iai_base_damage)==='[100,200,300,400]')p.R.spirit_iai_base_damage=[75,125,175,225];if(p.R.spirit_iai_bonus_ad_ratio_pct===2.75)p.R.spirit_iai_bonus_ad_ratio_pct=3.375}
  let w=H?.skills?.[1],r=H?.skills?.[3];if(L&&L.W.helm_tick_bonus_ad_ratio_pct!==.4)w=null;if(L&&L.R.spirit_iai_bonus_ad_ratio_pct!==3.375)r=null;if(w)w.desc=w.desc.replace(/每段[\d/]+\+[\d.]+%额外AD/,'每段20/25/30/35/40+40%额外AD').replace(/兜割分段基础伤害 [\d/]+/,'兜割分段基础伤害 20/25/30/35/40').replace(/兜割分段额外攻击力系数百分比 [\d.]+%/,'兜割分段额外攻击力系数百分比 40%');
  if(r){r.desc=r.desc.replace(/每段[\d/]+\+[\d.]+%额外AD/,'每段15/15/20/20/25+40%额外AD').replace(/完整居合伤害[\d/]+\+[\d.]+%额外AD/,'完整居合伤害75/125/175/225+337.5%额外AD').replace(/开刃居合基础伤害 [\d/]+/,'开刃居合基础伤害 75/125/175/225').replace(/开刃居合额外攻击力系数百分比 [\d.]+%/,'开刃居合额外攻击力系数百分比 337.5%');if(Array.isArray(r.damage))r.damage=[75,125,175,225]}}
-// V20.3 太刀侠：完美居合不再眩晕。
-{let C=window.GAME_CONFIG,L=C?.heroParams?.longsword_hunter,H=C?.heroes?.longsword_hunter;for(let p of new Set([L,H?.params]))if(p?.R&&p.R.spirit_iai_stun_duration===.5)p.R.spirit_iai_stun_duration=0;let r=H?.skills?.[3];if(r&&L?.R?.spirit_iai_stun_duration===0)r.desc=r.desc.replace('仅成功且斩中敌人眩晕0.5秒，','').replace(/ · 开刃居合眩晕持续时间 0\.5 秒/,'')}
+// 太刀侠：完美居合命中使敌人眩晕 0.5 秒（配置表原值；V20.3 曾取消，现恢复）。接下的是控制技能时，对英雄的眩晕仍为 0.75 秒。
 // V20.4 俄洛伊：基础攻击力68，普攻距离125，W强化后距离350，R持续8秒。
 {let C=window.GAME_CONFIG,L=C?.heroParams?.illaoi,H=C?.heroes?.illaoi;if(H?.stats){if(H.stats.attack===65)H.stats.attack=68;if(H.stats.range===89)H.stats.range=125}for(let p of new Set([L,H?.params]))if(p?.BASE){if(p.BASE.ad_base===65)p.BASE.ad_base=68;if(p.BASE.attack_range===89)p.BASE.attack_range=125;if(p.W.range_total===314)p.W.range_total=350;p.R.duration=8}}
 // V20.5 俄洛伊按参考表：被动冷却20→7.5秒、触手10～180+120%AD、回复4.5%已损失生命；E耗蓝35/45/55/65/75、射程900；R范围450、冷却120/95/70、期间W冷却2秒。
@@ -369,9 +368,9 @@
 (function(){let C=window.GAME_CONFIG,H=C?.heroes?.darius;if(!H)return;for(let p of new Set([C.heroParams?.darius,H.params]))if(p){if(p.Q){p.Q.outer_radius=260;p.Q.inner_radius=116}if(p.E)p.E.range=330}let q=H.skills?.[0];if(q)q.range=260;let e=H.skills?.[2];if(e){e.range=330;if(e.desc)e.desc=e.desc.replace('射程380','射程330')}})();
 // V20.61 诺手E拉到身前后击飞0.75s（落地后仍减速）
 (function(){let C=window.GAME_CONFIG,H=C?.heroes?.darius;if(!H)return;for(let p of new Set([C.heroParams?.darius,H.params]))if(p?.E)p.E.airborne_duration=.75})();
-// V21 太刀侠：所有技能的命中范围（距离/宽度/半径）+25%，伤害与位移距离不变。
+// V21 太刀侠：W/E/R 和解放斩的命中范围（距离/宽度/半径）+25%，伤害与位移距离不变；Q 用配置表原值。
 {let C=window.GAME_CONFIG,L=C?.heroParams?.longsword_hunter,H=C?.heroes?.longsword_hunter;if(L&&!L._area125){L._area125=true;
- const K=1.25,KEYS={Q:['range','stage_range','stage_width'],W:['range','thrust_range','thrust_width','helm_radius','helm_blade_length','helm_blade_width'],E:['return_range','return_width'],R:['small_iai_range','small_iai_width','spirit_iai_range','spirit_iai_width'],RELEASE:['slash_range','slash_width']};
+ const K=1.25,KEYS={W:['range','thrust_range','thrust_width','helm_radius','helm_blade_length','helm_blade_width'],E:['return_range','return_width'],R:['small_iai_range','small_iai_width','spirit_iai_range','spirit_iai_width'],RELEASE:['slash_range','slash_width']};
  const up=v=>Array.isArray(v)?v.map(x=>Math.round(x*K)):Math.round(v*K);
  for(const[g,ks]of Object.entries(KEYS))for(const k of ks)if(L[g]?.[k]!=null){L[g][k]=up(L[g][k]);if(H?.params?.[g]&&H.params[g]!==L[g])H.params[g][k]=L[g][k]}
  if(H?.skills){const s=H.skills,q=L.Q,w=L.W,e=L.E,r=L.R,j=a=>Array.isArray(a)?a.join('/'):a;
@@ -398,3 +397,6 @@
 {const C=window.GAME_CONFIG;for(const p of new Set([C?.heroParams?.dva,C?.heroes?.dva?.params]))if(p?.W)p.W.cooldown=1;const s=C?.heroes?.dva?.skills?.[1];if(s){s.cd=Array.isArray(s.cd)?s.cd.map(()=>1):1;if(s.cooldown!=null)s.cooldown=Array.isArray(s.cooldown)?s.cooldown.map(()=>1):1}}
 // V21 源氏攻速：基础 0.78 → 0.658，每级成长 5% → 3.33%（原来明显高于其他远程英雄，现在与艾希相同）；大招固定 0.68 秒一刀不受影响
 {const C=window.GAME_CONFIG,g=C?.heroes?.genji;for(const p of new Set([C?.heroParams?.genji,g?.params]))if(p?.BASE)Object.assign(p.BASE,{as_base:.658,as_ratio:.658,as_growth:.0333});for(const st of new Set([g?.stats,window.ChampionStats?.genji]))if(st){st.baseAS=.658;st.asRatio=.658;if(st.growth)st.growth.as=.0333}}
+// D.Va Q 加强：每枚直击 2/4/6/8/10+0.5% → 3/6/9/12/15+0.7% 额外生命，爆炸 1/2/3/4/5+0.25% → 2/3/4/5/6+0.35% 额外生命；攻击力加成不变。配置表里另外改过的数值不覆盖。
+{const C=window.GAME_CONFIG;for(const p of new Set([C?.heroParams?.dva,C?.heroes?.dva?.params]))if(p?.Q){const q=p.Q,old=(v,a)=>Array.isArray(v)&&a.every((x,i)=>v[i]===x);if(old(q.base_damage,[2,4,6,8,10]))q.base_damage=[3,6,9,12,15,18];if(old(q.explosion_damage,[1,2,3,4,5]))q.explosion_damage=[2,3,4,5,6,7];if(q.bonus_hp_ratio===.005)q.bonus_hp_ratio=.007;if(q.explosion_bonus_hp_ratio===.0025)q.explosion_bonus_hp_ratio=.0035}
+ const s=C?.heroes?.dva?.skills?.[0];if(s){if(Array.isArray(s.damage))s.damage=[3,6,9,12,15,18].slice(0,s.damage.length);if('bonusHpRatio' in s)s.bonusHpRatio=.007}}

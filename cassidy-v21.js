@@ -1,6 +1,6 @@
 /* V21 新英雄「麦克雷 · 神枪手」（ADC / 物理爆发，原著：守望先锋 卡西迪/麦克雷，全部原创绘制）。
  * 数值参照本项目已平衡的远程射手艾希（射程400、移速缩放基准210）设定，全部放在 heroParams.cassidy，可配置。
- * 被动 神枪手本能：6 发弹匣，普攻消耗 1 发；打空后自动换弹 1.6 秒（换弹期间不能普攻）；4 秒未开火自动补满。暴击 175%，暴击命中英雄时 W 冷却 -1 秒。
+ * 被动 神枪手本能：6 发弹匣，普攻消耗 1 发；打空后自动换弹 1.6 秒（换弹期间不能普攻）；4 秒未开火自动补满。普攻 115% AD；基础暴击伤害 150%，暴击命中英雄时 W 冷却 -1 秒。
  * Q 神射手连发：以 0.09 秒间隔倾泻当前弹匣剩余子弹（最多 6 发），每发独立弹道与散布，400 码外无效。
  * W 战术翻滚：朝指定方向翻滚 262.5 码（0.4 秒，不能穿墙，可穿过单位），期间受到伤害 -35%，结束时装满弹匣。
  * E 闪光弹：投掷至 450 码内目标点，落地爆炸 225 码：物理伤害、减速 35%（1.25 秒）、禁止位移技能 0.75 秒（遵守控制免疫）。
@@ -10,8 +10,8 @@
 const ID='cassidy',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
 const P={
  BASE:{hp_base:600,hp_growth:129.4118,mana_base:0,mana_growth:0,ad_base:63,ad_growth:3.3,armor_base:28,armor_growth:4.85,mr_base:30,mr_growth:1.8,as_base:.625,as_ratio:.625,as_growth:.025,move_speed:216,attack_range:400,is_ranged:1,hero_name:'麦克雷'},
- P:{magazine:6,reload:1.6,idle_reload_delay:4,crit_multiplier:1.75,crit_w_refund:1,projectile_speed:2400},
- Q:{cooldown:[10,9,8,7,6],damage:[5,10,15,20,25],bonus_ad_ratio:.4,range:400,interval:.09,near:200,spread_deg:8.75,spread_jitter:.025,bullet_radius:10},
+ P:{aa_ad_ratio:1.15,magazine:6,reload:1.6,idle_reload_delay:4,crit_multiplier:1.5,crit_w_refund:1,projectile_speed:2400},
+ Q:{cooldown:[10,9,8,7,6],damage:[12,18,24,30,36],bonus_ad_ratio:.5,range:400,interval:.09,near:200,spread_deg:8.75,spread_jitter:.025,bullet_radius:10},
  W:{cooldown:[14,13,12,11,10],distance:262.5,duration:.4,damage_reduction:.35,reset_q:true},
  E:{cooldown:[16,15,14,13,12],range:450,radius:175,speed:1100,damage:[60,90,120,150,180],bonus_ad_ratio:.8,slow:.35,slow_duration:1.25,ground_duration:2.5,interrupt_dash:true},
  R:{cooldown:[120,100,80],reset_q:true,range:1200,cone_deg:180,move_slow:.5,move_slow_end:.25,end_window:1,damage_reduction:.5,shot_width:24,max_targets:Infinity,lock_time:.25,max_charge:6,shot_interval:.15,damage:[100,150,200],bonus_ad_ratio:[.8,1,1.2],pve_ratio:.5,missing_hp_ratio:[.15,.2,.25],charge_max_mult:6,charge_curve:2}
@@ -21,10 +21,10 @@ const skill=o=>({maxRank:5,windup:0,recovery:0,damageType:'physical',heroOnly:fa
 C.heroes[ID]={name:'麦克雷',title:'神枪手',role:'ADC / 物理爆发',color:'#c9643c',
  stats:{hp:P.BASE.hp_base,mana:0,attack:P.BASE.ad_base,ap:0,armor:P.BASE.armor_base,mr:P.BASE.mr_base,baseAS:P.BASE.as_base,asRatio:P.BASE.as_ratio,speed:P.BASE.move_speed,range:P.BASE.attack_range,hpRegen:3.5,manaRegen:0,
   growth:{hp:P.BASE.hp_growth,mana:0,attack:P.BASE.ad_growth,armor:P.BASE.armor_growth,mr:P.BASE.mr_growth,as:P.BASE.as_growth,hpRegen:.55,manaRegen:0}},
- passive:{name:'神枪手本能',desc:'左轮弹匣 6 发，每次普攻消耗 1 发；打空后自动换弹 1.6 秒（换弹期间不能普攻），4 秒未开火会自动补满。普攻暴击伤害 175%；暴击命中敌方英雄时战术翻滚冷却 -1 秒。',params:P.P},
+ passive:{name:'神枪手本能',desc:'左轮弹匣 6 发，每次普攻造成115%AD伤害并消耗 1 发；打空后自动换弹 1.6 秒（换弹期间不能普攻），4 秒未开火会自动补满。基础暴击伤害 150%；暴击命中敌方英雄时战术翻滚冷却 -1 秒。',params:P.P},
  skills:[
   skill({key:'Q',name:'神射手连发',icon:'连',target:'direction',range:P.Q.range,width:60,cd:P.Q.cooldown,damage:P.Q.damage,bonusAdRatio:P.Q.bonus_ad_ratio,
-   desc:'快速倾泻弹匣中剩余的全部子弹（最多6发，每发间隔0.09秒），每发造成 5/10/15/20/25+40%额外AD 物理伤害。200码内散布小，200～400码散布逐渐增大，400码外无效。每发子弹可暴击（175%）。打空后自动换弹。'}),
+   desc:'快速倾泻弹匣中剩余的全部子弹（最多6发，每发间隔0.09秒），每发造成 12/18/24/30/36+50%额外AD 物理伤害。200码内散布小，200～400码散布逐渐增大，400码外无效。每发子弹可暴击（基础150%）。打空后自动换弹。'}),
   skill({key:'W',name:'战术翻滚',icon:'滚',target:'direction',range:P.W.distance,cd:P.W.cooldown,damage:0,
    desc:'朝指定方向翻滚262.5码（0.4秒，不能穿墙，可穿过敌方英雄），翻滚期间受到的伤害降低35%（真实伤害除外）、不能普攻，结束时立即装满6发子弹，并刷新神射手连发的冷却。'}),
   skill({key:'E',name:'闪光弹',icon:'闪',target:'area',range:P.E.range,radius:P.E.radius,cd:P.E.cooldown,damage:P.E.damage,
@@ -55,16 +55,16 @@ window.installCassidy=function(m,env){
  function refill(u){let s=S(u);s.ammo=P.P.magazine;s.reloadUntil=0;core.emit('ReloadCompleted',u,u)}
  function spend(u){let s=S(u);s.ammo=Math.max(0,s.ammo-1);s.lastShot=now();if(s.ammo<=0)startReload(u)}
  // ---- Q：倾泻弹匣 ----
- // Q 可暴击（大招不能暴击）：按英雄暴击率掷骰，暴击伤害 175%（叠加装备的暴击伤害加成）
+ // Q 可暴击（大招不能暴击）：按英雄暴击率掷骰，基础暴击伤害 150%（叠加装备的暴击伤害加成）
  function critRoll(u){let c=Math.max(0,Math.min(1,u.crit||0));return c>0&&(env.random?.()??Math.random())<c}
  function critMult(u){return P.P.crit_multiplier+(u.critDamageBonus||0)}
  function fireBullet(u,f){let s=S(u),q=P.Q,k=f.fired,pattern=[0,.55,-.55,1,-1,.25][k%6],dev=pattern*q.spread_deg*Math.PI/180+(env.random?.()??Math.random()-.5)*q.spread_jitter,a=f.angle+dev,cos=Math.cos(a),sin=Math.sin(a);
   let best=null,bd=Infinity;for(let t of units()){if(!foeUnit(u,t))continue;let dx=t.x-u.x,dy=t.y-u.y,along=dx*cos+dy*sin;if(along<0||along>q.range+(t.radius||20))continue;let side=Math.abs(-dx*sin+dy*cos);if(side>(t.radius||20)+q.bullet_radius)continue;if(!los(u,t))continue;if(along<bd){bd=along;best=t}}
   let end=best?{x:u.x+cos*bd,y:u.y+sin*bd}:{x:u.x+cos*q.range,y:u.y+sin*q.range};
   let crit=false;if(best){crit=critRoll(u);m.deal(best,(at(q.damage,u,0)+q.bonus_ad_ratio*bonusAD(u))*(crit?critMult(u):1),u,'physical',{event:f.event,once:true,hitIndex:'fan'+k,abilityId:0,displayCritical:crit,critical:crit})}
-  fx(u,{kind:'tracer',x0:u.x,y0:u.y,x1:end.x,y1:end.y,hit:!!best,life:.16});f.fired++;spend(u);u.angle=f.angle;sound(u,1100-k*40,.03)}
+  fx(u,{kind:'tracer',x0:u.x,y0:u.y,x1:end.x,y1:end.y,hit:!!best,life:.16});f.fired++;spend(u);u.angle=f.angle;m.sfx?.(u,'fan',{gap:.02})}
  // ---- E：闪光弹 ----
- function explode(u,b){let e=P.E;fx(u,{kind:'flashbang',x:b.x,y:b.y,r:e.radius,life:.45});for(let t of units()){if(!foeUnit(u,t)||dist(t,b)>e.radius+(t.radius||0))continue;
+ function explode(u,b){let e=P.E;m.sfx?.(u,'flash');fx(u,{kind:'flashbang',x:b.x,y:b.y,r:e.radius,life:.45});for(let t of units()){if(!foeUnit(u,t)||dist(t,b)>e.radius+(t.radius||0))continue;
   let ok=m.deal(t,at(e.damage,u,2)+e.bonus_ad_ratio*bonusAD(u),u,'physical',{event:b.event,once:true,hitIndex:'flash',abilityId:2});if(!ok)continue;core.emit('AbilityHit',u,t,{castId:b.event?.castId,abilityId:2});
   if(ccImmune(t))continue;m.slow(t,e.slow,e.slow_duration,u);if(t.type==='hero'){if(e.interrupt_dash&&t.displacement&&['DASH','LEAP','BLINK'].includes(t.displacement.type)&&(t.displacement.sourceId??t.id)===t.id){t.displacement=null;core.spatial?.update?.(t);fx(u,{kind:'deadMiss',x:t.x,y:t.y,life:.4})}t.groundedUntil=Math.max(t.groundedUntil||0,now()+e.ground_duration);t.cassidyFlashed=now()+e.ground_duration}}}
  // ---- R：神枪手 ----
@@ -88,15 +88,14 @@ window.installCassidy=function(m,env){
  function shoot(u,item,event){let d={event},r=P.R,n=0,L=item.L,t=L.t;if(!item.lockedOk||!lockable(u,t)){fx(u,{kind:'deadMiss',x:t.x,y:t.y,life:.5});return}
    let wall=!los(u,t),blk=blocker(u,t);if(wall&&!blk){let wp=wallPoint(u,t);fx(u,{kind:'deadShot',x0:u.x,y0:u.y,x1:wp.x,y1:wp.y,life:.35});return}
    let mult=item.mult,hitT=blk||t,dmg=(at(r.damage,u,3)+at(r.bonus_ad_ratio,u,3)*ChampionRules.ultimateAD(u,'bonus'))*mult,structure=['tower','nexus','inhibitor'].includes(hitT.type),missDmg=structure?0:at(r.missing_hp_ratio,u,3)*Math.max(0,(hitT.maxHp||0)-(hitT.hp||0));if(hitT.team!==u.team){let crit=false;dmg+=missDmg;if(structure||hitT.type==='monster')dmg*=r.pve_ratio;if(m.deal(hitT,dmg,u,'physical',{event:d.event,once:true,hitIndex:'deadeye:'+t.id,abilityId:3,displayCritical:crit,critical:crit})){n++;core.emit('AbilityHit',u,hitT,{castId:d.event?.castId,abilityId:3})}}fx(u,{kind:'deadShot',x0:u.x,y0:u.y,x1:hitT.x,y1:hitT.y,life:.35})
-  fx(u,{kind:'muzzle',x:u.x,y:u.y,angle:Math.atan2(t.y-u.y,t.x-u.x),life:.25,big:true});sound(u,180,.18);u.angle=Math.atan2(t.y-u.y,t.x-u.x)}
+  fx(u,{kind:'muzzle',x:u.x,y:u.y,angle:Math.atan2(t.y-u.y,t.x-u.x),life:.25,big:true});m.sfx?.(u,'deadShot',{gap:.03});u.angle=Math.atan2(t.y-u.y,t.x-u.x)}
  function cancelDeadeye(u){let s=S(u);if(s.dead){s.dead=null;fx(u,{kind:'deadCancel',x:u.x,y:u.y,life:.4})}}
- let audio=null;function sound(u,f,d){if(!u?.player||typeof AudioContext==='undefined')return;try{audio??=new AudioContext();let o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=f;g.gain.value=.025;g.gain.exponentialRampToValueAtTime(.0005,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
  m.registerBehavior(ID,(u,c,sk,e)=>{let s=S(u),a=c.angle??Math.atan2((c.p?.y??u.y)-u.y,(c.p?.x??u.x+1)-u.x);
   if(c.i===0){s.fan={angle:a,event:e,fired:0,total:s.ammo,next:now()};fx(u,{kind:'fanSpin',x:u.x,y:u.y,life:s.ammo*P.Q.interval+.1})}
   if(c.i===1){let w=P.W,to={x:u.x+Math.cos(a)*w.distance,y:u.y+Math.sin(a)*w.distance};s.roll={until:now()+w.duration,angle:a,from:{x:u.x,y:u.y}};if(w.reset_q&&u.cd)u.cd[0]=0;s.fan=null;core.startDisplacement(u,to,{type:'DASH',duration:w.duration,source:u,abilityId:1});fx(u,{kind:'roll',x:u.x,y:u.y,angle:a,life:w.duration+.25})}
   if(c.i===2){let e2=P.E,d=Math.min(e2.range,Math.hypot((c.p?.x??u.x)-u.x,(c.p?.y??u.y)-u.y)),tx=u.x+Math.cos(a)*d,ty=u.y+Math.sin(a)*d;s.flash.push({x0:u.x,y0:u.y,x:tx,y:ty,start:now(),land:now()+Math.max(.12,d/e2.speed),event:e})}
-  if(c.i===3){let r=P.R;s.dead={start:now(),until:now()+r.max_charge,event:e,locks:[],angle:a};s.dead.locks=units().filter(t=>lockable(u,t)).sort((x,y)=>dist(u,x)-dist(u,y)).slice(0,r.max_targets).map(t=>({t,since:now(),prog:0}));s.fan=null;u.target=null;refill(u);if(P.R.reset_q&&u.cd)u.cd[0]=0;sound(u,300,.4)}
+  if(c.i===3){let r=P.R;s.dead={start:now(),until:now()+r.max_charge,event:e,locks:[],angle:a};s.dead.locks=units().filter(t=>lockable(u,t)).sort((x,y)=>dist(u,x)-dist(u,y)).slice(0,r.max_targets).map(t=>({t,since:now(),prog:0}));s.fan=null;u.target=null;refill(u);if(P.R.reset_q&&u.cd)u.cd[0]=0;}
  },{attackTiming:{windup:.2,recovery:.12}});
 
  m.heroHooks[ID]={
@@ -105,7 +104,8 @@ window.installCassidy=function(m,env){
   canMove(u){return true},
   beforeAttack(u){let s=S(u);if(s.dead||s.volley||s.fan||(s.roll&&s.roll.until>now()))return false;if(s.reloadUntil||s.ammo<=0){startReload(u);return false}},
   attackProfile:()=>({windup:.2,recovery:.12,projectileSpeed:P.P.projectile_speed}),
-  attackRelease(u,t,p){spend(u);fx(u,{kind:'muzzle',x:u.x,y:u.y,angle:Math.atan2(t.y-u.y,t.x-u.x),life:.12});sound(u,900,.04)},
+  attackRelease(u,t,p){spend(u);fx(u,{kind:'muzzle',x:u.x,y:u.y,angle:Math.atan2(t.y-u.y,t.x-u.x),life:.12});},
+  attackPacket(u,t,p){if(p&&Number.isFinite(p.damage))p.damage*=P.P.aa_ad_ratio},
   attackHit(u,t,p){if(p?.critical&&t?.type==='hero'&&t.team!==u.team&&u.cd?.[1]>0)u.cd[1]=Math.max(0,u.cd[1]-P.P.crit_w_refund)},
   reduceDamage(t,value,source,type){if(type==='true')return value;let s=S(t);if(s.dead)value*=1-P.R.damage_reduction;return s.roll&&s.roll.until>now()?value*(1-P.W.damage_reduction):value},
   tick(u,dt){let s=S(u),t=now();
@@ -118,7 +118,7 @@ window.installCassidy=function(m,env){
    if(s.dead){if(core.hardLocked(u)||u.silence>0)cancelDeadeye(u);else{for(let L of s.dead.locks){L.lost=!lockable(u,L.t);if(!L.lost){if((L.prog||0)>=P.R.lock_time)L.charge=(L.charge||0)+dt;L.prog=Math.min(P.R.lock_time,(L.prog||0)+dt)}}
      m.slow(u,s.dead.until-t<=P.R.end_window?P.R.move_slow_end:P.R.move_slow,.12,u,null,'cassidy-deadeye');
      if(s.dead.locks.length<P.R.max_targets)for(let v of units().filter(v=>lockable(u,v)&&!s.dead.locks.some(L=>L.t===v)).sort((a,b)=>dist(u,a)-dist(u,b)).slice(0,P.R.max_targets-s.dead.locks.length))s.dead.locks.push({t:v,since:t,prog:0});
-     if(Math.floor((t-s.dead.start)*6)!==s.dead.beat){s.dead.beat=Math.floor((t-s.dead.start)*6);sound(u,320+260*(chargeMult(u)-1)*2,.05)}
+     if(Math.floor((t-s.dead.start)*6)!==s.dead.beat){s.dead.beat=Math.floor((t-s.dead.start)*6);m.sfx?.(u,'lock')}
      if(t>=s.dead.until)fireDeadeye(u)}}},
   interrupt(u){cancelDeadeye(u);S(u).fan=null},
   reset(u){let s=S(u);s.volley=null;s.ammo=P.P.magazine;s.reloadUntil=0;s.fan=null;s.roll=null;s.flash=[];s.dead=null},

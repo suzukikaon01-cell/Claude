@@ -102,7 +102,7 @@ window.installChainbreaker=function(m,env){
   longsword_hunter:'longswordState',herrscher_of_the_void:'hovState',xuefeng:'xuefengState',
   anvil:'anvilState',great_sword:'greatswordState',genji:'genjiState',tracer:'tracerState',riftknight:'riftState',emberweaver:'emberState',
   cassidy:'cassidyState',claude:'claudeState',...Object.fromEntries((C.heroesV22||[]).map(id=>[id,'v22State']))};
- // V22 原创英雄共用一套状态（u.v22State），借用时按同一套规则推进
+ // V22 英雄包共用一套状态（u.v22State），借用时按同一套规则推进
  const v22=u=>{const b=active(u);return b&&m.v22?.is(b.hero)?b:null};
  // 只有当前调用栈使用来源英雄的技能表。实体、装备、受击记录和击杀归属始终是借用者。
  // 转化系数只挂在借来的技能上，英雄的实际攻击力始终保持原值。
@@ -457,6 +457,8 @@ window.installChainbreaker=function(m,env){
    let h=panel(u,i);
    return SkillText.describe(u,3)+'\n夺自'+b.name+' · '+h.title+' '+h.label+' · 借用不耗蓝 · 窃魂枷锁冷却 '+Math.ceil(u.cd[3])+' 秒'
   },
+  // 借来的 V22 大招：弹道飞到尽头、撞墙后的收尾（泰隆的刀留在原地等）
+  ...Object.fromEntries(['projectileExpire','projectileWall'].map(key=>[key,p=>{const u=p.source,b=u&&p.v22!==undefined&&v22(u);if(b)run(u,b,()=>m.heroHooks[b.hero][key]?.(p))}])),
   derive(u,stats){
    let b=active(u)||S(u).stolen;if(!b)return;
    if(b.hero==='anvil'&&u.anvilState?.flight&&!u.anvilState.flight.descending)u.speed*=1+C.heroParams.anvil.R.move_speed_bonus;
@@ -465,8 +467,8 @@ window.installChainbreaker=function(m,env){
     let f=C.heroParams.claude.FORMS[u.claudeState.form];u.color=f.color;
     u.speed*=1+(f.move_pct||0);if(u.claudeState.charging)u.speed*=1-C.heroParams.claude.Q.opus.self_slow
    }
-   if(b.hero==='crimsonfang'&&active(u))run(u,b,()=>m.heroHooks.crimsonfang.derive(u,stats));
-   if(b.hero==='masteryi'&&u.championState?.highlanderUntil>now())u.attackSpeed=Math.min(C.maxAttackSpeed,u.attackSpeed*(1+at(b.skill.bonusAS,u,3)));
+   if((C.heroesV22||[]).includes(b.hero)&&active(u)){let add=0;run(u,b,()=>{const base=u.attack;m.v22.deriveUlt(u,b.hero,stats);add=u.attack-base});u.attack+=add}// run 会还原攻击力，借来的加成要补回去
+   if(b.hero==='masteryi'&&u.championState?.highlanderUntil>now())u.attackSpeed=Math.min(u.runeMaxAttackSpeed||C.maxAttackSpeed,u.attackSpeed+u.asRatio*at(b.skill.bonusAS,u,3));
   },
   bonusAS(u){return (charges(u)>0?P.P.bonus_as:0)+(transformed(u)?m.heroHooks.claude.bonusAS(u):0)},
   canMove(u){if(core.chainCasting(u)||u.hovState?.judgement)return false;if(active(u)?.hero==='sett'&&u.championState?.slam)return false;return delegate(u,'canMove')},
