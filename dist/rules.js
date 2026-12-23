@@ -20,6 +20,8 @@ window.ChampionRules={
   const skill=u.skills?.[3],ratio=skill?.stolenFrom&&skill.adConversion?.[kind];
   return base+(ratio||0)*(u.ap||0)
  },
+ // 基础暴击伤害：默认 175%，英雄可以在 P.crit_multiplier 里写自己的值（麦克雷 150%）；无尽之刃的加成另外相加
+ critBase(u){return GAME_CONFIG.heroParams?.[u?.hero]?.P?.crit_multiplier??GAME_CONFIG.baseCritMultiplier??1.75},
  rawSkill(u,index){let a=u.skills[index],rank=u.skillRanks[index];return (this.rank(a.damage,rank)||0)+(this.rank(a.apRatio,rank)||0)*u.ap+(this.rank(a.adRatio,rank)||0)*(index===3?this.ultimateAD(u,'total'):u.attack)+(this.rank(a.bonusAdRatio,rank)||0)*(index===3?this.ultimateAD(u,'bonus'):Math.max(0,u.attack-u.baseAttack))+(u.hero==='zero'?ZeroGrowth.stackDamage(u,index):Math.min((a.stackRatio||0)*(u.entropy||0),a.stackCap??Infinity))},
  spinCount(u){let s=u.skills[2];return s.baseSpins+Math.floor((u.spinBonusAS+1e-10)/s.asPerSpin)}
 };

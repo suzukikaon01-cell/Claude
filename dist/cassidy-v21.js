@@ -1,6 +1,6 @@
 /* V21 新英雄「麦克雷 · 神枪手」（ADC / 物理爆发，原著：守望先锋 卡西迪/麦克雷，全部原创绘制）。
  * 数值参照本项目已平衡的远程射手艾希（射程400、移速缩放基准210）设定，全部放在 heroParams.cassidy，可配置。
- * 被动 神枪手本能：6 发弹匣，普攻消耗 1 发；打空后自动换弹 1.6 秒（换弹期间不能普攻）；4 秒未开火自动补满。暴击 175%，暴击命中英雄时 W 冷却 -1 秒。
+ * 被动 神枪手本能：6 发弹匣，普攻消耗 1 发；打空后自动换弹 1.6 秒（换弹期间不能普攻）；4 秒未开火自动补满。普攻 115% AD；基础暴击伤害 150%，暴击命中英雄时 W 冷却 -1 秒。
  * Q 神射手连发：以 0.09 秒间隔倾泻当前弹匣剩余子弹（最多 6 发），每发独立弹道与散布，400 码外无效。
  * W 战术翻滚：朝指定方向翻滚 262.5 码（0.4 秒，不能穿墙，可穿过单位），期间受到伤害 -35%，结束时装满弹匣。
  * E 闪光弹：投掷至 450 码内目标点，落地爆炸 225 码：物理伤害、减速 35%（1.25 秒）、禁止位移技能 0.75 秒（遵守控制免疫）。
@@ -10,7 +10,7 @@
 const ID='cassidy',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
 const P={
  BASE:{hp_base:600,hp_growth:129.4118,mana_base:0,mana_growth:0,ad_base:63,ad_growth:3.3,armor_base:28,armor_growth:4.85,mr_base:30,mr_growth:1.8,as_base:.625,as_ratio:.625,as_growth:.025,move_speed:216,attack_range:400,is_ranged:1,hero_name:'麦克雷'},
- P:{magazine:6,reload:1.6,idle_reload_delay:4,crit_multiplier:1.75,crit_w_refund:1,projectile_speed:2400},
+ P:{aa_ad_ratio:1.15,magazine:6,reload:1.6,idle_reload_delay:4,crit_multiplier:1.5,crit_w_refund:1,projectile_speed:2400},
  Q:{cooldown:[10,9,8,7,6],damage:[5,10,15,20,25],bonus_ad_ratio:.4,range:400,interval:.09,near:200,spread_deg:8.75,spread_jitter:.025,bullet_radius:10},
  W:{cooldown:[14,13,12,11,10],distance:262.5,duration:.4,damage_reduction:.35,reset_q:true},
  E:{cooldown:[16,15,14,13,12],range:450,radius:175,speed:1100,damage:[60,90,120,150,180],bonus_ad_ratio:.8,slow:.35,slow_duration:1.25,ground_duration:2.5,interrupt_dash:true},
@@ -21,10 +21,10 @@ const skill=o=>({maxRank:5,windup:0,recovery:0,damageType:'physical',heroOnly:fa
 C.heroes[ID]={name:'麦克雷',title:'神枪手',role:'ADC / 物理爆发',color:'#c9643c',
  stats:{hp:P.BASE.hp_base,mana:0,attack:P.BASE.ad_base,ap:0,armor:P.BASE.armor_base,mr:P.BASE.mr_base,baseAS:P.BASE.as_base,asRatio:P.BASE.as_ratio,speed:P.BASE.move_speed,range:P.BASE.attack_range,hpRegen:3.5,manaRegen:0,
   growth:{hp:P.BASE.hp_growth,mana:0,attack:P.BASE.ad_growth,armor:P.BASE.armor_growth,mr:P.BASE.mr_growth,as:P.BASE.as_growth,hpRegen:.55,manaRegen:0}},
- passive:{name:'神枪手本能',desc:'左轮弹匣 6 发，每次普攻消耗 1 发；打空后自动换弹 1.6 秒（换弹期间不能普攻），4 秒未开火会自动补满。普攻暴击伤害 175%；暴击命中敌方英雄时战术翻滚冷却 -1 秒。',params:P.P},
+ passive:{name:'神枪手本能',desc:'左轮弹匣 6 发，每次普攻造成115%AD伤害并消耗 1 发；打空后自动换弹 1.6 秒（换弹期间不能普攻），4 秒未开火会自动补满。基础暴击伤害 150%；暴击命中敌方英雄时战术翻滚冷却 -1 秒。',params:P.P},
  skills:[
   skill({key:'Q',name:'神射手连发',icon:'连',target:'direction',range:P.Q.range,width:60,cd:P.Q.cooldown,damage:P.Q.damage,bonusAdRatio:P.Q.bonus_ad_ratio,
-   desc:'快速倾泻弹匣中剩余的全部子弹（最多6发，每发间隔0.09秒），每发造成 5/10/15/20/25+40%额外AD 物理伤害。200码内散布小，200～400码散布逐渐增大，400码外无效。每发子弹可暴击（175%）。打空后自动换弹。'}),
+   desc:'快速倾泻弹匣中剩余的全部子弹（最多6发，每发间隔0.09秒），每发造成 5/10/15/20/25+40%额外AD 物理伤害。200码内散布小，200～400码散布逐渐增大，400码外无效。每发子弹可暴击（基础150%）。打空后自动换弹。'}),
   skill({key:'W',name:'战术翻滚',icon:'滚',target:'direction',range:P.W.distance,cd:P.W.cooldown,damage:0,
    desc:'朝指定方向翻滚262.5码（0.4秒，不能穿墙，可穿过敌方英雄），翻滚期间受到的伤害降低35%（真实伤害除外）、不能普攻，结束时立即装满6发子弹，并刷新神射手连发的冷却。'}),
   skill({key:'E',name:'闪光弹',icon:'闪',target:'area',range:P.E.range,radius:P.E.radius,cd:P.E.cooldown,damage:P.E.damage,
@@ -55,7 +55,7 @@ window.installCassidy=function(m,env){
  function refill(u){let s=S(u);s.ammo=P.P.magazine;s.reloadUntil=0;core.emit('ReloadCompleted',u,u)}
  function spend(u){let s=S(u);s.ammo=Math.max(0,s.ammo-1);s.lastShot=now();if(s.ammo<=0)startReload(u)}
  // ---- Q：倾泻弹匣 ----
- // Q 可暴击（大招不能暴击）：按英雄暴击率掷骰，暴击伤害 175%（叠加装备的暴击伤害加成）
+ // Q 可暴击（大招不能暴击）：按英雄暴击率掷骰，基础暴击伤害 150%（叠加装备的暴击伤害加成）
  function critRoll(u){let c=Math.max(0,Math.min(1,u.crit||0));return c>0&&(env.random?.()??Math.random())<c}
  function critMult(u){return P.P.crit_multiplier+(u.critDamageBonus||0)}
  function fireBullet(u,f){let s=S(u),q=P.Q,k=f.fired,pattern=[0,.55,-.55,1,-1,.25][k%6],dev=pattern*q.spread_deg*Math.PI/180+(env.random?.()??Math.random()-.5)*q.spread_jitter,a=f.angle+dev,cos=Math.cos(a),sin=Math.sin(a);
@@ -106,6 +106,7 @@ window.installCassidy=function(m,env){
   beforeAttack(u){let s=S(u);if(s.dead||s.volley||s.fan||(s.roll&&s.roll.until>now()))return false;if(s.reloadUntil||s.ammo<=0){startReload(u);return false}},
   attackProfile:()=>({windup:.2,recovery:.12,projectileSpeed:P.P.projectile_speed}),
   attackRelease(u,t,p){spend(u);fx(u,{kind:'muzzle',x:u.x,y:u.y,angle:Math.atan2(t.y-u.y,t.x-u.x),life:.12});sound(u,900,.04)},
+  attackPacket(u,t,p){if(p&&Number.isFinite(p.damage))p.damage*=P.P.aa_ad_ratio},
   attackHit(u,t,p){if(p?.critical&&t?.type==='hero'&&t.team!==u.team&&u.cd?.[1]>0)u.cd[1]=Math.max(0,u.cd[1]-P.P.crit_w_refund)},
   reduceDamage(t,value,source,type){if(type==='true')return value;let s=S(t);if(s.dead)value*=1-P.R.damage_reduction;return s.roll&&s.roll.until>now()?value*(1-P.W.damage_reduction):value},
   tick(u,dt){let s=S(u),t=now();

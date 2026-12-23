@@ -119,7 +119,7 @@ window.createItemEffects=function(env,m){
 
  // —— 伤害 ——
  function modifyOutgoing(u,t,v,type,a={}){if(u?.type==='hero'&&t&&v>0&&(I.state(u).v22||hasNew(u))&&!a.itemEffect&&!a.runeProc){const s=X(u),T=now();
-   if(a.basic&&type==='physical'&&!structure(t)){const M=(C.baseCritMultiplier??1.75)+(u.critDamageBonus||0),cast=a.event?.castId;let forced=false;
+   if(a.basic&&type==='physical'&&!structure(t)){const M=(window.ChampionRules?.critBase?.(u)??C.baseCritMultiplier??1.75)+(u.critDamageBonus||0),cast=a.event?.castId;let forced=false;
     if(s.fiend&&own(u,'FIENDHUNTER_BOLTS')&&s.fiend.until>T&&(s.fiend.left>0||s.fiend.cast===cast)){const p=P('FIENDHUNTER_BOLTS');if(s.fiend.cast!==cast){s.fiend.cast=cast;s.fiend.left--}if(a.critical)a.fiendTrue=p.true_pct;else{v*=M*p.crit_mod;a.critical=forced=true}}
     if(champ(t)&&own(u,'SUNDERED_SKY')){const p=P('SUNDERED_SKY'),q=s.sun[t.id];if(!q||q.at<=T||q.cast===cast){if(q?.cast!==cast||q.at<=T)s.sun[t.id]={at:T+p.cooldown/haste(u),cast};a.sundered22=true;if(!a.critical&&!forced){v*=M*p.crit_mod;a.critical=true}}}
     if(own(u,'HEXOPTICS_C44'))v*=1+P('HEXOPTICS_C44').amp*Math.min(1,dist(u,t)/P('HEXOPTICS_C44').max_range)}

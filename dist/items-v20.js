@@ -52,7 +52,7 @@ window.createItemEffects=function(env,m){
   if(own(u,'TIDEBREAK_ARC')&&u.cd&&T-(t.tideHits?.[u.id]??-99)<=P('TIDEBREAK_ARC').window){let s=u.skills?.[3],r=Math.max(1,u.skillRanks?.[3]||1),full=Array.isArray(s?.cd)?s.cd[Math.min(s.cd.length,r)-1]:(s?.cd||0);u.cd[3]=Math.max(0,(u.cd[3]||0)-P('TIDEBREAK_ARC').refund_pct*full)}}
 
  function modifyOutgoing(u,t,value,type,meta={}){let v=base.modifyOutgoing?base.modifyOutgoing(u,t,value,type,meta)??value:value;
-  if(meta.critical&&!meta.itemEffect&&own(u,'STARFALL_VERDICT')&&v>0){let M=(C.baseCritMultiplier??1.75)+(u.critDamageBonus||0),extra=(env.random||Math.random)()*P('STARFALL_VERDICT').max_ratio_of_crit*Math.min(1,u.crit||0);v*=(M+extra)/M}
+  if(meta.critical&&!meta.itemEffect&&own(u,'STARFALL_VERDICT')&&v>0){let M=(window.ChampionRules?.critBase?.(u)??C.baseCritMultiplier??1.75)+(u.critDamageBonus||0),extra=(env.random||Math.random)()*P('STARFALL_VERDICT').max_ratio_of_crit*Math.min(1,u.crit||0);v*=(M+extra)/M}
   if(v>0&&!meta.itemEffect&&!meta.dot&&champ(t)&&u){let T=now();
    if(own(u,'VERDICT_SCIMITAR')&&t.hp<t.maxHp*P('VERDICT_SCIMITAR').hp_threshold)v*=1+P('VERDICT_SCIMITAR').bonus_pct;
    if(abilityHit(meta)){if(own(u,'ASTRAL_ORB')&&(t.astralMark?.[u.id]||0)>T)v*=1+P('ASTRAL_ORB').bonus_pct;if(own(u,'FROSTVEIL_DIADEM')&&(t.frostMark?.[u.id]||0)>T)v*=1+P('FROSTVEIL_DIADEM').bonus_pct}}
