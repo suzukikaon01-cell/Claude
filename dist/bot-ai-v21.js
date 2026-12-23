@@ -6,6 +6,9 @@
  * 难度（黑铁～至尊王者）只影响反应时间、出手间隔、瞄准误差、预判和躲技能的成功率，不改数值。 */
 (()=>{'use strict';
 const C=window.GAME_CONFIG;
+// 学技能：1～3 级每个小技能先点一级，之后按各英雄的主升顺序；大招能点就点。默认 Q→W→E
+const SKILL_ORDER={garen:[2,0,1],lux:[2,0,1],dio:[1,0,2],anvil:[2,0,1],riftknight:[2,0,1],sett:[2,0,1],genji:[2,0,1],darius:[0,2,1],masteryi:[0,2,1],yasuo:[0,2,1],illaoi:[0,2,1],claude:[0,2,1],cassidy:[0,2,1]};
+window.botNextSkill=(u,can)=>{let o=SKILL_ORDER[u.hero]||[0,1,2],fresh=o.filter(i=>!(u.skillRanks[i]>0));return[3,...fresh,...o].find(i=>can(u,i))};
 window.createBotAI=function(m,env){
  const core=m.core,now=env.time,units=env.units,TAU=Math.PI*2,PR=id=>C.heroParams[id]||{};
  const alive=t=>!!t&&t.hp>0&&!(t.death>0),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -38,7 +41,7 @@ window.createBotAI=function(m,env){
   zarya:[u=>1.5*(20+19*u.skillRanks[0]+.48*u.ap+.04*u.maxHp),()=>0,()=>0,null],
   cassidy:[(u,t)=>(u.cassidyState?.ammo??6)*(5*u.skillRanks[0]+.4*bonusAD(u))*.85,()=>0,null,u=>2.2*(50+50*u.skillRanks[3]+bonusAD(u))],
   genji:[(u,t)=>m.raw(u,0,t)*(dist(u,t)<190?2:1.3),()=>0,null,u=>3*(75+25*u.skillRanks[3]+1.35*bonusAD(u))],
-  garen:[null,()=>0,(u,t)=>m.raw(u,2,t)*Math.max(5,m.spinCount?.(u)||7)*.8,null]};
+  garen:[null,()=>0,(u,t)=>m.raw(u,2,t)*Math.max(5,m.spinCount?.(u)||7)*.8,(u,t)=>{let r=PR('garen').R,k=u.skillRanks[3];return at(r.base_true_damage,k)+at(r.missing_hp_ratio,k)*Math.max(0,t.maxHp-t.hp)}]};
  function dmg(u,i,t){if(!(u.skillRanks[i]>0))return 0;let f=EST[u.hero]?.[i],v=0;try{v=f?f(u,t):m.raw(u,i,t)}catch{v=0}if(!Number.isFinite(v)||v<0)v=0;return v*mit(u,t,u.skills[i].damageType)}
  function aaDps(u,t){let as=m.effectiveAS?.(u)||u.attackSpeed||.7,crit=1+(u.crit||0)*((C.baseCritMultiplier||1.75)-1);return u.attack*as*crit*mit(u,t,'physical')*(u.hero==='tracer'?.8:1)}
  const cdOf=(u,i)=>m.abilityCooldownRemaining(u,i);
@@ -311,8 +314,8 @@ window.createBotAI=function(m,env){
    if(T<s.crossUntil){u.angle=ang(u,t);return G.qPress(u)}
    let hit=c.list?.some(h=>h.t>.12&&h.t<.6)||t.pendingAttack?.target===u&&t.pendingAttack.remaining>.12;
    if(c.on(1)&&c.d<=240&&hit&&(u.mp??999)>=P.W.mana)return c.cast(1,t);                                   // 看准对方出手再相杀
-   if(c.on(3)&&c.d<=P.R.attack_range*.85&&(u.mp??999)>=P.R.mana&&(c.lock>.8||c.hp<.45&&(t.slow>0||c.d<170)))return c.cast(3,t);
-   let stage=s.combo?.next||1,reach=P['Q'+stage].attack_range;if(c.d<=reach&&c.d+(c.lock>.3?0:apart*.4)<=reach*(s.combo?1.02:.95)&&(s.combo||c.on(0))&&c.stance!=='flee'){s.botLevel=c.lock>1?3:c.lock>.5||apart<30&&!hit&&c.taken<.06&&(stage===3||c.d<reach*.7)?2:1;u.angle=ang(u,t);return G.qPress(u)}
+   if(c.on(3)&&c.d<=P.R.attack_range*.85&&(u.mp??999)>=P.R.mana&&(c.lock>.8||c.hp<.65&&(t.slow>0||c.d<P.R.attack_range*.7)))return c.cast(3,t);
+   let stage=s.combo?.next||1,reach=P['Q'+stage].attack_range;if(c.d<=reach&&c.d+(c.lock>.3?0:apart*.4)<=reach*(s.combo?1.02:.95)&&(s.combo||c.on(0))&&c.stance!=='flee'){s.botLevel=c.lock>1?3:c.lock>.5||apart<30&&!hit&&c.taken<.06&&c.d<reach*.92?2:1;u.angle=ang(u,t);return G.qPress(u)}
    if(c.on(2)&&s.combo&&c.d<=reach+90&&(u.mp??999)>=P.E.mana)return c.cast(2,t);return false}};
  H.claude={farm:{0:2},gap:.88,
   combo(c){let{u,t}=c,A=m.claude,s=A.state(u),T=now(),P=PR('claude'),recent=T-s.lastSkillHit<=(P.P.handoff_window||.5)*.9;
