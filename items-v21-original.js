@@ -1,7 +1,8 @@
 /* V21 新增三件原创传说装备（任何英雄可买）。价格按属性金币价值 + 被动溢价定价，写入 items-price-v19 的固定价。
  * 雷涌短刃：攻击力45 攻速35% 暴击25% 移速4%；每第 4 次普攻放出连锁闪电（最多 5 个目标）。
  * 攻城重锤：攻击力40 生命400 基础生命回复150%；孤军（附近无友方英雄）时受到伤害 -15%；每第 5 次普攻重击，对防御塔造成巨额伤害。
- * 回环之弧：攻击力55 穿甲18 技能急速20；对敌方英雄的击杀/助攻立即返还大招 15% 的冷却。 */
+ * 回环之弧：攻击力55 穿甲18 技能急速20；对敌方英雄的击杀/助攻立即返还大招 15% 的冷却。
+ * 血手：生命400 韧性20%；50% 基础攻击力转为额外攻击力；生命将低于 30% 时获得 60% 额外生命的护盾（数值对齐端游 16.21，名字与图标原创）。 */
 (()=>{'use strict';
 const C=window.GAME_CONFIG;if(!C?.items)return;
 const DEFS=[
@@ -16,7 +17,11 @@ const DEFS=[
  {id:'RECOIL_ARC',name:'回环之弧',category:'physical',stats:{attack:55,armorPenFlat:18,abilityHaste:20},recipe:['C_3133','C_3134'],icon:'弧',color:'#9b8cff',cost:3000,
   statText:'攻击力 +55 · 穿甲 +18 · 技能急速 +20',
   passive:'回环：10 秒内对其造成过伤害的敌方英雄阵亡时（击杀或助攻），立即返还大招基础冷却的 15%。',
-  params:{assist_window:10,refund:.15}}
+  params:{assist_window:10,refund:.15}},
+ {id:'BLOOD_FIST',name:'血手',category:'physical',stats:{hp:400,tenacity:.2},recipe:['C_1037','C_2021','ruby'],icon:'拳',color:'#e0453a',cost:3200,
+  statText:'生命 +400 · 韧性 +20%',
+  passive:'浴血：获得相当于 50% 基础攻击力的额外攻击力。生命线：受到将使生命低于 30% 的伤害时，先获得相当于 60% 额外生命值的护盾，在 4.5 秒内逐渐衰减（冷却 90 秒）。',
+  params:{base_ad_to_bonus_ad:.5,hp_threshold:.3,shield_bonus_hp_ratio:.6,shield_duration:4.5,decay_delay:.75,cooldown:90}}
 ];
 for(let d of DEFS){if(C.items.some(i=>i.id===d.id))continue;C.items.push({id:d.id,name:d.name,category:d.category,stats:d.stats,passive:d.passive,uniqueGroups:[],icon:d.icon,color:d.color,quality:'传说',sellRatio:.7,statText:d.statText,desc:d.statText+'；'+d.passive,cost:d.cost,recipe:d.recipe,components:[...d.recipe],buildsInto:[],availableModes:['SR','ARAM'],tier:'LEGENDARY',iconUrl:'assets/items/'+d.id+'.png',boots:false,legendary:true,purchaseRestrictions:'NONE',v20:true});(C.itemParams??={})[d.id]=d.params}
 window.ORIGINAL_ITEMS_V21=DEFS.map(d=>d.id);
@@ -43,7 +48,16 @@ window.createItemEffects=function(env,m){
   if(own(u,'SIEGE_MAUL')){let p=P('SIEGE_MAUL');u.maulCount=(u.maulCount||0)+1;if(u.maulCount>=p.every){u.maulCount=0;let b=u.baseAttack??u.attack??0,v=structure(t)?p.structure_base_ad_ratio*b:p.base_ad_ratio*b+p.hp_ratio*(u.maxHp||0);m.deal(t,v,u,'physical',{itemEffect:true,itemId:'SIEGE_MAUL',event:a.event,hitIndex:'maul'});env.ring?.(t.x,t.y,55,'#d08a3c',.3)}}}
  function afterDamage(s,t,value,type,meta={}){base.afterDamage?.(s,t,value,type,meta);if(s&&t&&t.type==='hero'&&s.type==='hero'&&s.team!==t.team&&value>0)(t.recoilHits??={})[s.id]=now()}
  function modifyIncoming(t,value,s,type,meta={}){let v=base.modifyIncoming?.(t,value,s,type,meta)??value;if(own(t,'SIEGE_MAUL')&&type!=='true'){let p=P('SIEGE_MAUL');if(!env.units().some(a=>a!==t&&a.type==='hero'&&a.team===t.team&&live(a)&&Math.hypot(a.x-t.x,a.y-t.y)<=p.alone_radius))v*=1-p.alone_reduction}return v}
- return {...base,basicHit,afterDamage,modifyIncoming};
+ // 血手·浴血：额外攻击力 = 50% 基础攻击力
+ function deriveStats(u,s,ratio){if(own(u,'BLOOD_FIST'))u.attack+=(u.baseAttack||0)*P('BLOOD_FIST').base_ad_to_bonus_ad;/* 先加攻击力，再吃其他装备的百分比攻击力加成 */base.deriveStats?.(u,s,ratio)}
+ // 血手·生命线：在扣血前判断，护盾先吸收这一次伤害
+ function afterShield(t,value,s,type,meta={}){let left=base.afterShield?.(t,value,s,type,meta)??value;if(!(left>0)||t?.type!=='hero'||!live(t)||!own(t,'BLOOD_FIST')||(t.bloodFistReadyAt||0)>now())return left;let p=P('BLOOD_FIST');if(t.hp-left>=t.maxHp*p.hp_threshold)return left;
+  let amount=(t.bonusHp||0)*p.shield_bonus_hp_ratio;if(!(amount>0))return left;let n=t.shields?.length||0;m.shield(t,amount,p.shield_duration,t,{itemEffect:true,itemId:'BLOOD_FIST'});let entry=t.shields?.length>n?t.shields.at(-1):null;if(!entry)return left;
+  t.bloodFistReadyAt=now()+p.cooldown;t.bloodFistShield={entry,start:now(),initial:entry.amount};env.ring?.(t.x,t.y,(t.radius||28)+34,'#e0453a',.45);env.itemFeedback?.('BLOOD_FIST',t);
+  let used=Math.min(left,entry.amount);entry.amount-=used;m.refreshShield?.(t);return left-used}
+ function tick(dt){base.tick?.(dt);for(let u of env.units()){let f=u.bloodFistShield;if(!f)continue;let p=P('BLOOD_FIST'),k=(now()-f.start-p.decay_delay)/(p.shield_duration-p.decay_delay);if(!live(u)||k>=1||!(f.entry.amount>0)){u.bloodFistShield=null;continue}if(k>0){f.entry.amount=Math.min(f.entry.amount,f.initial*(1-k));m.refreshShield?.(u)}}}
+ function draw(ctx){base.draw?.(ctx);let vis=env.visible||(()=>true);for(let u of env.units()){let f=u.bloodFistShield;if(!f||!live(u)||!vis(u))continue;ctx.save();ctx.globalAlpha=.25+.5*Math.min(1,f.entry.amount/Math.max(1,f.initial));ctx.strokeStyle='#e0453a';ctx.lineWidth=5;ctx.shadowColor='#ff8a70';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(u.x,u.y,(u.radius||28)+10,0,Math.PI*2);ctx.stroke();ctx.restore()}}
+ return {...base,basicHit,afterDamage,modifyIncoming,deriveStats,afterShield,tick,draw};
 };
 window.createItemEffects.originalItemsV21=true;
 })();

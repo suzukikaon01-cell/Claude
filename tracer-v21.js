@@ -1,7 +1,7 @@
 /* V21 新英雄「闪光 · 时空特工」（AD 刺客 / 机动射手，原著：守望先锋 Tracer，全部原创绘制）。
  * 数值参照本项目已平衡的 400 码射手（艾希、麦克雷）设定：低生命、低单发、高攻速、高机动；全部放在 heroParams.tracer，可配置。
  * 被动 时间加速：对敌方英雄造成伤害获得时间能量（普攻每轮 +2；每次Q期间首次命中 +8；技能命中 +6/每次施放一次），上限100，脱战5秒后每秒+3。满100时消耗全部能量，为闪现额外提供1层充能（最多储存1层）。
- * 弹匣：40 发，打空或 1.5 秒未开火自动装填 0.6 秒；闪现不耗弹；闪回结束时弹匣自动填满，生命回到3秒前或回复固定值+175%额外攻击力（取较高者）。
+ * 弹匣：40 发，打空或 1.5 秒未开火自动装填 0.6 秒；闪现不耗弹；闪回不回复弹药，生命回到3秒前或回复固定值+175%额外攻击力（取较高者）。
  * Q 近战打击：无前后摇，对前方 130 码内最近敌人造成 40~120+100%AD 物理伤害，打完立即换弹。
  * W 闪现：瞬间朝指定方向移动 300 码（BLINK：可越过薄墙但不能停在墙内/地图外），初始 2 层、最多 3 层充能，每层 8 秒。
  * E 闪回：回到 3 秒前（每 0.1 秒记录一次）的位置，恢复当时的生命值与弹药，清除这 3 秒内新获得的普通负面状态（压制/击飞等不可解除效果除外）；0.25 秒不可选取。不恢复冷却、充能、金币等，不回滚其他单位。
@@ -28,7 +28,7 @@ C.heroes[ID]={name:'闪光',title:'时空特工',role:'AD 刺客 / 机动射手'
   skill({key:'W',name:'闪现',icon:'闪',target:'direction',range:P.W.distance,cd:0,damage:0,
    desc:'瞬间朝指定方向移动300码（可越过薄墙，但不能停在墙内或地图外；不消耗弹药）。初始2层、最多3层充能，每层8秒恢复；可连续使用。被动满能量时额外获得1层充能。'}),
   skill({key:'E',name:'闪回',icon:'回',target:'self',range:0,cd:P.E.cooldown,damage:0,
-   desc:'回到3秒前的位置，生命值回到3秒前的数值或回复60/90/120/150/180+175%额外AD（取较高者），弹匣自动填满，同时回复1层闪现；清除这3秒内新获得的减速、持续伤害等普通负面状态（压制、击飞等不可解除效果除外）。原地播放0.75秒闪回特效（我方蓝色、敌方红色），期间无法被选中、不受伤害、不能行动，结束时直接回到3秒前的位置并回复生命、填满弹匣。不恢复技能冷却、闪现充能、金币与经验，也不影响其他单位。'}),
+   desc:'回到3秒前的位置，生命值回到3秒前的数值或回复60/90/120/150/180+175%额外AD（取较高者），同时回复1层闪现（不回复弹药）；清除这3秒内新获得的减速、持续伤害等普通负面状态（压制、击飞等不可解除效果除外）。原地播放0.75秒闪回特效（我方蓝色、敌方红色），期间无法被选中、不受伤害、不能行动，结束时直接回到3秒前的位置并回复生命。不恢复技能冷却、闪现充能、金币与经验，也不影响其他单位。'}),
   skill({key:'R',name:'脉冲炸弹',icon:'炸',target:'direction',damageType:'true',range:P.R.range,radius:P.R.radius,cd:P.R.cooldown,damage:P.R.damage,maxRank:3,
    desc:'向指定方向投掷脉冲炸弹（500码），附着在第一个命中的敌方英雄身上（不可选取/无敌目标除外），未命中则落地。1秒后爆炸：300码内敌人受到 125/250/375+200%额外AD 真实伤害，附着目标承受100%，其余目标按距离衰减至最低50%（对建筑无效）。可被风墙、格挡等防御机制挡下。'})]
 };
@@ -62,12 +62,12 @@ window.installTracer=function(m,env){
   if(k>=1)finishRecall(u)}
  function finishRecall(u){let s=S(u),R=s.rewind;if(!R)return;s.rewind=null;let rec=R.rec,dest=legalNear(u,rec)||legalNear(u,R.from)||R.from;
   u.x=dest.x;u.y=dest.y;core.spatial?.update?.(u);u.displacement=null;
-  // 闪回结束：弹匣自动填满（取消正在进行的装填）；生命回到3秒前或固定值+175%额外攻击力的治疗，取较高者（在清除负面状态后结算）。
-  s.ammo=P.P.magazine;s.reloadUntil=0;if(s.charges<P.W.charges_max){s.charges++;if(s.charges>=P.W.charges_max)s.nextCharge=0;else if(!s.nextCharge)s.nextCharge=now()+P.W.recharge}
+  // 闪回结束：不回复弹药；生命回到3秒前或固定值+175%额外攻击力的治疗，取较高者（在清除负面状态后结算）。
+  if(s.charges<P.W.charges_max){s.charges++;if(s.charges>=P.W.charges_max)s.nextCharge=0;else if(!s.nextCharge)s.nextCharge=now()+P.W.recharge}
   // 清除记录点之后新获得的普通负面状态（压制/击飞等不可解除效果保留）
   core.remove?.(u,x=>x.startTime>rec.t&&x.sourceId!==u.id&&x.dispelCategory==='normal'&&['SLOW','STUN','ROOT','SILENCE','BLIND','TAUNT','FEAR','CHARM','SLEEP','HEAL_REDUCTION','GROUNDED','DOT','BURN','POISON','BLEED','ARMOR_SHRED','MR_SHRED'].includes(x.type),'recalled');core.sync?.(u);
   {let amount=Math.max(Math.min(u.maxHp,rec.hp||0)-u.hp,at(P.E.heal,u,2)+P.E.heal_bonus_ad_ratio*bonusAD(u))/* 回到3秒前血量与加成回血取较高者 */,before=u.hp;if(m.heal)m.heal(u,amount,u,{abilityId:2,tag:'tracer-recall'});else u.hp=Math.min(u.maxHp,u.hp+amount);let healed=u.hp-before;if(healed>0)env.float?.(u,'+'+Math.round(healed),'#7fd6ff')}
-  if((u.groundedUntil||0)>now())u.groundedUntil=0;
+  if((u.groundedUntil||0)>now())u.groundedUntil=0;m.itemEffects?.quantum?.(u);/* 时空脉冲枪·量子纠缠：闪回也算位移技能 */
   u.untargetable=0;fx(u,{kind:'recallTo',x:u.x,y:u.y,life:.55});s.history=[];sample(u)}
  // ---- R：脉冲炸弹 ----
  function bombTick(u,dt){let s=S(u),b=s.bomb;if(!b)return;let r=P.R;
@@ -82,14 +82,14 @@ window.installTracer=function(m,env){
  function explode(u){let s=S(u),b=s.bomb;if(!b)return;s.bomb=null;let r=P.R,base=at(r.damage,u,3)+r.bonus_ad_ratio*ChampionRules.ultimateAD(u,'bonus'),hitHero=false;
   fx(u,{kind:'boom',x:b.x,y:b.y,r:r.radius,life:.6});
   for(let t of units()){if(!foeUnit(u,t)||t.untargetable>0||['tower','nexus','inhibitor'].includes(t.type))continue;/* 炸弹不对建筑生效 */let d=dist(t,b);if(d>r.radius+(t.radius||0))continue;let k=t===b.target?1:Math.max(r.min_falloff,1-(1-r.min_falloff)*Math.min(1,d/r.radius));
-   if(m.deal(t,base*k,u,'true',{event:b.event,once:true,hitIndex:'pulse:'+t.id,abilityId:3})){core.emit('AbilityHit',u,t,{castId:b.event?.castId,abilityId:3});if(t.type==='hero')hitHero=true}}
+   if(m.deal(t,base*k,u,'true',{event:b.event,once:true,hitIndex:'pulse:'+t.id,abilityId:3,placed:true})){core.emit('AbilityHit',u,t,{castId:b.event?.castId,abilityId:3});if(t.type==='hero')hitHero=true}}
   if(hitHero&&!s.skillHitCast.has(b.event?.castId)){s.skillHitCast.add(b.event?.castId);gain(u,P.P.energy_skill)}}
  // Q 近战打击：前方扇形内最近的一个敌人；不消耗弹药，结束后立即换弹。
  function melee(u,a,e){let s=S(u),q=P.Q;u.pendingAttack=null;u.attackRecovery=0;u.angle=a;
   let best=null,bd=1e9;for(let t of units()){if(!foeUnit(u,t)||t.untargetable>0||!live(t))continue;let d=dist(u,t);if(d>q.range+(t.radius||0))continue;
    let da=Math.abs(((Math.atan2(t.y-u.y,t.x-u.x)-a)%TAU+TAU*1.5)%TAU-Math.PI);if(da>q.half_angle&&d>(u.radius||22)+(t.radius||0))continue;if(d<bd){bd=d;best=t}}
   if(best){let dmg=at(q.damage,u,0)+q.ad_ratio*(u.attack||0);if(m.deal(best,dmg,u,'physical',{event:e,once:true,hitIndex:'melee:'+best.id,abilityId:0})){core.emit('AbilityHit',u,best,{castId:e?.castId,abilityId:0});if(best.type==='hero'){s.lastCombat=now();if(!s.skillHitCast.has(e?.castId)){s.skillHitCast.add(e?.castId);gain(u,P.P.energy_skill)}}}}
-  fx(u,{kind:'melee',x:u.x,y:u.y,angle:a,life:.25});if(s.ammo<P.P.magazine){s.reloadUntil=0;startReload(u)}sound(u,180,.08)}
+  fx(u,{kind:'melee',x:u.x,y:u.y,angle:a,life:.25});if(s.ammo<P.P.magazine&&!(best?.type==='hero'&&u.kineticAt===now())/* 时空脉冲枪·动能装填：命中英雄时直接补弹，不进入换弹 */){s.reloadUntil=0;startReload(u)}sound(u,180,.08)}
  let audio=null;function sound(u,f,d,type='square'){if(!u?.player||typeof AudioContext==='undefined')return;try{audio??=new AudioContext();let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.value=.02;g.gain.exponentialRampToValueAtTime(.0005,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
  m.registerBehavior(ID,(u,c,sk,e)=>{let s=S(u),a=c.angle??Math.atan2((c.p?.y??u.y)-u.y,(c.p?.x??u.x+1)-u.x);
