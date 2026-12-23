@@ -17,8 +17,8 @@ window.createItemEffects=function(env,m){
  const awake=u=>(u?.dragonAwakenUntil||0)>now()&&own(u),ownCrit=meta=>meta.critical&&!meta.itemEffect&&!meta.delayed&&!meta.dot&&!meta.reflected&&!meta.reflection;
  // 先从暴击伤害里分出 15%，其余照常结算；分出的部分在命中确认后按真实伤害结算，会自己走一遍增伤
  function modifyOutgoing(u,t,value,type,meta={}){if(meta.dragonTrue)delete meta.dragonTrue;if(type!=='true'&&value>0&&ownCrit(meta)&&t?.team!==u?.team&&awake(u)){meta.dragonTrue=value*P().awaken_true_ratio;value-=meta.dragonTrue}return base.modifyOutgoing?base.modifyOutgoing(u,t,value,type,meta)??value:value}
- // 范围技能的吸血效率与普通生命偷取一致
- const vamp=(u,meta)=>{let i=meta.event?.index,s=!meta.basic&&Number.isInteger(i)?u.skills?.[i]:null;return s&&s.target!=='unit'?(C.aoeVampEfficiency??.33):1};
+ // 范围技能、源氏横斩的吸血效率与普通生命偷取一致
+ const vamp=(u,meta)=>m.vampEfficiency(u,meta);
  function awakenHit(u,t,dealt,type,meta){if(!(dealt>0)||t.team===u.team||!live(u))return;
   if(ownCrit(meta)&&awake(u)){m.heal(u,dealt*P().awaken_lifesteal*vamp(u,meta),u,{lifesteal:true,itemId:ID});let part=meta.dragonTrue;delete meta.dragonTrue;
    if(part>0&&live(t))m.deal(t,part,u,'true',{event:meta.event,itemEffect:true,itemId:ID,hitIndex:'dragon-true',dragonVamp:(P().awaken_lifesteal+(meta.basic&&type==='physical'?u.lifesteal||0:0))*vamp(u,meta)})}

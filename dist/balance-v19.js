@@ -318,10 +318,10 @@
  if(H?.genji?.skills?.[3])H.genji.skills[3].windup=.5;
  for(let p of new Set([C?.heroParams?.ashe,H?.ashe?.params]))if(p?.R)p.R.arrow_radius=+(20*Math.cbrt(15)).toFixed(2);
  let ir=H?.illaoi?.skills?.[3];if(ir?.desc&&!ir.desc.includes('高高跃起'))ir.desc='高高跃起后砸向地面（0.25秒，期间霸体）。'+ir.desc;let gr=H?.genji?.skills?.[3];if(gr?.desc&&!gr.desc.includes('0.5秒，霸体'))gr.desc=gr.desc.replace('拔刀8秒并刷新一次E','拔刀（0.5秒，霸体且无法被打断），随后持续8秒并刷新一次E')}
-// V20.48 非单体技能吸血效率33%；源氏R：每刀固定0.68秒，伤害 100/125/150 + 135%额外AD。
+// V20.48 非单体技能吸血效率33%；源氏R：每刀固定0.68秒，伤害 100/125/150 + 125%额外AD，横斩吸血效率33%。
 (function(){let C=window.GAME_CONFIG;if(!C)return;C.aoeVampEfficiency=.33;let p=C.heroParams?.genji?.R,s=C.heroes?.genji?.skills?.[3];
- for(let q of new Set([p,C.heroes?.genji?.params?.R]))if(q){q.attack_speed_fixed=+(1/.68).toFixed(6);q.base_hit_damage=[100,125,150];q.bonus_ad_ratio=[1.35,1.35,1.35]}
- if(s){s.damage=[100,125,150];s.bonusAdRatio=[1.35,1.35,1.35];if(s.desc)s.desc=s.desc.replace(/(100\/150\/200|120\/180\/240) \+ \d+%额外AD/,'100/125/150 + 135%额外AD').replace('固定攻速1','每刀固定0.68秒')}})();
+ for(let q of new Set([p,C.heroes?.genji?.params?.R]))if(q){q.attack_speed_fixed=+(1/.68).toFixed(6);q.base_hit_damage=[100,125,150];q.bonus_ad_ratio=[1.25,1.25,1.25];q.vamp_efficiency=.33}
+ if(s){s.damage=[100,125,150];s.bonusAdRatio=[1.25,1.25,1.25];if(s.desc)s.desc=s.desc.replace(/(100\/150\/200|120\/180\/240) \+ \d+%额外AD/,'100/125/150 + 125%额外AD').replace('固定攻速1','每刀固定0.68秒')}})();
 // V20.49 瑟提W：长度 375→400，远端宽 325→375（+50），近端宽 77→102（+25），中心真伤区域按比例扩大（中心宽 90→103.8，占比不变）。
 {let s=window.GAME_CONFIG?.heroes?.sett?.skills?.[1];if(s&&s.range===375&&s.width===325){let k=375/325;s.range=400;s.width=375;s.nearWidth=(s.nearWidth||77)+25;s.centerWidth=+(s.centerWidth*k).toFixed(2);if(s.desc)s.desc=s.desc.replace('长度375，远端宽325，中心宽90','长度400，远端宽375，近端宽102，中心宽'+Math.round(s.centerWidth))}}
 // V20.50 瑟提按参考表调整：属性、被动、Q/W/E/R 数值。双抗沿用定位分档；移速/攻击距离沿用本作缩放；W 形状（V20.49）与 E 前摇 0.15 保留。
@@ -391,8 +391,8 @@
 {const C=window.GAME_CONFIG;for(const p of new Set([C?.heroParams?.genji,C?.heroes?.genji?.params])){if(p?.AA){const a=p.AA;a.damage_total_ad_ratio=1;a.damage_per_shuriken_ad_ratio=1/a.projectiles_per_attack;a.on_hit_scale=1/3;a.shuriken_speed=1000;if(a.__description)a.__description=a.__description.replace('合计105%总AD，每枚35%总AD','合计100%总AD，每枚触发1/3攻击特效')}if(p?.Q)p.Q.speed=1000}const q=C?.heroes?.genji?.skills?.[0];if(q?.projectileSpeed)q.projectileSpeed=1000}
 // V21 源氏 Q：基础伤害 45/60/80/100/120(/140) → 25/30/40/50/60(/70)，120% → 60%额外AD，可以暴击（判定在 genji.js，一次施放三枚共用）
 {const C=window.GAME_CONFIG,dmg=[25,30,40,50,60,70],s=C?.heroes?.genji?.skills?.[0];for(const p of new Set([C?.heroParams?.genji,C?.heroes?.genji?.params]))if(p?.Q){p.Q.damage=dmg.slice(0,p.Q.damage?.length||6);p.Q.bonus_ad_ratio=.6;p.Q.can_crit=1}if(s){s.damage=dmg.slice(0,s.damage?.length||6);s.bonusAdRatio=.6}}
-// V21 源氏大招被动：源氏学会大招后获得 5%/10%/15% 护甲穿透（与装备直接相加，效果在 genji.js 的 derive）
-{const C=window.GAME_CONFIG,s=C?.heroes?.genji?.skills?.[3];for(const p of new Set([C?.heroParams?.genji,C?.heroes?.genji?.params]))if(p?.R)p.R.passive_armor_pen=[.05,.1,.15];if(s?.desc&&!s.desc.includes('护甲穿透'))s.desc='被动（源氏学会大招后生效）：获得5%/10%/15%护甲穿透，与装备穿透直接相加。主动：'+s.desc;
+// V21 德莱厄斯 E 被动：护甲穿透与装备直接相加
+{const C=window.GAME_CONFIG;
  const d=C?.heroes?.darius?.skills?.[2];if(d?.desc)d.desc=d.desc.replace(/%护甲穿透。(?=主动)/,'%护甲穿透，与装备穿透直接相加。')}
 // V21 D.Va 矩阵：关闭后冷却 1 秒（heroes-v11.js 的 closeMatrix）；能量恢复保持 18/20/22/24/26
 {const C=window.GAME_CONFIG;for(const p of new Set([C?.heroParams?.dva,C?.heroes?.dva?.params]))if(p?.W)p.W.cooldown=1;const s=C?.heroes?.dva?.skills?.[1];if(s){s.cd=Array.isArray(s.cd)?s.cd.map(()=>1):1;if(s.cooldown!=null)s.cooldown=Array.isArray(s.cooldown)?s.cooldown.map(()=>1):1}}
