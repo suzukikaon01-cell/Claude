@@ -8,7 +8,7 @@ export const COUNTDOWN=new Set(['attackCd','stun','root','silence','slow','airbo
 const MOTION=new Set(['x','y','angle','renderPreviousX','renderPreviousY']);
 // 固定数值（玩家端按英雄自己生成）和只有人机、寻路、结算才用的内部记录
 const SKIP=new Set(['id','player','params','growth','stats','baseStats','passive','desc','_v2040','_settle','_laneProg','_shopAt','_shopDirty','_reactAcc','_bulletStatusAcc','_bulletProc','_runeAcc','_trainingPlaced','goldFloatPending','goldFloatAt','suppressGoldFloat','fractionalRuneOnHit','navRequested','navWalls','navGoal','navPath','navKey','navMapId','navAt','navClear','lastMove','waypoint','aiIdle','aiLane','aiDive','aiBranch','aiPlan','aiMemory','ai','retreat','skillTimer','managedStatusFields','attackResetKeys','abilityStates','abilityState','spinTick','spinEvent','spinHits','phaseEvent','slows','moveHeld','manualAttackAt','lastAttacker','attackers','lastGarenBreak','lastDamageAt','home','animations','source','texture','model','abilityNext','spatialKey','lastChampionHit','smiteSilent','fxFlip','poseCastV20','aimMemory','botMemory','_botSkillAt','plan','_prev','_slow','offGround','stoodRadius']);
-const SKIP_DEEP=new Set(['event','claims','hitKeys','hits','affected','seen','damageHits','entropy','navPath','instances','dynamicKey','_settle','payload','itemPayload','reflectedPayload','packet','onEnd','callback','history']);
+const SKIP_DEEP=new Set(['event','claims','hitKeys','hits','affected','seen','damageHits','entropy','navPath','instances','dynamicKey','_settle','payload','itemPayload','reflectedPayload','packet','loan','onEnd','callback','history']);
 // 只有英雄本人需要的内容
 const PRIVATE=new Set(['itemState','gold','xp','runeState','runePage','roleQuest','reservedItem','skillPoints','dest','manualTarget','evolutionPoints','khEvolutionPoints']);
 // 敌方英雄在战争迷雾里时，记分板仍然要显示的内容
@@ -88,7 +88,8 @@ export function createEncoder(host){
   const net=g.itemEffects?.netFx,item=enc(net?{blessings:net.blessings.map(b=>({x:b.x,y:b.y,start:b.start,at:b.at,p:{radius:b.p.radius}})),bolts:net.bolts}:{},1);if(item!==lastItem){lastItem=item;itemAt=seq}
   const kills=JSON.stringify(g.kills);if(kills!==lastKills){lastKills=kills;killsAt=seq}
   const feed=[];for(const f of g.feed)if(!f._sent){f._sent=true;feed.push(both(JSON.stringify({text:f.text,color:f.color})))}
-  const vis=[new Set,new Set];for(const team of [0,1]){const eye=units.find(u=>u.type==='hero'&&u.team===team);if(!eye)continue;for(const u of units){const t=table.get(u.id);if(u.team===team||(!t.due&&u.type!=='hero'?t.vis[team]&&g.alive(u):t.vis[team]=!!(u.dvaBomb&&g.mechanics.v11?.bombVisible?.(eye,u)||g.visibleTo(eye,u))))vis[team].add(u.id)}}
+  // 技能期间整个人消失的敌人（劫 R、易大师 Q）：刚才看得见就继续发，玩家端照单机的规则只画留下的特效、不画人
+  const vis=[new Set,new Set];for(const team of [0,1]){const eye=units.find(u=>u.type==='hero'&&u.team===team);if(!eye)continue;for(const u of units){const t=table.get(u.id);if(u.team===team||(!t.due&&u.type!=='hero'?t.vis[team]&&g.alive(u):t.vis[team]=!!(u.dvaBomb&&g.mechanics.v11?.bombVisible?.(eye,u)||g.visibleTo(eye,u)||u.type==='hero'&&t.vis[team]&&g.alive(u)&&g.mechanics.blurred?.(u))))vis[team].add(u.id)}}
   const evs=events.splice(0);const frame={seq,time,units,shots,newFx,newFloat,feed,vis,evs};return frame}
  const client=()=>({names:0,known:new Map,shots:new Set,seq:0,areas:0,mode:0,camps:0,kills:0,stops:0,item:0});
  /** 某位玩家这一次要收到的消息（JSON 文本） */

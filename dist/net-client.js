@@ -39,7 +39,7 @@ const offset=(p,u)=>[Math.round(p.x-u.x),Math.round(p.y-u.y)];
 
 /* ---------- 操作 ---------- */
 function override(){const m=g.mechanics,playing=()=>S?.started&&g.state==='playing'&&g.player,ok=()=>playing()&&g.alive(g.player);
- g.update=tick;g.visibleTo=(u,v)=>g.alive(v)&&(v.team===u.team||(v._net?v._shown:true));
+ g.update=tick;g.visibleTo=(u,v)=>g.alive(v)&&(v.team===u.team||!m.gone?.(v,u.team)&&(v._net?v._shown:true));
  g.saveCheckpoint=()=>false;g.checkShopUndo=()=>S.undo>0;g.pause=()=>{if(document.hasFocus?.()!==false)Net.onMenu?.()};g.lobby=()=>Net.onExit?Net.onExit():Net.leave();
  g.cast=(u,i,p)=>{if(u!==g.player||!ok())return false;if(p&&p.dragged)send('c',i,1,...offset(p,u));else send('c',i);return true};
  g.learn=(u,i)=>{if(u!==g.player)return S.saved.learn(u,i);if(!playing()||!g.canLearn(u,i))return false;send('l',i);u.skillRanks=u.skillRanks.slice();u.skillRanks[i]++;u.skillPoints--;recheck('skillRanks','skillPoints');g.beep(720,.08);return true};

@@ -44,6 +44,7 @@ export class Room extends DurableObject{
   if(m?.k==='leave'){this.drop(id,ws,true);return}if(r.phase!=='lobby')return;const p=r.players[id],host=id===r.host,others=Object.entries(r.players).filter(([k])=>k!==id).map(x=>x[1]);
   if(m.k==='set'){
    if((m.team===0||m.team===1)&&ROLES.includes(m.role)&&!others.some(x=>x.team===m.team&&x.role===m.role)){p.team=m.team;p.role=m.role;if(others.some(x=>x.team===p.team&&x.hero&&x.hero===p.hero))p.hero=null}
+   if('hero'in m)p.runes=null;// 换了英雄，上一名英雄的符文就不算数
    if('hero'in m){if(m.hero===null)p.hero=null;else if(typeof m.hero==='string'&&/^[a-z_]{2,40}$/.test(m.hero)){if(others.some(x=>x.team===p.team&&x.hero===m.hero))this.send(ws,{k:'error',text:'队友已经选了这个英雄'});else p.hero=m.hero}}
    if(Array.isArray(m.summoners)&&m.summoners.length===2&&m.summoners.every(x=>typeof x==='string'&&/^[a-z]{2,20}$/.test(x))&&m.summoners[0]!==m.summoners[1])p.summoners=m.summoners;
    if(m.runes&&typeof m.runes==='object')p.runes=JSON.stringify(m.runes).length<1500?m.runes:null;
