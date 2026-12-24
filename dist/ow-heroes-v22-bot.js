@@ -15,9 +15,9 @@ addBotsV22({
    combo(c){const{u,t}=c,s=S(u),T=now(),reach=P().W.range+(t.radius||22)-10;
     if(s.form==='pilot'){if(s.callUntil)return true;return(s.charge||0)>=P().P.charge_max&&c.cast(3,u)}
     if(s.slash)return true;
-    if(s.boost&&(c.inAA&&c.stance!=='flee'||c.stance==='poke')&&T-s.boost.start>.5&&T>=c.b.next)c.cast(2,u);                                        // 贴上以后关推进器省燃料
+    if(s.boost&&(c.inAA&&c.stance!=='flee'||c.stance==='poke')&&T-s.boost.start>.5&&T>=c.b.next&&!(c.taken>.05))c.cast(2,u);                      // 贴上以后关推进器省燃料；正在挨打就开着拿减伤
     if(s.guard&&D.strikeReady(u)&&c.d<=reach&&c.go&&c.safe(t))return D.surge(u,ang(u,t));                                                          // 举盾 → 突进斩
-    if(c.on(3)&&c.isHero&&c.d<=700&&(c.foes(720).length>1&&c.go||c.lethal([3],aaDps(u,t)*2.5)||c.hp<.5&&c.go||c.mine<.3&&c.taken>.05))return c.cast(3,t);
+    if(c.on(3)&&c.isHero&&c.d<=700&&(c.foes(860).length>1&&c.go||c.lethal([3],aaDps(u,t)*2.5)||c.hp<.5&&c.go||c.mine<.45&&c.taken>.05))return c.cast(3,t);
     if(!s.guard&&c.on(1)&&D.strikeReady(u)&&c.go&&c.d<=reach+30&&c.weave&&D.barrier(u)>D.barrierMax(u)*.15&&!u.pendingAttack&&(c.isHero||c.t.type==='monster')){s.botGuard=T;return c.cast(1,t)}
     if(c.on(0)&&!s.gun&&!s.guard&&c.d<=440&&(!c.inAA||c.d>c.range-20||c.lethal([0]))&&(c.isHero||c.t.epic)&&c.stance!=='flee')return c.cast(0,u);
     if(s.gun&&c.inAA&&c.d<c.range-30&&c.go&&T-s.gun.start>1.2&&!(c.tMelee&&c.mine<.4)&&T>=c.b.next)return c.cast(0,u);                               // 贴脸后收枪改用剑

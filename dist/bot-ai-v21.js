@@ -83,7 +83,7 @@ window.createBotAI=function(m,env){
    for(let q of v.emberState?.zones||[])spot('ez'+v.id+':'+q.start,v,q.x,q.y,PR('emberweaver').R.radius,T,{field:1});
    for(let q of v.hovState?.areas||[])if(q.kind==='cage')spot('hc'+v.id+':'+q.id,v,q.x,q.y,q.radius,T,{field:1});
    let j=v.hovState?.judgement;if(j&&dist(u,j)<j.range+120)add({key:'hj'+v.id+':'+j.started,kind:'cone',src:v,x:j.x,y:j.y,a:j.angle,near:j.near/2,far:j.far/2,len:j.range,t:Math.max(0,(j.activeAt||T)-T),big:1,skill:true,blockable:true});
-   if(v.v22State)for(let q of m.v22.dangers(v)){if(q.cone){if(dist(u,q)<q.len+120)add({key:q.key,kind:'cone',src:v,x:q.x,y:q.y,a:q.a,near:30,far:q.len*.47,len:q.len,t:0,big:1,skill:true})}
+   if(v.v22State)for(let q of m.v22.dangers(v)){if(q.cone){if(dist(u,q)<q.len+120)add({key:q.key,kind:'cone',src:v,x:q.x,y:q.y,a:q.a,near:30,far:q.len*Math.tan(Math.min(1.2,q.cone/2)),half:q.cone>=2.8,len:q.len,t:0,big:1,skill:true})}
     else if(q.line){if(dist(u,q)<q.len+q.w+120)add({key:q.key,kind:'line',src:v,x:q.x-Math.cos(q.a)*q.w,y:q.y-Math.sin(q.a)*q.w,dx:Math.cos(q.a),dy:Math.sin(q.a),len:q.len+q.w,w:q.w,t:0,big:1,skill:true,field:1})}else spot('v22'+q.key,v,q.x,q.y,q.r,q.at,{cc:q.cc,big:q.big,field:q.field})}
    let L=v.riftState?.leap;if(L)spot('rl'+v.id+':'+L.start,v,L.x,L.y,PR('riftknight').R.radius,L.land,{big:1,cc:1});
    let F=v.anvilState?.flight;if(F)spot('af'+v.id+':'+F.start,v,v.x,v.y,300,T+(F.descending?.4:.9),{big:1,cc:1});
@@ -92,7 +92,7 @@ window.createBotAI=function(m,env){
    let D=v.v11State?.bomb;if(D&&dist(u,D)<760&&los(u,D))add({key:'db'+v.id+':'+D.started,kind:'spot',src:v,x:D.x,y:D.y,r:640,t:Math.max(0,D.at-T),big:1,skill:true,bomb:1})}
   for(let a of m.areas?.()||[]){if(!a.source||a.source.team===u.team)continue;if(a.kind==='zeroW')spot('zw'+a.event?.castId,a.source,a.x,a.y,a.radius,a.activateAt,{cc:1});else if(a.kind==='luxE')spot('le'+a.event?.castId,a.source,a.x,a.y,a.radius,T+.35)}
   return out}
- function inside(h,x,y,R){let dx=x-h.x,dy=y-h.y;if(h.kind==='spot')return Math.hypot(dx,dy)<h.r+R*.6;if(h.kind==='ring'){let d=Math.hypot(dx,dy);return d<h.r+R&&d>h.inner-R*.3}if(h.kind==='line'){let al=dx*h.dx+dy*h.dy;return al>-R&&al<h.len+R&&Math.abs(-dx*h.dy+dy*h.dx)<h.w+R}if(h.kind==='cone'){let al=dx*Math.cos(h.a)+dy*Math.sin(h.a),s=Math.abs(-dx*Math.sin(h.a)+dy*Math.cos(h.a));return al>-R&&al<h.len+R&&s<h.near+(h.far-h.near)*clamp(al/h.len,0,1)+R}return false}
+ function inside(h,x,y,R){let dx=x-h.x,dy=y-h.y;if(h.kind==='spot')return Math.hypot(dx,dy)<h.r+R*.6;if(h.kind==='ring'){let d=Math.hypot(dx,dy);return d<h.r+R&&d>h.inner-R*.3}if(h.kind==='line'){let al=dx*h.dx+dy*h.dy;return al>-R&&al<h.len+R&&Math.abs(-dx*h.dy+dy*h.dx)<h.w+R}if(h.kind==='cone'){let al=dx*Math.cos(h.a)+dy*Math.sin(h.a);if(h.half)return al>-R&&Math.hypot(dx,dy)<h.len+R;let s=Math.abs(-dx*Math.sin(h.a)+dy*Math.cos(h.a));return al>-R&&al<h.len+R&&s<h.near+(h.far-h.near)*clamp(al/h.len,0,1)+R}return false}
  // 需要处理的威胁：看见的时间超过反应时间，并且这一次判定为“躲得到”
  // skillTimer 大于 100 表示该单位的技能被锁定（练习用假人）：只走路和普攻，不放技能也不躲避
  const locked0=u=>(u.skillTimer||0)>100;
