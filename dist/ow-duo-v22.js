@@ -150,7 +150,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
    if(s.whiff&&T>=s.whiff.at-EPS)this.whiffHit(u);
    if(s.plunge&&T>s.plungeEnd)s.plunge=false;
    if(s.air&&T>=s.air.until)s.air=null;
-   if(s.throw&&T>=s.throw.at-EPS){const z=s.throw;s.throw=null;const d=dist(u,z.to);if(dash(u,z.to,Math.max(.05,d/p.E.fly_speed),2,{type:'LEAP'}))s.soar={start:T,until:T+d/p.E.fly_speed,event:z.event}}
+   if(s.throw&&T>=s.throw.at-EPS){const z=s.throw;s.throw=null;const d=dist(u,z.to);if(dash(u,z.to,Math.max(.05,d/p.E.fly_speed),2,{type:'LEAP'})){const time=d/p.E.fly_speed;s.soar={start:T,until:T+time,event:z.event};fx(u,{kind:'planted',x:z.to.x,y:z.to.y,from:Math.min(.95,Math.max(0,d/p.E.sword_speed-p.E.follow)/time),life:time})}}
    if(s.guard?.keep!==undefined&&!s.guard.slash&&T-s.guard.keep>1.2)this.lower(u);// 人机：没有理由再举着就放下
    if(s.guard){const g=s.guard;if(g.slash)this.slashStep(u);else{const ok=v=>v&&foe(u,v)&&hero(v)&&env.canTarget(u,v)&&dist(u,v)<900;if(!ok(g.lock))g.lock=ok(u.target)?u.target:nearest(u,u,900,true)||null;const t=g.lock;g.angle=t?ang(u,t):facing(u)}if(s.guard)u.angle=g.angle}
    else if(s.energy!==undefined&&T>=Math.max(s.energyAt??-9,s.guardEnd??-9)+p.W.regen_delay){s.energy=Math.min(p.W.energy,s.energy+p.W.regen*dt);if(s.energy>=p.W.energy)s.energy=undefined}},

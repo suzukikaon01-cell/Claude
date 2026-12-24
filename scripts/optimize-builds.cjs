@@ -20,7 +20,10 @@ const TANKS=['garen','sett','dva','dmon','zarya','anvil','great_sword','illaoi']
 const PINNED={genji:['DIMENSION_BLADE','infinity','VERDICT_SCIMITAR','DRAGON_EDGE','RECOIL_ARC','deathdance'],
  sett:['SPEAR_OF_SHOJIN','BLOOD_FIST','FORGED_HEART','GIANT_MAW','trinity','SEISMIC_GAUNTLET'],
  herrscher_of_the_void:['NASHORS_TOOTH','liandry','deathcap','void','BLOODLETTERS_CURSE','ASTRAL_ORB'],
- dmon:['heartsteel','twinguard','warmog','FORGED_HEART','BEAST_SABER','DEFENSE_MATRIX']};
+ dmon:['heartsteel','twinguard','warmog','FORGED_HEART','BEAST_SABER','DEFENSE_MATRIX'],
+ // 斩仇、安燃：出手间隔固定，评分脚本不会招架和点燃，出装按单挑测试选
+ vendetta:['BLOOD_FIST','infinity','LORD_DOMINIKS_REGARDS','deathdance','VERDICT_SCIMITAR','blood'],
+ anran:['infinity','LORD_DOMINIKS_REGARDS','VERDICT_SCIMITAR','deathdance','SPEAR_OF_SHOJIN','BLOOD_FIST']};
 // 13 级时早已叠满的装备按进化后算；叠层装按「已叠好大半」算；主动装备在循环里自动使用
 const EVOLVED={MANAMUNE:'MURAMANA',archangel:'seraph'},ACTIVES=['RAVENOUS_HYDRA','PROFANE_HYDRA','TITANIC_HYDRA','STRIDEBREAKER','HEXTECH_GUNBLADE','HEXTECH_ROCKETBELT','ACTUALIZER','youmuu'];
 const args=process.argv.slice(2),hi=args.indexOf('--hero');

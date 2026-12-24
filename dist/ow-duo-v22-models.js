@@ -47,7 +47,7 @@ function vendettaPose(P,p,S,I,U){const[L,R]=P.b.arms,W=P.w[1],body=P.b.body,sw=S
  else if(S.guard){const k=c01((I-S.guard.start)/.14),hit=c01(1-(I-(S.energyAt??-9))/.15);ra=mix(.5,1.2,k);la=mix(.35,1.35,k);rz=-.32*k;lz=.42*k;wr=mix(1.5,1.72,k);wz=.72*k;lean=-.07+.07*hit;dy=-3*k;dz=3*hit}
  else if(S.anim?.kind==='whirl'&&I-S.anim.at<S.anim.dur){const q=(I-S.anim.at)/S.anim.dur;yaw=-TAU*eo(q);ra=1.5;la=1.2;rz=.35;lz=-.9;wr=.08;dy=-5*bell(q)}
  else if(S.whirl){ra=-.6;la=.9;rz=.2;wr=.3;lean=-.5;dy=-5}
- else if(S.throw||S.soar){ra=S.throw?1.6:2.5;la=S.throw?.6:-.5;wr=.2;lean=-.45;dy=S.soar?34:4;grow=S.soar?1:.01}
+ else if(S.throw||S.soar){ra=S.throw?1.6:2.5;la=S.throw?.6:-.5;wr=.2;lean=-.45;dy=S.soar?34:4;grow=S.soar&&I>S.soar.until-.07?1:.01}// 剑插在落点，飞到跟前才拔起来
  else if(sw&&t<sw.wind+.34){const k=c01(t/sw.wind),q=t>sw.wind?c01((t-sw.wind)/.13):0,back=1-c01((t-sw.wind-.13)/.21);if(sw.n===2){slam(eo(k),eo(q)*back);if(S.plungeEnd>I||S.air)dy+=26*(1-q)}else{const s=sw.n?-1:1;ra=mix(1.1,1.5,k);la=mix(.8,1.25,k);rz=.1+.2*(1-k);wr=mix(.8,.1,k);yaw=s*(-1.15*eo(k)+2.35*eo(q))*back;lean=-.2*bell(q);dy=-3*bell(q);dz=-5*bell(q)}}
  else{hold=false;ra+=.04*Math.sin(I*2.2)-step*.3;la+=step;if(U.castWindup>0){ra=2;lean=.08}}
  R.rotation.set(ra,0,rz);L.rotation.set(la,0,lz);W.rotation.set(wr,0,wz);body.rotation.y=base+yaw;body.rotation.x=lean;body.position.y+=dy-p.dy;body.position.z=dz;P.blade.scale.set(grow>1.3?1.25:1,grow,1);
@@ -78,6 +78,8 @@ const shot={
  'blade-fan'(ctx,p,s){streak(ctx,40,EMBER,6,s);const f=p.side||1;ctx.beginPath();ctx.moveTo(12,0);ctx.quadraticCurveTo(-2,f*15,-16,f*8);ctx.quadraticCurveTo(-4,f*3,12,0);ctx.fillStyle='#ffcf7a';ctx.fill();ctx.strokeStyle='#fff6dc';ctx.lineWidth=2;ctx.stroke()}
 };
 const fx={
+ // 插在落点的重剑，等斩仇飞过来
+ planted(ctx,f,k){if(k<f.from)return;ctx.translate(f.x,f.y);const q=Math.min(1,(k-f.from)*14);ctx.beginPath();ctx.ellipse(0,0,24*q,11*q,0,0,TAU);ctx.fillStyle=rgba(AMBER,.28);ctx.fill();ctx.rotate(.16);poly(ctx,[[-6,-4],[6,-4],[6,-52],[-6,-52]],STEEL,'#eef4f8',2);poly(ctx,[[2,-3],[7,-3],[7,-52],[2,-52]],AMBER);poly(ctx,[[-15,-58],[15,-58],[15,-51],[-15,-51]],BRONZE);line(ctx,0,-58,0,-74,'#4a3524',6)},
  // ───── 斩仇 ─────
  saber(ctx,f,k,c,u){ctx.translate(u.x,u.y);ctx.rotate(f.a);crescent(ctx,f.r,f.cone,k,f.flip,1-k)},
  heavy(ctx,f,k,c,u){ctx.translate(u.x,u.y);ctx.rotate(f.a);ctx.globalAlpha=1-k;const L=f.r*(.55+.45*eo(k*4)),w=f.w/2;poly(ctx,[[16,-w*.35],[L*.8,-w],[L+16,0],[L*.8,w],[16,w*.35]],lin(ctx,0,0,L,0,[0,rgba(AMBER,.05)],[.6,rgba(AMBER,.5)],[1,'rgba(255,240,210,.9)'])||rgba(AMBER,.5));line(ctx,20,0,L+8,0,'#ffffff',9*(1-k)+1);for(let j=0;j<7;j++){const x=L*(.35+.1*j),s=j%2?1:-1;line(ctx,x,s*w*.4,x+14,s*(w*.6+40*k),rgba(PALE,.8),3)}},
@@ -100,7 +102,7 @@ const fx={
  kiss(ctx,f,k){ctx.globalAlpha=1-k;const g=lin(ctx,f.x0,f.y0,f.x,f.y,[0,rgba(EMBER,.1)],[1,'rgba(255,236,190,.95)']);ctx.strokeStyle=g||FLAME;ctx.lineWidth=9*(1-k)+1;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(f.x0,f.y0);ctx.quadraticCurveTo((f.x0+f.x)/2-(f.y-f.y0)*.3,(f.y0+f.y)/2+(f.x-f.x0)*.3,f.x,f.y);ctx.stroke();circle(ctx,f.x,f.y,12+30*k,rgba(FLAME,.35),'#fff3d0',3)},
  comet(ctx,f,k,c,u){ctx.translate(f.x,f.y);ctx.rotate(f.a);ctx.globalAlpha=1-k*k;const L=Math.min(f.len,Math.hypot(u.x-f.x,u.y-f.y));poly(ctx,[[0,-6],[L*.85,-40],[L+20,0],[L*.85,40],[0,6]],lin(ctx,0,0,L+1,0,[0,rgba(EMBER,0)],[.7,rgba(EMBER,.5)],[1,'rgba(255,240,200,.9)'])||rgba(EMBER,.5));for(const y of[-26,0,26])line(ctx,L*.35,y*.8,L*.95,y,'rgba(255,240,206,.7)',3)},
  // 落点炸开：花瓣一样张开的火浪
- bloom(ctx,f,k){ctx.translate(f.x,f.y);const go=eo(k*2),r=f.r*go,out=1-k;ctx.globalAlpha=out;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle=radial(ctx,0,r+1,[0,'rgba(255,246,216,.85)'],[.35,rgba(FLAME,.55)],[1,rgba(EMBER,.18)])||rgba(EMBER,.35);ctx.fill();const n=f.soul?10:14;for(let j=0;j<n;j++){const a=j*TAU/n+k*.5;ctx.save();ctx.rotate(a);ctx.beginPath();ctx.moveTo(r*.28,0);ctx.quadraticCurveTo(r*.65,-r*.17,r*.98,0);ctx.quadraticCurveTo(r*.65,r*.17,r*.28,0);ctx.fillStyle=rgba(j%2?FLAME:EMBER,.5);ctx.fill();ctx.restore()}ctx.strokeStyle='#fff0c8';ctx.lineWidth=9*out+1;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke();for(let j=0;j<12;j++){const a=j*TAU/12+.3;flame(ctx,Math.cos(a)*r*.82,Math.sin(a)*r*.82,48*out+8,k*4,j)}},
+ bloom(ctx,f,k){ctx.translate(f.x,f.y);const go=eo(k*2),r=f.r*go,out=1-k;ctx.globalAlpha=out;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle=radial(ctx,0,r+1,[0,'rgba(255,246,216,.7)'],[.35,rgba(FLAME,.36)],[1,rgba(EMBER,.12)])||rgba(EMBER,.35);ctx.fill();const n=f.soul?10:14;for(let j=0;j<n;j++){const a=j*TAU/n+k*.5;ctx.save();ctx.rotate(a);ctx.beginPath();ctx.moveTo(r*.28,0);ctx.quadraticCurveTo(r*.65,-r*.17,r*.98,0);ctx.quadraticCurveTo(r*.65,r*.17,r*.28,0);ctx.fillStyle=rgba(j%2?FLAME:EMBER,.34);ctx.fill();ctx.restore()}ctx.strokeStyle='#fff0c8';ctx.lineWidth=9*out+1;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke();for(let j=0;j<12;j++){const a=j*TAU/12+.3;flame(ctx,Math.cos(a)*r*.82,Math.sin(a)*r*.82,48*out+8,k*4,j)}},
  puffout(ctx,f,k){ctx.globalAlpha=(1-k)*.7;for(let j=0;j<7;j++){const a=j*TAU/7;circle(ctx,f.x+Math.cos(a)*46*k,f.y-20*k+Math.sin(a)*30*k,14*(1-k*.4),'rgba(70,62,66,.6)')}}
 };
 // 阵亡后尸体上方的火：所有人都看得到；归来时火越烧越旺并收拢成人形
