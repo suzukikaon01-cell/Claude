@@ -34,6 +34,8 @@
  tune('herrscher_of_the_void',{AA:{total_ad_ratio_pct:[1,1.1]},Q:{explosion_damage:[[40,60,80,100,120],[60,90,120,150,180]],attack_speed_bonus_pct:[.25,.4]},W:{damage_per_tick:[[2,4,6,8,10],[5,8,11,14,17]],damage_tick_ap_ratio_pct:[.015,.03]}});
  tune('ana',{P:{enemy_magic_tick_ap_ratio:[.12,.18]}});
  tune('great_sword',{Q1:{damage:[[80,110,140,170,200],[105,145,185,225,265]]},Q2:{damage:[[110,150,190,230,270],[145,195,245,295,345]]},Q3:{damage:[[150,210,270,330,390],[195,270,345,420,495]]},Q:{cooldown:[[12,11,10,9,8],[9,8,7,6,5]]},R:{cooldown:[[110,90,70],[90,75,60]]}},{0:{cd:[[12,11,10,9,8],[9,8,7,6,5]]},3:{cd:[[110,90,70],[90,75,60]]}});
+ // V26 卡兹克 Q 回到端游 26.24：80～180 + 105% 额外 AD，冷却各级 4 秒（原来 75～180 + 130%，冷却 5～3.5 秒）
+ {const hit=[[75,101.25,127.5,153.75,180],[80,105,130,155,180]],cd=[[5,4.625,4.25,3.875,3.5],[4,4,4,4,4]];tune('khazix',{Q:{damage:hit,bonus_ad_ratio:[1.3,1.05],cooldown:cd}},{0:{damage:hit,bonusAdRatio:[1.3,1.05],cd}})}
  // 攻速上限 2.5；带致命节奏时为 3（runes-v8.js）
  if(C.maxAttackSpeed===3)C.maxAttackSpeed=2.5;C.lethalTempoMaxAttackSpeed??=3;
 })();
