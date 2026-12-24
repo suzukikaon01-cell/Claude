@@ -255,7 +255,7 @@ test('stolenScaling',()=>{
   const tip=h.env.SkillText.html(u,3);
   assert(tip&&!tip.includes('NaN'),id);
   if(id==='darius')assert(tip.includes('30% AP'));
-  if(id==='anvil')assert(tip.includes('75% AP'));
+  if(id==='anvil')assert(tip.includes('60% AP'));
   if(id==='xuefeng')assert(tip.includes('60% AP')&&tip.includes('每处弱点'));
   if(id==='claude'||id==='lux')assert(!tip.includes('夺来的大招'));
   if(id==='yasuo')m.control(t,'airborne',2,u);
@@ -268,7 +268,7 @@ test('stolenScaling',()=>{
   step(id==='anvil'?3.3:1.7);
   const hits=m.core.history().filter(e=>e.type==='DamageApplied'&&e.targetId===t.id&&e.sourceId===u.id);
   const expected={darius:250+.75*extra,sett:300+1.2*extra,yasuo:350+1.5*extra,genji:160+1.35*extra,
-   illaoi:250+.5*extra,anvil:500+1.25*total+.15*hp,longsword_hunter:1.5*total/2,xuefeng:total,
+   illaoi:250+.5*extra,anvil:400+total+.12*hp,longsword_hunter:1.5*total/2,xuefeng:total,
    lux:475+1.3*ap,claude:85+.3*ad+.3*ap};
   assert(hits.length,id);h.close(hits[0].rawAmount,expected[id]);
   if(id==='genji')h.close(hits.find(e=>e.hitIndex==='chain-p').rawAmount,1.3*ad+.3*ap);

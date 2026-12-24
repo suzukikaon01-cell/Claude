@@ -76,7 +76,7 @@ export function packRig(root,sculpt=true){
   // The palette uses absolute world coordinates. Leave the proxy at identity.
   for(const o of parts)o.layers.set(2);
   return {
-    draw,parts:parts.length,
+    draw,parts:parts.length,owns:new Set(parts),
     update(){
       if(!root.visible||!root.parent){draw.visible=false;return}
       draw.visible=true;

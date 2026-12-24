@@ -1,8 +1,39 @@
 // Original PC Rift inspired terrain; shared by physics, minimap and 3D rendering.
 (()=>{
  const C=GAME_CONFIG,s=C.world/2400,point=([x,y])=>({x:x*s,y:y*s});
- C.rewardRadius=900;C.plateThresholds=[.95,.85,.70,.50,.25];C.plateGold=150;C.towerKillGold=600;C.outerTowerBonus=300;C.firstBloodBonus=100;
- C.towerTiers=[{name:'外塔',hp:7500,armor:150,mr:150,position:.36,attack:C.tower.attack},{name:'二塔',hp:4500,armor:200,mr:200,position:.22,attack:C.tower.attack},{name:'高地塔',hp:8000,armor:200,mr:200,position:.10,attack:C.tower.attack}];C.nexus={...C.nexus,hp:13500,armor:200,mr:200};
+ // 峡谷、训练和冰桥各用独立的塔表。冰桥宽度已在地图配置中确定，射程不再二次乘缩放。
+ const resist=60,common={modelScale:C.tower.modelScale,radius:C.tower.radius,
+   range:750,interval:1.2,projectileSpeed:1200,armor:resist,mr:resist,visionRange:1350,trueSight:1100,
+   heroRampPct:C.tower.heroRampPct,maxHeat:3,heroRampReset:5,armorPenPct:.3,backdoorGrace:3,
+   meleeBonus:.2,minionMultiplier:.6,siegeMultiplier:.84,againstMinions:{melee:.45,caster:.70,super:.05,siege:[.14,.11,.08,.08]}};
+ C.nexus={...C.nexus,hp:5500,armor:20,mr:0,attack:0,range:0,regen:20,backdoorRange:900};
+ C.inhibitor={hp:4000,armor:20,mr:0,regen:15,respawnAfter:300,backdoorRange:900};
+ C.rewardRadius=1200;C.firstBloodBonus=100;C.mageTowerApRatio=.6;
+ C.siegeRules={startMinute:11,steps:4,resistLoss:15,goldLoss:10,bulwark:[30,35,40,45,50],duration:20,
+   fortificationSeconds:300,fortificationReduction:.5,protectionRange:1400,localRange:1200,
+   crystalWait:90,crystalHold:60,crystalGrow:240,crystalMin:[.02,.088],crystalMax:[.033,.189]};
+ C.riftTowers={
+   tower:{...common,hp:9000,attack:182},
+   towerTiers:[
+     {name:'外塔',position:.36,hp:9000,attack:182,maxAttack:350,peak:840,step:60,teamGold:50},
+     {name:'二塔',position:.22,hp:5000,attack:187,maxAttack:427,peak:810,teamGold:25},
+     {name:'高地塔',position:.10,hp:4750,attack:187,maxAttack:427,peak:810,teamGold:25,regen:3,gates:[.30,.75,1]}
+   ].map(t=>({...t,armor:resist,mr:resist})),
+   nexusTurret:{name:'主水晶守卫塔',hp:3500,attack:165,maxAttack:405,peak:810,teamGold:50,
+     regen:6,gates:[.4,.7,1],respawnAfter:180,respawnHealth:.4},
+   plateThresholds:[.90,.75,.55,.30,0],plateGold:120,towerKillGold:0,outerTowerBonus:300
+ };
+ // 冰桥五人对五人，血量按基础值加五份敌方英雄系数。
+ if(C.aram)C.aram.tower_range_multiplier=1;
+ C.aramTowers={
+   tower:{...common,hp:2550,attack:185},
+   towerTiers:[
+     {name:'桥头外塔',hp:1300+5*250,attack:185,maxAttack:293,peak:540,armor:60,mr:60,teamGold:150,teamXp:30},
+     {name:'高地塔',hp:3900+5*250,attack:205,maxAttack:385,peak:540,armor:63,mr:63,teamGold:150,teamXp:70},
+     {name:'水晶守卫塔',hp:1800+5*250,attack:195,maxAttack:375,peak:540,armor:60,mr:60,teamGold:150,teamXp:120}
+   ],plateThresholds:[],plateGold:0,towerKillGold:0,outerTowerBonus:0
+ };
+ Object.assign(C,C.riftTowers);
  const bases=[[240,2160],[2160,240]],top=[bases[0],[205,1830],[190,1330],[195,840],[230,510],[360,300],[620,220],[1080,190],[1570,195],[1910,210],bases[1]];
  const bottom=top.map(([x,y])=>[2400-y,2400-x]),mid=[bases[0],[520,1880],[850,1550],[1200,1200],[1550,850],[1880,520],bases[1]];
  const river=[[230,310],[433,537],[538,695],[676,852],[829,961],[978,1030],[1200,1200],[1422,1370],[1571,1439],[1724,1548],[1862,1705],[1967,1863],[2170,2090]],paths=[top,mid,bottom].map(p=>p.map(point)),walls=[];

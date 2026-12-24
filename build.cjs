@@ -3,7 +3,7 @@ const sourceWorkbook=configLoader.workbookPath(),snapshot=configLoader.compile(s
 if(sourceWorkbook!==configLoader.canonical)fs.copyFileSync(sourceWorkbook,configLoader.canonical);
 configLoader.publish(snapshot);
 fs.writeFileSync('dist/monster-data-v14.js','window.MONSTERS_V14='+JSON.stringify(JSON.parse(fs.readFileSync('config/v14-monsters.json','utf8')))+';\n');
-require('esbuild').buildSync({entryPoints:['src/renderer.js'],bundle:true,minify:true,format:'iife',outfile:'dist/renderer.js',legalComments:'eof'});
+require('esbuild').buildSync({entryPoints:['src/renderer.js'],bundle:true,minifyWhitespace:true,format:'iife',outfile:'dist/renderer.js',legalComments:'eof'});
 require('esbuild').buildSync({entryPoints:['src/monster-gallery.js'],bundle:true,minify:true,format:'iife',outfile:'dist/monster-gallery.js'});
 // Produce a separate deployment tree; retain the original local files untouched.
 const source=path.resolve('dist'),output=path.join(source,'client');

@@ -20,6 +20,27 @@ scene('zed',o=>{const {me,foe}=o.by;ok(o.see('foe',me),'劫：开始时敌人看
 scene('masteryi',o=>{const {me,foe}=o.by;ok(o.cast('me',0,foe),'易大师 Q 放出');let alpha=0,un=0;const r=watch(o,me,60,()=>{if(o.g.mechanics.blurred(me)){if(o.mirror('foe',me).championState?.alpha)alpha++;if(o.mirror('foe',me).untargetable>0)un++}});ok(r.gone>10&&r.wrong==='{}','易大师 Q：消失的 '+r.gone+' 帧里三个人都看不见模型',r.wrong);ok(alpha>=r.gone-2,'敌人仍收到斩击特效的数据',alpha+'/'+r.gone);ok(un>=r.gone-3,'敌人端也知道不可选定',un+'/'+r.gone)});
 scene('fizz',o=>{const {me,foe}=o.by;ok(o.cast('me',2,{x:me.x+60,y:me.y}),'小鱼人 E 放出');let same=0,n=0;const r=watch(o,me,60,()=>{const t=me.v22State?.trick,c=o.mirror('foe',me).v22State?.trick;if(t){n++;if(c?.phase===t.phase&&Math.abs((c.turn||0)-(t.turn||0))<.05&&o.mirror('foe',me).untargetable>0)same++}});ok(n>15&&same>=n-3,'小鱼人 E：倒立、翻正和不可选定的状态敌人端一致',same+'/'+n);ok(r.gone===0&&r.wrong==='{}','小鱼人 E：模型一直看得见',r.wrong)});
 scene('anvil',o=>{const {me,foe,pal}=o.by;ok(o.cast('me',3,foe),'铁拳 R 放出');let hid=0;const r=watch(o,me,90,()=>{if(me.anvilState?.flight&&!me.anvilState.flight.descending){if(!o.see('foe',me))hid++}});ok(hid>5&&r.wrong==='{}','铁拳 R：选好落点前敌方看不见、友方看得见',hid+' 帧 '+r.wrong)});
+scene('anvil',o=>{
+ const {me,pal,foe}=o.by,b=o.g.C.map.bushes[13];
+ const put=(u,x,y)=>Object.assign(u,{x,y,renderPreviousX:x,renderPreviousY:y,lastHit:-20});
+ put(me,b.x,b.y);put(foe,b.x+310,b.y);put(pal,b.x+335,b.y+50);
+ o.step(8);
+ ok(o.rule('pal',me)&&o.see('pal',me)&&o.view.pal.Net.game().brushAt(o.mirror('pal',me))===b.id,'友方共享草丛位置');
+ ok(!o.rule('foe',me)&&!o.see('foe',me),'草外敌人不能看到藏身的铁拳');
+ put(foe,b.x+100,b.y-90);o.step(8);
+ ok(o.rule('foe',me)&&o.see('foe',me),'同草后敌方重新可见');
+ put(me,b.x+310,b.y);o.step(8);
+ ok(o.view.pal.Net.game().brushAt(o.mirror('pal',me))===-1,'出草恢复实色判定');
+ const outer=o.g.units.find(u=>u.type==='tower'&&u.lane===1&&u.tier===0&&u.team===0);
+ const guards=o.g.units.filter(u=>u.type==='tower'&&u.team===0&&u.tier===3);
+ const nexus=o.g.units.find(u=>u.type==='nexus'&&u.team===0);
+ o.g.mechanics.deal(outer,900,me,'true',{});o.step(12);
+ for(const id of Object.keys(o.view)){
+   const t=o.mirror(id,outer);
+   ok(t.hp===8100&&t.armor===90&&t.plates?.length===1&&t.range===750,id+' 外塔血量、塔皮、临时双抗与射程同步');
+   ok(guards.length===2&&guards.every(t=>o.mirror(id,t)?.maxHp===3500)&&o.mirror(id,nexus)?.maxHp===5500,id+' 双守卫塔与主水晶同步');
+ }
+});
 // 阵亡操作也走客户端发包和服务器校验，避免只验证单机技能。
 scene('anran',o=>{
  const {me,foe}=o.by,client=o.view.me.Net.game();

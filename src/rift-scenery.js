@@ -126,7 +126,8 @@ export function createScenery(scene,C){
  for(const b of M.bushes){
    const f=tile(b.x,b.y);
    for(let j=0;j<b.w*b.h/535;j++){
-     const x=b.x+(r()-.5)*b.w,z=b.y+(r()-.5)*b.h;
+     const dx=(r()-.5)*b.w,dz=(r()-.5)*b.h,angle=b.angle||0;
+     const x=b.x+dx*Math.cos(angle)-dz*Math.sin(angle),z=b.y+dx*Math.sin(angle)+dz*Math.cos(angle);
      if(M.brushContains&&!M.brushContains(b,x,z))continue;
      const h=35+48*r(),c=ice?0x729fb0:pick([0x396d48,0x427648,0x2a6245,0x607b40,0x226248]);
      for(let i=-2;i<3;i++){

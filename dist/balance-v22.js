@@ -9,6 +9,17 @@
   for(const p of new Set([C.heroParams?.[id],H.params]))if(p)for(const[g,o]of Object.entries(params)){let t=p;for(const k of g.split('.'))t=t?.[k];if(t)apply(t,o)}
   for(const[i,o]of Object.entries(skills))if(H.skills?.[i])apply(H.skills[i],o)};
  // 削弱
+ // V25 砧岳。普通拳与强化拳共享下调后的倍率，撞墙和溅射沿用同一击的伤害。
+ const punch=[[60,80,100,120,140],[50,66,82,98,114]],slam=[[100,150,200,250,300],[80,120,160,200,240]],
+       crater=[[400,500,600],[320,400,480]];
+ tune('anvil',{
+   P:{shield_base:[30,22],shield_per_level:[9,7],shield_maxhp_pct:[.03,.02]},
+   Q:{damage:punch,empowered_damage:punch,ad_ratio:[.8,.65],empowered_ad_ratio:[.8,.65],
+      maxhp_ratio:[.05,.04],empowered_maxhp_ratio:[.05,.04],missing_hp_base_pct:[.08,.06],
+      missing_hp_pct_per_100_bonus_ad:[.03,.02],missing_hp_monster_cap:[300,240]},
+   W:{reduction:[.5,.4]},E:{damage:slam,bonus_ad_ratio:[.75,.6]},
+   R:{damage:crater,ad_ratio:[1.25,1],maxhp_ratio:[.15,.12]}
+ },{0:{damage:punch},2:{damage:slam},3:{damage:crater}});
  tune('claude',{P:{handoff_damage:[.35,.25]},'Q.haiku':{damage:[[40,60,80,100,120],[35,52,69,86,103]]},'Q.sonnet':{line_damage:[[50,75,100,125,150],[45,65,85,105,125]],line_ap:[.4,.35],burst_damage:[[70,105,140,175,210],[60,90,120,150,180]],burst_ap:[.6,.5],draft_bonus:[.2,.15]},'Q.opus':{ap_ratio:[.9,.8]},'Q.fable':{damage:[[60,90,120,150,180],[50,75,100,125,150]],ap_ratio:[.5,.42]},R:{finisher_damage:[[60,100,140],[50,85,120]],finisher_ap:[.35,.3]}},{3:{damage:[[60,100,140],[50,85,120]]}});
  tune('dio',{W:{base_damage_per_knife:[[15,25,40,55,70],[13,20,30,40,50]],total_ad_ratio_pct:[.25,.2]}},{1:{damage:[[15,25,40,55,70],[13,20,30,40,50]],adRatio:[.25,.2]}});
  tune('chainbreaker',{Q:{blast_ap:[.8,.65]},W:{ap_ratio:[.9,.75]}});

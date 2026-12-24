@@ -243,10 +243,36 @@ window.Rift3D={create(canvas,map,paths){
   if(m.groundRing)m.groundRing.position.y=1-lift/Math.max(.001,m.root.scale.y);
  }
 /* 己方看隐身单位：模型大小不变，换成半透明材质；现身后换回原材质 */
-const ghostMats=new WeakMap();function ghostOf(q){if(q.userData.ghost)return q;let g=ghostMats.get(q);if(!g){g=q.clone();g.userData={ghost:q};g.transparent=true;ghostMats.set(q,g)}return g}
-function ghostModel(b,on){if(!on&&!b.ghosted)return;b.root.traverse(o=>{let q=o.material;if(!q||o===b.groundRing||Array.isArray(q))return;if(on){if(!q.userData.ghost){o.material=ghostOf(q);o.material.opacity=(q.transparent?q.opacity:1)*.38}}else if(q.userData.ghost)o.material=q.userData.ghost});b.ghosted=on}
+// 进草不改变隐身状态和目标选择。合批模型只切换一次整体透明度，不把数百个部件拆成独立绘制。
+const ghostMats=new WeakMap();
+function ghostOf(q,opacity){
+ const base=q.userData.ghost||q;
+ if(opacity===1)return base;
+ let variants=ghostMats.get(base);
+ if(!variants){variants=new Map();ghostMats.set(base,variants)}
+ if(!variants.has(opacity)){
+   const g=base.clone();g.userData={ghost:base};g.transparent=true;
+   g.opacity=(base.transparent?base.opacity:1)*opacity;variants.set(opacity,g);
+ }
+ return variants.get(opacity);
+}
+function ghostModel(b,on,inBrush=false){
+ const opacity=on?.38:inBrush?.5:1;
+ if((b.fade??1)===opacity)return;
+ const batch=b.skinBatch;
+ if(batch){
+   const mat=batch.draw.material;
+   mat.opacity=opacity;
+   if(mat.transparent!==(opacity<1)){mat.transparent=opacity<1;mat.needsUpdate=true}
+ }
+ b.root.traverse(o=>{
+   if(!o.material||o===b.groundRing||batch?.owns.has(o))return;
+   o.material=Array.isArray(o.material)?o.material.map(q=>ghostOf(q,opacity)):ghostOf(o.material,opacity);
+ });
+ b.fade=opacity;
+}
 function applyContact(m,u,time,lift){if(u.hero==='dio'){applyDioContact(m,u,time,contactPose(u,time,m.root.scale.x));return}if(m.xuefengRig)return;let scale=m.root.scale.x*(m.monsterRig?.baseScale||1),v=contactPose(u,time,scale),previous=m.contactObject;if(previous&&m.contactRest){previous.position.copy(m.contactRest);/* scale remains owned by the action and death animation */}if(m.contactLink)m.contactLink.visible=false;if(!v||v.reach<=0||u.hero==="genji"||u.hero==='longsword_hunter'&&u.longswordState?.action&&!v.atContact)return;let obj=m.weapon,tip=obj?.userData.tipLength||({garen:65,yasuo:79,masteryi:79,genji:79,darius:75,illaoi:40}[u.hero]||20),fist=false,offset={x:0,y:0,z:0};if(u.hero==='sett'){obj=m.arms[(u.attackContact?.hand||'LEFT')==='RIGHT'?1:0];tip=26;fist=true}else if(u.hero==='dio'){let stand=u.attackContact?.style==='stand'&&m.standArms?.length;obj=stand?m.standArms[(u.attackContact?.hand||'RIGHT')==='RIGHT'?1:0]:m.arms[1];tip=stand?34:26;fist=true;if(stand)offset=m.stand.position}else if(u.hero==='khazix'&&m.claws?.length){obj=m.claws[1];tip=17}else if(m.monsterRig){obj=m.monsterRig.limbs[0]?.object;tip=20;fist=true;m.monsterRig.group.rotation.y=-v.angle-Math.PI/2;}if(!obj){if(m.monsterRig){let g=m.monsterRig.group;if(m.contactObject!==g){m.contactObject=g;m.contactRest=g.position.clone();m.contactScale=g.scale.clone()}g.position.z=m.contactRest.z-Math.max(0,v.distance-(u.radius||30)/scale*.5)*v.reach;}return}if(previous!==obj){m.contactObject=obj;m.contactRest=obj.position.clone();m.contactScale=obj.scale.clone()}let rest=m.contactRest;m.body.rotation.y=m.monsterRig?0:-v.angle-Math.PI/2;if(m.monsterRig)m.monsterRig.group.rotation.y=-v.angle-Math.PI/2;let transform=contactTransform(v,rest,tip,offset,lift,scale,fist);obj.rotation.set(transform.rotationX,0,0);obj.position.set(transform.x,transform.y-m.body.position.y/(m.monsterRig?.baseScale||1),transform.z);if(!m.contactLink){m.contactLink=mesh(m.body,new THREE.CylinderGeometry(2,3,1,5),'#d7d1aa',0,40,0,true);m.contactLink.rotation.x=Math.PI/2;}let length=Math.max(0,v.distance-tip-15);m.contactLink.visible=v.reach>.6&&length>5&&!m.monsterRig;m.contactLink.scale.y=length*v.reach;m.contactLink.position.set(0,v.height,-length*v.reach/2);}
-  return {dispose(){facets.dispose();for(const m of models.values())releaseRig(m);for(const pool of modelPool.values())for(const m of pool){releaseRig(m);m.root.traverse(o=>o.geometry?.dispose())}detail.dispose();shade.dispose();scene.traverse(o=>{o.geometry?.dispose();if(o.material){for(let m of Array.isArray(o.material)?o.material:[o.material]){m.map?.dispose();m.dispose()}}});renderer.dispose()},groundYScale:Math.cos(Math.PI/6),render({pulses,shots,units,player,cx,cy,w,h,scale,time,isVisible=()=>true,alpha=1}){let renderStarted=performance.now();if(!frozen&&polygonRevision!==GAME_CONFIG.map.revision){refreshPolygons();texture.image=createRiftGround(GAME_CONFIG);texture.needsUpdate=true;}if(snow){snow.position.set(cx,0,cy);let a=snow.geometry.attributes.position;for(let i=0;i<a.count;i++)a.array[i*3+1]=(900-((time*75+i*11)%900));a.needsUpdate=true;}if(frozen&&rubbleRevision!==GAME_CONFIG.map.revision){for(let o of rubbleMeshes){scene.remove(o);o.geometry.dispose()}rubbleMeshes=[];for(let wall of GAME_CONFIG.map.walls.filter(x=>x.kind==='rubble')){let o=new THREE.Mesh(new THREE.BoxGeometry(wall.w,90,wall.h),mat('#728fa4'));o.position.set(wall.x,35,wall.y);o.rotation.y=-(wall.angle||0);scene.add(o);rubbleMeshes.push(o)}rubbleRevision=GAME_CONFIG.map.revision;}
+  return {dispose(){facets.dispose();for(const m of models.values())releaseRig(m);for(const pool of modelPool.values())for(const m of pool){releaseRig(m);m.root.traverse(o=>o.geometry?.dispose())}detail.dispose();shade.dispose();scene.traverse(o=>{o.geometry?.dispose();if(o.material){for(let m of Array.isArray(o.material)?o.material:[o.material]){m.map?.dispose();m.dispose()}}});renderer.dispose()},groundYScale:Math.cos(Math.PI/6),render({pulses,shots,units,player,cx,cy,w,h,scale,time,brushAt=()=>-1,isVisible=()=>true,alpha=1}){let renderStarted=performance.now();if(!frozen&&polygonRevision!==GAME_CONFIG.map.revision){refreshPolygons();texture.image=createRiftGround(GAME_CONFIG);texture.needsUpdate=true;}if(snow){snow.position.set(cx,0,cy);let a=snow.geometry.attributes.position;for(let i=0;i<a.count;i++)a.array[i*3+1]=(900-((time*75+i*11)%900));a.needsUpdate=true;}if(frozen&&rubbleRevision!==GAME_CONFIG.map.revision){for(let o of rubbleMeshes){scene.remove(o);o.geometry.dispose()}rubbleMeshes=[];for(let wall of GAME_CONFIG.map.walls.filter(x=>x.kind==='rubble')){let o=new THREE.Mesh(new THREE.BoxGeometry(wall.w,90,wall.h),mat('#728fa4'));o.position.set(wall.x,35,wall.y);o.rotation.y=-(wall.angle||0);scene.add(o);rubbleMeshes.push(o)}rubbleRevision=GAME_CONFIG.map.revision;}
   if(w!==width||h!==height){renderer.setSize(w,h,false);width=w;height=h}camera.left=-w/(2*scale);camera.right=w/(2*scale);camera.top=h/(2*scale);camera.bottom=-h/(2*scale);const eye=Math.max(1800,.42*h/scale);camera.position.set(cx,eye,cy+eye/Math.sqrt(3));camera.lookAt(cx,0,cy);camera.updateProjectionMatrix();sun.position.set(cx-450,1700,cy+450);sun.target.position.set(cx,0,cy);
   facets.update(time,shots,pulses,cx,cy,w/scale*.52,h/scale*.62);let displayed=units;for(let u of units){let b=u.v11State?.bomb;if(b&&!b.dvaBomb){if(displayed===units)displayed=units.slice();displayed.push({id:'bomb:'+u.id,type:'hero',hero:'dva',team:u.team,hp:1,x:b.x,y:b.y,angle:u.angle,color:u.color,visualScale:u.visualScale,v11State:{form:'mech'},bombVisual:true,_temporalStopId:b._temporalActionFrozen?u.id:null})}}living.clear();prewarm.pending=false;for(let u of displayed){if((u.hp<=0||u.death>0)&&!(u.dvaBomb&&!u.bombExpired)&&!(u.monsterId&&u.monsterDeathAt!=null&&time-u.monsterDeathAt<.9)&&!(u.type==='hero'&&u.death>0&&!u.bombVisual&&!u.spiritOwner&&!u.clone&&!u.tentacle))continue;living.add(u.id);let m=models.get(u.id),key=u.type+u.hero+'t'+u.team+(u.monsterId||'')+(u.super?'super':'')+(u.hero==='dva'?(u.v11State?.form||'mech'):'');if(m&&m.key!==key){scene.remove(m.root);releaseRig(m);if(m.bombGlow)m.bombGlow.material.dispose();if(m.successFlash)m.successFlash.material.dispose();m.xuefengRig?.dispose();m.hovRig?.dispose();m.monsterRig?.dispose();m.bastion?.dispose();m.root.traverse(o=>{if(o.geometry)o.geometry.dispose()});models.delete(u.id);m=null}let inView=Math.abs(u.x-cx)<w/scale*.6+350&&Math.abs(u.y-cy)<h/scale*.8+600;
    // V19 掉帧：英雄和建筑模型提前建好（离屏时隐藏），并在新建后预编译着色器，避免第一次进入视野时卡顿。
@@ -259,19 +285,20 @@ function applyContact(m,u,time,lift){if(u.hero==='dio'){applyDioContact(m,u,time
    }else if(u.tentacle&&m.tentacleSegs){let A=u.slamAnim,sg=m.tentacleSegs,n=sg.length,sc=m.root.scale.x||1,phi=0,len=130,ang=A?.angle??u.angle??0,curl=1,t=time,R=A?.length||650;if(A){let dt=t-A.at;if(t<A.at){let w=Math.min(1,Math.max(0,(t-A.start)/Math.max(.05,A.at-A.start)));curl=1-w,len=130+170*w,phi=-.5*w}else if(dt<.12){let k=dt/.12;curl=0,len=300+(R-300)*k,phi=-.5+(Math.PI/2+.5)*k*k}else if(dt<.62){let k=(dt-.12)/.5;curl=k,len=R+(130-R)*k,phi=Math.PI/2*(1-k)}}for(let k=0;k<n;k++){let f=k/(n-1),s=len*f/sc,q=phi*(.5+.5*f),hx=Math.sin(q)*s,hy=Math.cos(q)*s+6,sw=t*1.4+u.x*.01,cx=Math.cos(f*5.5+sw)*f*22*curl,cz=Math.sin(f*5.5+sw)*f*22*curl,cy=hy*(1-curl)+(6+f*80+Math.sin(sw*1.3+f*3)*4)*curl;sg[k].position.set(Math.cos(ang)*hx*(1-curl)+cx,cy,Math.sin(ang)*hx*(1-curl)+cz),sg[k].scale.setScalar(1+1.8*(1-curl)*Math.min(1,len/R))}}
    else if(u.type==='minion'){m.body.rotation.y=-u.angle-Math.PI/2;let a=animation.attackAmount(u.attackTimeline,time);if(m.weapon)m.weapon.rotation.x=a*1.5;m.body.position.y=moving?Math.abs(Math.sin(time*9+u.id)):0;}
    else if(u.type==='monster'){if(m.monsterRig)animateMonster(m.monsterRig,u,time);else m.body.rotation.y=-u.angle-Math.PI/2;}
-   applyContact(m,u,time,lift);ghostModel(m,(u.invisible>0||!!u.v22State?.trick/* 菲兹 E */)&&!(u.death>0));if(u.type==='hero'&&!u.bombVisual){
+   applyContact(m,u,time,lift);if(u.type==='hero'&&!u.bombVisual){
      if(u.death>0||(u.itemRevivingUntil||0)>time||(u.dioState?.downUntil||0)>time){
        m.downAt??=time;let k=Math.min(1,(time-m.downAt)/.35);
        m.root.rotation.z=Math.PI/2*.94*(1-(1-k)**2);m.root.position.y=lift-6*k;
      }else{m.downAt=null;m.root.rotation.z=0}
    }
    if(u.dvaBomb&&m.stunStars){m.stunStars.visible=u.stun>0||u.sleep>0||u.suppression>0;m.stunStars.rotation.y=time*4;}m.bastion?.(time);
-    if(!m.fitted&&!u.spiritOwner&&!u.bombVisual&&!u.dvaBomb&&(u.type==='hero'||m.poolable)&&!m.ghosted){
+    if(!m.fitted&&!u.spiritOwner&&!u.bombVisual&&!u.dvaBomb&&(u.type==='hero'||m.poolable)){
       m.fitted=true;
       if(u.type==='hero')m.finish=finishRig(m,u);
       m.skinBatch=packRig(m.root,u.type==='hero');
       if(m.skinBatch)scene.add(m.skinBatch.draw);
     }
+    ghostModel(m,(u.invisible>0||!!u.v22State?.trick)&&!(u.death>0),u.type==='hero'&&!(u.death>0)&&brushAt(u)>=0);
     m.finish?.sync(u,time);
   }for(let [id,m] of models)if(!living.has(id)&&m.poolable&&!m.bombGlow&&!m.successFlash&&!m.hovRig&&(modelPool.get(m.key)?.length||0)<40){scene.remove(m.root);m.skinBatch?.draw.removeFromParent();(modelPool.get(m.key)??modelPool.set(m.key,[]).get(m.key)).push(m);models.delete(id)}else if(!living.has(id)){scene.remove(m.root);releaseRig(m);if(m.bombGlow)m.bombGlow.material.dispose();if(m.successFlash)m.successFlash.material.dispose();m.hovRig?.dispose();m.monsterRig?.dispose();m.bastion?.dispose();m.root.traverse(o=>{if(o.geometry)o.geometry.dispose()});models.delete(id)}if(prewarm.pending&&prewarm.compiles<1){prewarm.compiles++;try{renderer.compile(scene,camera)}catch{}}renderer.render(scene,camera);renderCost+=(performance.now()-renderStarted);if(++renderFrames%90===0){let cost=renderCost/90;renderCost=0;let next=Math.max(.7,Math.min(Math.min(devicePixelRatio,1),adaptiveRatio+(cost>6?-.1:cost<3?.05:0)));if(Math.abs(next-adaptiveRatio)>.01){adaptiveRatio=next;renderer.setPixelRatio(next);renderer.setSize(width,height,false)}}
  },stats:()=>({targetFps:120,pixelRatio:adaptiveRatio,shadows:false,models:models.size,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,packedParts:Array.from(models.values()).reduce((n,m)=>n+(m.skinBatch?.parts||0),0)})};
