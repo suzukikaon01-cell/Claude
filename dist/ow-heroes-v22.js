@@ -1,6 +1,6 @@
 /* 守望先锋英雄包：D.Mon（MEKA 小队的近战坦克，机甲「野兽」）。写法同 lol-heroes-v22.js，由 heroes-v22.js 接入引擎。
  * 换算：1 米 = 48 码（D.Va 的推进器 24 米 = 1200 码）；持续时间、挥剑间隔、射速、燃料消耗与原作相同；
- * 屏障耐久 = 1.25 × 最大生命（原作 650 : 525），按未减免的伤害扣；释放技能时机甲受到的伤害降低 25%；
+ * 屏障耐久 = 按 W 等级的固定数值 + 额外生命百分比（都随技能等级成长），按未减免的伤害扣；释放技能时机甲受到的伤害降低 25%；
  * 伤害、生命按本作的坦克档位折算；近战挥剑距离 4 米，突进斩 5 米，大招 20 米。
  * 按键：普攻 = 等离子剑（举盾时 = 突进斩），Q = 聚变连射，W = 能量屏障，E = 推进器，R = 极限突破。
  * 机甲被摧毁时弹出驾驶员（和 D.Va 一样），攒满充能后按 R 重新召唤机甲。 */
@@ -14,7 +14,7 @@ dmon:{name:'D.Mon',title:'MEKA 野兽',role:'近战坦克',kind:'TANK',res:'NONE
   charge_max:100,charge_hero:4,charge_minion:1,charge_takedown:25,charge_delay:4,charge_regen:2,call_duration:1.25,call_hp_ratio:.8,pilot_r_auto_unlocked:1,
   land_radius:5*M,land_core:3*M,land_damage:[100,150,200],land_bonus_hp_ratio:.1,land_edge:.5,land_push:90},
  Q:{cooldown:[8,7.25,6.5,5.75,5],duration:4,startup:.2,range:470,interval:.224,damage:[4,13,22,31,40],ad_ratio:.3,bonus_hp_ratio:.006,on_hit:.15,speed:1900,minimum:.4},
- W:{cooldown:[0,0,0,0,0],barrier_hp_ratio:1.25,barrier_bonus_hp_ratio:.6,regen:.1,broken:5,half_width:82,offset:50,arc:rad(120),slow:.3,minimum:.25,seek:750,
+ W:{cooldown:[0,0,0,0,0],barrier:[50,75,100,125,150],barrier_bonus_hp_ratio:[.15,.2,.25,.3,.35],regen:.1,broken:5,half_width:82,offset:50,arc:rad(120),slow:.3,minimum:.25,seek:750,
   strike_cooldown:[7,6.5,6,5.5,5],range:5*M,width:120,dash_time:.2,damage:[80,120,160,200,240],bonus_ad_ratio:.9,bonus_hp_ratio:.06,lifesteal:1.25,lifesteal_minor:.25,knockback:3*M,knockback_time:.25},
  E:{cooldown:[1,1,1,1,1],fuel:100,drain:30,regen:[15,17,19,21,23],regen_delay:1,open:12,speed:[.5,.55,.6,.65,.7],burst:1.55,burst_time:.28,minimum:.2},
  R:{cooldown:[110,95,80],range:20*M,cone:rad(180),turn:rad(70),windup:1.6,slow_self:.3,damage:[200,325,450],bonus_ad_ratio:1,bonus_hp_ratio:.08,
@@ -32,7 +32,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
  const H=HERO.dmon={
   // ───── 读取状态 ─────
   pilot:u=>pilot(u)?S(u):null,
-  barrierMax:u=>{const w=P().W,b=Math.min(u.maxHp,bhp(u));return w.barrier_hp_ratio*(u.maxHp-b)+w.barrier_bonus_hp_ratio*b},
+  barrierMax:u=>at(P().W.barrier,u,1)+at(P().W.barrier_bonus_hp_ratio,u,1)*bhp(u),
   barrier(u){const s=S(u);return s.barrier===undefined?this.barrierMax(u):Math.min(s.barrier,this.barrierMax(u))},
   fuel:u=>S(u).fuel??P().E.fuel,
   // 正在释放技能：机枪展开、举盾（含突进斩）、推进器开启、大招蓄力
@@ -45,10 +45,13 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   raise(u,a){const s=S(u);this.stopGun(u);s.guard={start:now(),angle:a};fx(u,{kind:'guardUp',life:.25});anim(u,'cast',.2);u.pendingAttack=null;m.recalc(u)},
   lower(u){const s=S(u);if(!s.guard)return;s.guard=null;s.guardEnd=now();m.recalc(u)},
   hurtBarrier(u,value,x,y){const s=S(u),w=P().W;s.barrier=this.barrier(u)-Math.max(0,value);s.barrierHit=now();fx(u,{kind:'guardHit',x,y,life:.3});if(s.barrier<=0){s.barrier=0;s.broken=now()+w.broken;this.lower(u);fx(u,{kind:'guardBreak',a:u.angle,life:.5});if(u.player)env.toast('能量屏障被击碎')}return true},
-  // 屏障是机甲正前方的一段直线，挡住迎面飞来的弹道，也能替身后的队友挡
-  blocks(u,p,a,b){const s=u.v22State,g=s?.guard;if(!g||pilot(u)||!alive(u))return false;const w=P().W,c=Math.cos(g.angle),n=Math.sin(g.angle),loc=v=>({x:(v.x-u.x)*c+(v.y-u.y)*n,y:-(v.x-u.x)*n+(v.y-u.y)*c}),A=loc(a),B=loc(b),r=(p.radius||0)*.5;
-   if(A.x<=B.x||A.x<w.offset-6||B.x>w.offset+r)return false;const k=A.x===B.x?0:Math.min(1,Math.max(0,(A.x-w.offset)/(A.x-B.x))),y=A.y+(B.y-A.y)*k;if(Math.abs(y)>w.half_width+r)return false;
-   this.hurtBarrier(u,m.v11?.incomingProjectileDamage?.(p)||0,u.x+w.offset*c-y*n,u.y+w.offset*n+y*c);return true},
+  // 屏障是机甲正前方的一段直线，挡住迎面飞来的弹道，也能替身后的队友挡。
+  // 普攻和装备弹道整发挡下，附带效果不生效；技能弹道不会被屏障吃掉，撞上屏障算打中机甲：伤害由屏障扣，减速、眩晕、标记等照样生效；落地才爆开的（查莉娅 R 等）当场爆开；穿透弹道继续往前飞。返回 'pass' 表示弹道留着，由原来的流程处理。
+  blocks(u,p,a,b){const s=u.v22State,g=s?.guard;if(!g||pilot(u)||!alive(u))return false;const w=P().W,c=Math.cos(g.angle),n=Math.sin(g.angle),loc=v=>({x:(v.x-u.x)*c+(v.y-u.y)*n,y:-(v.x-u.x)*n+(v.y-u.y)*c}),A=loc(a),B=loc(b),r=(p.radius||0)*.5,front=w.offset+Math.max(r,p.radius||0)/* 大弹道在碰到机甲之前先碰到屏障 */;
+   if(A.x<=B.x||A.x<w.offset-6||B.x>front)return false;const k=A.x===B.x?0:Math.min(1,Math.max(0,(A.x-w.offset)/(A.x-B.x))),y=A.y+(B.y-A.y)*k;if(Math.abs(y)>w.half_width+r)return false;
+   const x=u.x+w.offset*c-y*n,yy=u.y+w.offset*n+y*c;if(p.basic||p.itemRocket){this.hurtBarrier(u,m.v11?.incomingProjectileDamage?.(p)||0,x,yy);return true}
+   if(p.pierce&&p.hits?.has?.(u.id))return false;const ox=p.x,oy=p.y;p.x=x;p.y=yy;if(p.v11Ground||p.luxOrb){p.maxRange=p.distance;return'pass'}if(!p.hits?.has?.(u.id))m.resolveProjectile(p,u);
+   if(!p.pierce||!p.hits||p.maxHits)return true;/* 穿透弹道继续飞（泰隆 W 的刀要飞回来），但不再伤到屏障身后的队友 */p.x=ox;p.y=oy;p.hits.add(u.id);for(const f of units())if(f!==u&&f.team===u.team){const q=loc(f);if(q.x<w.offset&&Math.abs(q.y)<=w.half_width+(f.radius||20))p.hits.add(f.id)}return'pass'},
   // ───── 突进斩 ─────
   surge(u,a){const s=S(u),w=P().W;if(!s.guard||!this.strikeReady(u)||!rootOK(u)||u.displacement||busyCast(u)||core.hardLocked(u)||!alive(u))return false;
    const e=m.event(u,1);if(!dash(u,polar(u,a,w.range),w.dash_time,1,{sweep:{width:w.width,event:e,a}}))return false;
@@ -68,6 +71,12 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   // ───── 极限突破 ─────
   slashOff(u){S(u).slash=null;clear(u,'dmon-r-armor');m.recalc(u)},
   inSlash(u,t,a){const r=P().R,d=dist(u,t);return d<=r.range+(t.radius||20)&&(d<70||Math.abs(wrap(ang(u,t)-a))<=r.cone/2+Math.min(.4,(t.radius||20)/Math.max(40,d)))},
+  // 剑气会被墙体、建筑和敌方的能量屏障挡住。返回 'wall'、挡住它的机甲，或 null
+  shieldAt(v,a,b){const s=v.v22State,g=s?.guard;if(!g||pilot(v)||!alive(v))return null;const w=P().W,c=Math.cos(g.angle),n=Math.sin(g.angle),loc=q=>({x:(q.x-v.x)*c+(q.y-v.y)*n,y:-(q.x-v.x)*n+(q.y-v.y)*c}),A=loc(a),B=loc(b);if(A.x<=w.offset||B.x>=w.offset)return null;const k=(A.x-w.offset)/(A.x-B.x);return Math.abs(A.y+(B.y-A.y)*k)<=w.half_width?k:null},
+  covered(u,t){const d=dist(u,t),n=Math.ceil(d/10);for(let j=1;j<n;j++)if(env.blocked(u.x+(t.x-u.x)*j/n,u.y+(t.y-u.y)*j/n,1))return'wall';
+   for(const v of units())if(v.v22State?.guard&&v.team!==u.team&&(v===t?this.guards(v,u,{}):this.shieldAt(v,u,t)!==null))return v;return null},
+  // 各个方向上剑气能推多远，画剑气时按这个裁掉被挡住的部分
+  reachOut(u,a){const r=P().R,N=60,out=[];const vs=units().filter(v=>v.v22State?.guard&&v.team!==u.team);for(let i=0;i<=N;i++){const q=a-r.cone/2+r.cone*i/N,e=polar(u,q,r.range);let far=r.range;for(const v of vs){const k=this.shieldAt(v,u,e);if(k!==null)far=Math.min(far,k*r.range)}for(let d=20;d<far;d+=20)if(env.blocked(u.x+Math.cos(q)*d,u.y+Math.sin(q)*d,1)){far=d;break}out.push(Math.round(far))}return out},
   over(u,value){const r=P().R,T=now();m.shield(u,value,r.shield_hold+r.shield_decay,u,{dmonShield:true,decayAt:T+r.shield_hold,decayFor:r.shield_decay})},
   castStart(u,c){if(c.i!==3||pilot(u))return;const s=S(u),r=P().R;if(u.hero==='dmon'){this.lower(u);this.stopGun(u);this.stopBoost(u)}this.over(u,at(r.shield,u,3)+r.shield_bonus_hp*bhp(u));core.apply(u,'CC_IMMUNITY',r.windup+.1,u,{uniqueKey:'dmon-r-armor',abilityId:3,tenacity:false});// 蓄力到斩出为止霸体
    s.slash={start:now(),until:now()+r.windup,cast:c,lock:near(u,polar(u,c.angle,Math.min(r.range*.5,dist(u,c.p))),r.range*.4)};m.recalc(u)},
@@ -88,8 +97,10 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
    if(c.i===0){this.lower(u);s.gun={start:T,until:T+p.Q.startup+p.Q.duration,next:T+p.Q.startup,event:e,n:0};u.cd[0]=0;u.pendingAttack=null;anim(u,'cast',.2)}
    if(c.i===1){u.cd[1]=0;this.raise(u,this.guardAngle(u,c))}
    if(c.i===2){u.cd[2]=0;s.boost={start:T};speed(u,at(p.E.speed,u,2),30,'dmon-e',2);core.apply(u,'MOVE_SPEED_BUFF',p.E.burst_time,u,{amount:p.E.burst,decay:{to:at(p.E.speed,u,2),duration:p.E.burst_time},abilityId:2,tenacity:false,uniqueKey:'dmon-e0'});fx(u,{kind:'ring',x:u.x,y:u.y,r:60,life:.25})}
-   if(c.i===3){const r=p.R,a=c.angle;this.slashOff(u);u.angle=a;anim(u,'limit',.5);fx(u,{kind:'limit',x:u.x,y:u.y,a,r:r.range,cone:r.cone,life:.55});let n=0;const value=at(r.damage,u,3)+r.bonus_ad_ratio*bad(u,3)+r.bonus_hp_ratio*bhp(u);
-    for(const t of foes(u,u,r.range)){if(!this.inSlash(u,t,a)||!strike(u,t,value,3,e,'r'))continue;if(hero(t))n++;core.apply(t,'DAMAGE_TAKEN_UP',r.amp_duration,u,{amount:at(r.amp,u,3),abilityId:3,castId:e.castId,tenacity:false,uniqueKey:'dmon-r:'+u.id,refresh:true});m.slow(t,r.slow,r.slow_duration,u,{to:0,duration:r.slow_duration})}
+   if(c.i===3){const r=p.R,a=c.angle;this.slashOff(u);u.angle=a;anim(u,'limit',.5);fx(u,{kind:'limit',x:u.x,y:u.y,a,r:r.range,cone:r.cone,cut:this.reachOut(u,a),life:.55});let n=0;const value=at(r.damage,u,3)+r.bonus_ad_ratio*bad(u,3)+r.bonus_hp_ratio*bhp(u);
+    const hits=foes(u,u,r.range).filter(t=>this.inSlash(u,t,a)).map(t=>[t,this.covered(u,t)]);/* 先判断谁被挡住，再结算：屏障被这一剑打碎，身后的人也不吃这一剑 */
+    for(const v of new Set(hits.map(q=>q[1])))if(v&&v!=='wall'){const w=p.W,g=v.v22State.guard;this.hurtBarrier(v,value,v.x+Math.cos(g.angle)*w.offset,v.y+Math.sin(g.angle)*w.offset)}
+    for(const[t,cov]of hits){if(cov)continue;if(!strike(u,t,value,3,e,'r'))continue;if(hero(t))n++;core.apply(t,'DAMAGE_TAKEN_UP',r.amp_duration,u,{amount:at(r.amp,u,3),abilityId:3,castId:e.castId,tenacity:false,uniqueKey:'dmon-r:'+u.id,refresh:true});m.slow(t,r.slow,r.slow_duration,u,{to:0,duration:r.slow_duration})}
     if(n)this.over(u,n*(at(r.shield_hit,u,3)+r.shield_hit_hp*u.maxHp))}},
   interrupt(u){const s=S(u);if(s.slash){this.slashOff(u);if(u.hero==='dmon')u.cd[3]=m.abilityCooldown(u,3)}if(u.hero!=='dmon')return;if(core.hardLocked(u)||u.silence>0){this.stopGun(u);this.stopBoost(u)}if(core.hardLocked(u)){this.lower(u);if(s.callUntil){s.callUntil=0;s.charge=0;core.remove(u,x=>x.uniqueKey==='dmon-call','interrupted')}}},
   // ───── 普攻 ─────
@@ -134,7 +145,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
  };
  // 屏障拦弹道；极限突破命中的敌人受到的所有伤害提高
  const block0=m.v11Intercept,amp0=m.v11Damage;
- m.v11Intercept=(p,a,b)=>{if(p.blockable!==false&&!p.vision&&!p.boomerang)for(const u of units())if(u.hero==='dmon'&&u.v22State?.guard&&u.team!==p.source?.team&&H.blocks(u,p,a,b)){p.life=0;core.emit('ProjectileAbsorbed',u,p.source,{projectileId:p.projectileId});return true}return block0?.(p,a,b)||false};
+ m.v11Intercept=(p,a,b)=>{let hit;if(p.blockable!==false&&!p.vision&&!p.boomerang)for(const u of units())if(u.hero==='dmon'&&u.v22State?.guard&&u.team!==p.source?.team&&(hit=H.blocks(u,p,a,b))){if(hit==='pass')return false;p.life=0;core.emit('ProjectileAbsorbed',u,p.source,{projectileId:p.projectileId});return true}return block0?.(p,a,b)||false};
  m.v11Damage=(t,amount,source,type,meta)=>{const v=amp0?.(t,amount,source,type,meta)??amount,list=t.statuses?.size?core.statuses(t,'DAMAGE_TAKEN_UP'):[];return list.length&&source&&source.team!==t.team?v*(1+Math.max(...list.map(s=>s.amount||0))):v};
 }});
 })();
