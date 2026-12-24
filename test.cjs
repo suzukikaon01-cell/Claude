@@ -138,3 +138,4 @@ require('./test-v24-nexus.cjs');
 require('./test-v25-towers.cjs');
 require('./test-v25-dragon.cjs');
 require('./test-v22-akali-pose.cjs');
+require('./test-v25-minion-share.cjs');

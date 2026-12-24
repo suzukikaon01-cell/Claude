@@ -462,7 +462,9 @@ function die(u,source,meta={}){if(u.dvaBomb){u.hp=0;u.bombDestroyed=true;return}
   u.bounty=Math.max(C.bounty.minimum,Math.floor((u.bounty??C.bounty.initial)*C.bounty.deathMultiplier));feed.push({t:time,text:(source?.name||(meta.fountain?'泉水':source?.type==='tower'?'防御塔':'小兵'))+' ⚔ '+u.name,color:teamColor[1-u.team]});if(u.player){stopAttack();beep(130,.4)}
  }else if(u.type==='minion'){
   if(source?.type==='hero'&&source.team!==u.team)addEntropy(source,source.passive?.minionKill||0);
-  for(let h of units.filter(v=>v.type==='hero'&&v.team!==u.team&&alive(v)&&dist(v,u)<650)){gainXp(h,C.minion.xp);h.gold+=(source===h?u.gold:u.gold*.6)*C.minionGoldMultiplier}
+  // 端游：两人以上一起吃线，经验共 130% 平分（两人各 65%）。没补到刀时的那份金币也按同样的比例分；补刀的人照拿全额。大乱斗不变
+  const near=units.filter(v=>v.type==='hero'&&v.team!==u.team&&alive(v)&&dist(v,u)<650),laners=near.filter(v=>!v.clone&&!v.spiritOwner&&!v.dvaBomb).length,share=laners>1&&!GameModes.isARAM()?(C.minionShareTotal??1.3)/laners:1;
+  for(let h of near){gainXp(h,C.minion.xp*share);h.gold+=(source===h?u.gold:u.gold*.6*share)*C.minionGoldMultiplier}
  }else if(u.type==='monster'){u.death=u.respawn;if(u.monsterId)jungle?.onDeath(u,source);if(source?.type==='hero'){source.gold+=u.gold;gainXp(source,u.xp);
  if(u.teamGold)for(let h of units)if(h.type==='hero'&&h.team===source.team&&!h.clone&&!h.spiritOwner&&!h.dvaBomb){
    h.gold+=u.teamGold;gainXp(h,u.teamXp||0);
