@@ -65,7 +65,7 @@ fizz:{name:'菲兹',title:'潮汐海灵',role:'近战法刺',kind:'ASSASSIN',res
 vayne:{name:'薇恩',title:'暗夜猎手',role:'远程射手',kind:'MARKSMAN',res:'MANA',color:'#b04a6a',tag:'三环真实伤害 · 翻滚 · 撞墙眩晕',ranged:true,hit:'arrow',
  stats:[580,98,232,35,60,2.35,23,4.6,33,1.1,.658,.028,5.5,.4,7,.4,214.5,0],asRatio:.67,attack:[550,.17544,2000],
  P:{sight:k(2000),speed:g(30),speed_ult:g(90)},
- Q:{cooldown:[6,5,4,3,2],mana:30,range:k(300),speed_base:k(500),window:3,ad_ratio:[.85,.95,1.05,1.15,1.25],ap_ratio:.5},
+ Q:{cooldown:[8,7,6,5,4],mana:30,range:k(300),speed_base:k(500),window:3,ad_ratio:[.85,.95,1.05,1.15,1.25],ap_ratio:.5},
  W:{cooldown:[0,0,0,0,0],hits:3,window:3.5,percent:[.04,.055,.07,.085,.1],min:[40,55,70,85,100],cap:[140,155,170,185,200]},
  E:{cooldown:[20,18,16,14,12],mana:90,range:k(550),speed:k(2200),push:k(475),push_speed:k(2000),damage:[50,85,120,155,190],bonus_ad_ratio:.5,wall_damage:[75,127.5,180,232.5,285],wall_bonus_ad:.75,stun:1.5},
  R:{cooldown:[100,85,70],mana:80,duration:[8,10,12],attack:[35,50,65],q_cooldown:[.3,.4,.5],stealth:1,extend:4,window:3},
@@ -340,7 +340,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
   attackHit(u,t,p){const q=Pr(u).Q;if(p?.sideShot)return;/* 翻滚加成和圣银弩箭只算主目标，否则飓风的小子弹会打断叠层 */if(p?.v22Tumble)extra(u,t,at(q.ad_ratio,u,0)*(u.attack||0)+q.ap_ratio*ap(u),'physical','tumble',p.v22Tumble);this.bolt(u,t)},
   derive(u,s){const z=S(u),p=C.heroParams.vayne;if(z.final){const v=at(p.R.attack,u,3);u.attack+=v;s.attack=(s.attack||0)+v}if(z.hunt&&u.hero==='vayne'){u.speed+=z.hunt;s.speed=(s.speed||0)+z.hunt}},
   ultTakedown(u,t){const s=S(u),r=C.heroParams.vayne.R,T=now();if(!s.final||T-(t.attackers?.[u.id]??-99)>r.window)return;s.final.until=Math.min(T+s.final.full,s.final.until+r.extend)},
-  tick(u){const s=S(u),T=now(),p=Pr(u);if(s.tumble&&s.tumble.until<=T)s.tumble=null;if(s.bolts&&s.bolts.until<=T)s.bolts=null;if(s.final&&s.final.until<=T){s.final=null;m.recalc(u)}
+  tick(u){const s=S(u),T=now(),p=Pr(u);if(s.tumble){if(s.tumble.until<=T)s.tumble=null;else if(u.hero==='vayne')u.cd[0]=Math.max(u.cd[0]||0,s.tumble.cd??=u.cd[0]||0)}/* 端游：强化普攻打出去或 3 秒到期后才开始转冷却 */if(s.bolts&&s.bolts.until<=T)s.bolts=null;if(s.final&&s.final.until<=T){s.final=null;m.recalc(u)}
    for(const z of s.zones)if(z.kind==='pin'&&!z.done&&T>=z.at-EPS){drop(z);if(foe(u,z.t)){fx(u,{kind:'boom',x:z.t.x,y:z.t.y,r:50,life:.35});m.deal(z.t,at(p.E.wall_damage,u,2)+p.E.wall_bonus_ad*bad(u),u,'physical',{event:z.event,once:true,hitIndex:'e-wall',abilityId:2});m.control(z.t,'stun',p.E.stun,u,{abilityId:2})}}
    if(u.hero==='vayne'&&!(s.look>T)){s.look=T+.1;const go=units().some(t=>foe(u,t)&&hero(t)&&dist(u,t)<=p.P.sight&&env.canTarget(u,t)&&Math.cos(u.angle-ang(u,t))>.3),v=go?(s.final?p.P.speed_ult:p.P.speed):0;if(v!==(s.hunt||0)){s.hunt=v;m.recalc(u)}}},
   ult:u=>!!S(u).final,window:u=>S(u).final

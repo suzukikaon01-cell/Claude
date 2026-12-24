@@ -13,12 +13,12 @@ dmon:{name:'D.Mon',title:'MEKA 野兽',role:'近战坦克',kind:'TANK',res:'NONE
   pilot_range:400,pilot_interval:.256,pilot_ad_ratio:.28,pilot_on_hit:.3,pilot_ammo:30,pilot_reload:1.5,pilot_speed:1700,
   charge_max:100,charge_hero:4,charge_minion:1,charge_takedown:25,charge_delay:4,charge_regen:2,call_duration:1.25,call_hp_ratio:.8,pilot_r_auto_unlocked:1,
   land_radius:5*M,land_core:3*M,land_damage:[100,150,200],land_bonus_hp_ratio:.1,land_edge:.5,land_push:90},
- Q:{cooldown:[8,7.25,6.5,5.75,5],duration:4,startup:.2,range:470,interval:.224,damage:[12,19,26,33,40],ad_ratio:.3,bonus_hp_ratio:.006,on_hit:.15,speed:1900,minimum:.4},
- W:{cooldown:[0,0,0,0,0],barrier_hp_ratio:1.25,regen:.1,broken:5,half_width:82,offset:50,arc:rad(120),slow:.3,minimum:.25,seek:750,
+ Q:{cooldown:[8,7.25,6.5,5.75,5],duration:4,startup:.2,range:470,interval:.224,damage:[4,13,22,31,40],ad_ratio:.3,bonus_hp_ratio:.006,on_hit:.15,speed:1900,minimum:.4},
+ W:{cooldown:[0,0,0,0,0],barrier_hp_ratio:1.25,barrier_bonus_hp_ratio:.6,regen:.1,broken:5,half_width:82,offset:50,arc:rad(120),slow:.3,minimum:.25,seek:750,
   strike_cooldown:[7,6.5,6,5.5,5],range:5*M,width:120,dash_time:.2,damage:[80,120,160,200,240],bonus_ad_ratio:.9,bonus_hp_ratio:.06,lifesteal:1.25,lifesteal_minor:.25,knockback:3*M,knockback_time:.25},
  E:{cooldown:[1,1,1,1,1],fuel:100,drain:30,regen:[15,17,19,21,23],regen_delay:1,open:12,speed:[.5,.55,.6,.65,.7],burst:1.55,burst_time:.28,minimum:.2},
  R:{cooldown:[110,95,80],range:20*M,cone:rad(180),turn:rad(70),windup:1.6,slow_self:.3,damage:[200,325,450],bonus_ad_ratio:1,bonus_hp_ratio:.08,
-  shield:[300,450,600],shield_bonus_hp:.12,shield_hit:[40,70,100],shield_hit_hp:.04,shield_hold:3,shield_decay:3,amp:[.2,.25,.3],amp_duration:5,slow:.5,slow_duration:2.5},
+  shield:[300,400,500],shield_bonus_hp:.08,shield_hit:[40,60,80],shield_hit_hp:.03,shield_hold:3,shield_decay:3,amp:[.2,.25,.3],amp_duration:5,slow:.5,slow_duration:2.5},
  passive:['弹射！','机甲被摧毁时弹出驾驶员继续作战，充能满后重新召唤机甲。'],
  skills:[['聚变连射','连','self',{fixedCd:false}],['能量屏障','盾','direction',{range:'range',width:'width'}],['推进器','推','self',{fixedCd:true}],['极限突破','破','direction',{range:'range',cone:'cone',windup:1.6}]],dashes:[]}
 };
@@ -32,7 +32,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
  const H=HERO.dmon={
   // ───── 读取状态 ─────
   pilot:u=>pilot(u)?S(u):null,
-  barrierMax:u=>P().W.barrier_hp_ratio*u.maxHp,
+  barrierMax:u=>{const w=P().W,b=Math.min(u.maxHp,bhp(u));return w.barrier_hp_ratio*(u.maxHp-b)+w.barrier_bonus_hp_ratio*b},
   barrier(u){const s=S(u);return s.barrier===undefined?this.barrierMax(u):Math.min(s.barrier,this.barrierMax(u))},
   fuel:u=>S(u).fuel??P().E.fuel,
   // 正在释放技能：机枪展开、举盾（含突进斩）、推进器开启、大招蓄力

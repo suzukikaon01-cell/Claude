@@ -192,13 +192,13 @@ if(typeof document!=='undefined'&&document.head&&!document.getElementById('ipV20
 // 属性金币价值×0.9 + 被动价值（实测伤害折算，护盾/重伤/移速按估值）≈ 价格。被动比普通装备强，所以纯属性低于同价位装备。
 (()=>{'use strict';const C=window.GAME_CONFIG;if(!C?.items)return;
 const B=window.SIGNATURE_BUFF_V21={
- DRAGON_EDGE:{stats:{attack:40,crit:.25,armorPenFlat:20},params:{},text:[]},
+ DRAGON_EDGE:{stats:{attack:80,crit:.25,armorPenFlat:0},params:{bleed_min:50,bleed_max:100,bleed_bonus_ad:.5},text:[['25～50（随等级）+25%额外AD','50～100（随等级）+50%额外AD']]},
  SEISMIC_GAUNTLET:{stats:{attack:25,hp:600,armor:30,abilityHaste:10},params:{},text:[]},
- DEFENSE_MATRIX:{stats:{hp:525,armor:40,mr:45},params:{},text:[]},
- BEAST_SABER:{stats:{attack:65,hp:500},params:{},text:[]},
- PEACEKEEPER:{stats:{attack:55,crit:.25,armorPenFlat:15},params:{},text:[]},
+ DEFENSE_MATRIX:{stats:{hp:450,armor:40,mr:45},params:{eject_shield_pct:.15},text:[['获得 25%最大生命 的护盾','获得 15%最大生命 的护盾']]},
+ BEAST_SABER:{stats:{attack:60,hp:500},params:{beast_base:10,beast_hp_pct:.01,beast_icd:1,strike_cap_pct:.05},text:[['20+0.8%最大生命','10+1%最大生命'],['每0.5秒最多触发一次','每1秒最多触发一次'],['最多10%最大生命','最多5%最大生命']]},
+ PEACEKEEPER:{stats:{attack:65,crit:.25,armorPenFlat:20},params:{roll_heal_base:100,roll_heal_bonus_ad:.4},text:[['60+30%额外AD','100+40%额外AD']]},
  CHRONO_PISTOLS:{stats:{attack:45,crit:.25,armorPenFlat:10,movePct:.08},params:{},text:[]},
- NANO_RIFLE:{stats:{ap:100,healShieldPower:.15,abilityHaste:25,magicPenFlat:15},params:{},text:[]},
+ NANO_RIFLE:{stats:{ap:120,healShieldPower:.15,abilityHaste:25,magicPenFlat:15},params:{},text:[]},
  MULTIMODAL_PRISM:{stats:{attack:0,ap:90,abilityHaste:20,magicPenFlat:10},params:{damage_per_stack:.06,resonance_base:100,resonance_ap:.25,resonance_bonus_ad:0},text:[['每层技能伤害+4%','每层技能伤害+6%'],['60+15%AP+25%额外AD','100+25%AP']]}};
 const ORDER=[['attack','攻击力',0],['ap','法术强度',0],['hp','生命',0],['armor','护甲',0],['mr','魔抗',0],['bonusAS','攻速',1],['crit','暴击',1],['armorPenFlat','穿甲',0],['magicPenFlat','法术穿透',0],['abilityHaste','技能急速',0],['healShieldPower','治疗与护盾强度',1],['movePct','移速',1]];
 const fmt=st=>ORDER.filter(([k])=>st[k]).map(([k,l,pct])=>`${l} +${pct?Math.round(st[k]*100)+'%':st[k]}`).join(' · ');

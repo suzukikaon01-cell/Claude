@@ -226,7 +226,7 @@ window.createItemEffects=function(env,m){
    else if(id==='LOCKET_OF_THE_IRON_SOLARI')go=d<900&&allies(u,u,p.radius).some(v=>v.hp/v.maxHp<.55&&T-(v.lastHit??-99)<1.5);
    else if(id==='RAVENOUS_HYDRA'||type==='profane'||id==='C_3077'||type==='stride')go=d<=(p.active_radius||p.radius||350)*.9;
    else if(id==='HEXTECH_ROCKETBELT')go=d>150&&d<650&&r>.45&&e.hp/e.maxHp<.6;
-   else if(type==='titanic')go=d<=m.attackRange(u)+(e.radius||20)&&u.attackCd>.15&&!u.pendingAttack;
+   else if(type==='titanic')go=!!e&&d<=m.attackRange(u)+(e.radius||20)&&u.attackCd>.15&&!u.pendingAttack;
    else if(type==='randuin')go=d<=p.active_radius*.85&&(enemies.length>1||r<.5||d>150);
    else if(type==='gunblade')go=d<=p.range&&(e.hp/e.maxHp<.6||r<.6);
    else if(type==='youmuu'||type==='shurelya')go=d<900&&(d>m.attackRange(u)+60&&r>.4||r<.3);

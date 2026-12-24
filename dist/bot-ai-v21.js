@@ -106,7 +106,7 @@ window.createBotAI=function(m,env){
  // ---------- 局势 ----------
  function assess(u,t){let foes=near(u,1000,u.team).filter(v=>env.sees(u,v)),own=mates(u,900,u.team),fo=0,ow=0,fh=0,oh=0;for(let v of own){oh+=ehp(v);ow+=burst(v,t,3)*(v===u?1:.75)}for(let v of foes){fh+=ehp(v);fo+=burst(v,u,3)*.85}if(!foes.length)return{adv:2,foes,own};return{adv:(ow/Math.max(1,fh))/Math.max(.02,fo/Math.max(1,oh)),foes,own}}
  function stance(c){let{u,t,b}=c,T=now();if(T-b.stanceAt<.35)return b.stance;b.stanceAt=T;let s=assess(u,t),mine=c.mine,kill=burst(u,t,1.6)>=ehp(t)*1.05,was=b.stance;b.adv=s.adv;let next='fight';
-  if(kill&&mine>.12)next='kill';else if(mine<(was==='flee'?.36:.24)&&s.adv<1.35)next='flee';else if(s.adv<(was==='poke'?.62:.48)&&!env.aram())next='poke';else if(s.adv<.34)next='poke';
+  if(kill&&mine>.12)next='kill';else if(mine<(was==='flee'?.36:.24)&&s.adv<1.35)next='flee';else if(s.adv<(c.melee?(was==='poke'?.4:.3):(was==='poke'?.62:.48))&&!env.aram())next='poke';else if(s.adv<(c.melee?.22:.34))next='poke';
   if(next==='flee'&&env.aram()&&!s.foes.some(v=>dist(v,u)<650))next='poke';b.kill=kill;return b.stance=next}
 
  // ---------- 上下文 ----------
@@ -453,14 +453,14 @@ window.createBotAI=function(m,env){
   let committed=u.spin>0||u.dioState?.q||u.v11State?.boost||u.greatswordState?.charging||u.anvilState?.charging||u.v22State?.barrage||c.stance==='kill'&&!(esc?.big);
   if(esc&&!esc.none&&!esc.hopeless&&!committed&&!busy){skills(u,t,dt);if(u.attackRecovery>0||!u.pendingAttack)env.move(u,esc,dt);return true}
   // 2. 逃离
-  if(c.stance==='flee'&&!env.aram()||c.stance==='flee'&&c.d<520){if(!busy&&!locked0(u)&&now()>=b.next&&h.flee?.(c))return true;skills(u,t,dt);if(!busy){if(c.inAA&&!c.melee&&c.d>260&&attackReady(u,t)&&env.attack(u,t))return true;env.move(u,env.retreat(u),dt)}return true}
+  if(c.stance==='flee'&&!env.aram()||c.stance==='flee'&&c.d<520){if(!busy&&!locked0(u)&&now()>=b.next&&h.flee?.(c))return true;skills(u,t,dt);if(!busy){if(c.inAA&&(c.melee?(t.speed||0)>=(u.speed||0)*.95:c.d>260)&&attackReady(u,t)&&env.attack(u,t))return true;env.move(u,env.retreat(u),dt)}return true}
   // 3. 出招
   if(skills(u,t,dt)&&(u.pendingCast||u.displacement||u.championState?.meditate))return true;
   if(u.castWindup>0){let p=h.move?.(c);if(p)env.move(u,p,dt);return true}
   // 4. 普攻：优先打得到的主目标，其次是射程内的其他英雄
   let aa=h.pick?.(c)||null;if(!aa){if(c.inAA)aa=t;else if(c.isHero){aa=near(u,m.attackRange(u),u.team).filter(v=>env.canTarget(u,v)&&env.sees(u,v)).sort((x,y)=>ehp(x)-ehp(y))[0]||null}}
   if(aa&&u.hero==='ana'&&aa.team!==u.team&&aa.sleep>0&&c.stance!=='kill')aa=null;                                     // 不把睡着的人打醒
-  let spacing=c.stance==='poke'&&c.melee&&aa;if(aa&&!spacing&&dist(u,aa)<=m.attackRange(u)+(aa.radius||15)&&attackReady(u,aa)&&env.attack(u,aa)){if(!u.pendingAttack)b.aaAt=now();return true}
+  let spacing=false;if(aa&&!spacing&&dist(u,aa)<=m.attackRange(u)+(aa.radius||15)&&attackReady(u,aa)&&env.attack(u,aa)){if(!u.pendingAttack)b.aaAt=now();return true}
   if(u.pendingAttack&&!u.pendingAttack.rapid)return true;
   // 5. 走位
   return position(c)}
