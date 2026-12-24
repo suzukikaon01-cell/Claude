@@ -21,5 +21,5 @@ test('易大师大招、疾风长弓按加法计入额外攻速',()=>{const{u,h}
  const g=unit('ashe',['GALE_LONGBOW']),b0=g.u.attackSpeed;g.u.gale={stacks:4,until:1e9};g.a.recalc(g.u);near(g.u.attackSpeed-b0,g.u.asRatio*C.itemParams.GALE_LONGBOW.as_per_stack*4,.002,'疾风长弓')});
 test('霸业王冠、金克丝被动同样按加法计入',()=>{const j=unit('jinx',[]),b=j.u.attackSpeed;j.m.v22.state(j.u).excited={n:2,until:1e9};j.a.recalc(j.u);near(j.u.attackSpeed-b,j.u.asRatio*2*(C.heroParams.jinx?.P||C.heroes.jinx.params.P).attack_speed,1e-6,'金克丝');
  const c=unit('ashe',['SOVEREIGN_CROWN','phantom']);near(c.u.attackSpeed,c.u.levelAS+c.u.asRatio*(c.u.bonusAS+.12),1e-6,'霸业王冠')});
-test('猎空射速固定，额外攻速转攻击力',()=>{const p=C.heroParams.tracer.P;near(p.as_to_ad,.35);const{u}=unit('tracer',['B_3006']);near(u.tracerAsAd,u.bonusAS*100*.35,.01)});
+test('猎空射速固定，额外攻速转攻击力',()=>{const p=C.heroParams.tracer.P;near(p.as_to_ad,.5);const{u}=unit('tracer',['B_3006']);near(u.tracerAsAd,u.bonusAS*100*.5,.01)});
 console.log('Attack speed: '+n+' tests passed');
