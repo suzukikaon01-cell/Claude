@@ -11,7 +11,7 @@
   ]},
   "migrations": [{"tag": "v1", "new_sqlite_classes": ["Room", "Meter"]}],
   "vars": {
-    "ALLOW_ORIGINS": "https://suzukikaon01-cell.github.io",
+    "ALLOW_ORIGINS": "https://suzukikaon01-cell.github.io,rift://game",
     "LOCATION_HINT": "apac-ne",
     "DAILY_SECONDS": "36000",
     "DAILY_MESSAGES": "600000",
