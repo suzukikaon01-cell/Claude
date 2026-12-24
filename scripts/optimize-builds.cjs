@@ -16,11 +16,11 @@ const AP_BURST=['chainbreaker'];
 // 靠一套连招秒人的刺客：输出只算 4 秒（从技能全好开始的一套），否则 12 秒的木桩会选出一直平砍的攻速装；法术刺客固定出法术装
 const BURST={akali:'magic',katarina:'magic',ekko:'magic',fizz:'magic',zed:'physical',talon:'physical'};
 const TANKS=['garen','sett','dva','dmon','zarya','anvil','great_sword','illaoi'];
-// 人工指定的推荐出装（按购买顺序），重新评分时不覆盖。源氏：暴击流；腕豪：生命 + 攻击力；空律：法师装；D.Mon：带专属装备，满级魔抗按端游坦克标准 160 以上（评分不计剑的护盾和回血）
+// 人工指定的推荐出装（按购买顺序），重新评分时不覆盖。源氏：暴击流；腕豪：生命 + 攻击力；空律：法师装；D.Mon：带专属装备，满级魔抗约 157（双生守护下架前 162；评分不计剑的护盾和回血）
 const PINNED={genji:['DIMENSION_BLADE','infinity','VERDICT_SCIMITAR','DRAGON_EDGE','RECOIL_ARC','deathdance'],
- sett:['SPEAR_OF_SHOJIN','BLOOD_FIST','FORGED_HEART','GIANT_MAW','trinity','SEISMIC_GAUNTLET'],
+ sett:['SPEAR_OF_SHOJIN','BLOOD_FIST','OVERLORDS_BLOODMAIL','TITANIC_HYDRA','trinity','SEISMIC_GAUNTLET'],
  herrscher_of_the_void:['NASHORS_TOOTH','liandry','deathcap','void','BLOODLETTERS_CURSE','ASTRAL_ORB'],
- dmon:['heartsteel','twinguard','warmog','FORGED_HEART','BEAST_SABER','DEFENSE_MATRIX']};
+ dmon:['heartsteel','JAKSHO_THE_PROTEAN','warmog','OVERLORDS_BLOODMAIL','BEAST_SABER','DEFENSE_MATRIX']};
 // 13 级时早已叠满的装备按进化后算；叠层装按「已叠好大半」算；主动装备在循环里自动使用
 const EVOLVED={MANAMUNE:'MURAMANA',archangel:'seraph'},ACTIVES=['RAVENOUS_HYDRA','PROFANE_HYDRA','TITANIC_HYDRA','STRIDEBREAKER','HEXTECH_GUNBLADE','HEXTECH_ROCKETBELT','ACTUALIZER','youmuu'];
 const args=process.argv.slice(2),hi=args.indexOf('--hero');
@@ -30,7 +30,7 @@ let out={},queue=[...heroes],running=0;
 function next(){if(!queue.length){if(!running)finish();return}let id=queue.shift();running++;cp.execFile(process.execPath,[__filename,'--hero',id],{maxBuffer:1<<20},(err,stdout)=>{running--;try{let line=stdout.trim().split('\n').filter(l=>l.startsWith('{')).pop();let d=JSON.parse(line);out[id]=d;console.log(id.padEnd(22),String(d.cur).padStart(6),'->',String(d.score).padStart(6),d.build.join(' '))}catch(e){console.error('failed',id,err?.message||e.message)}next()})}
 for(let i=0;i<4;i++)next();
 function finish(){let table={};for(let id of heroes)if(PINNED[id])table[id]=PINNED[id];else if(out[id])table[id]=out[id].build;
- let js="/* V21 推荐出装（玩家商店推荐与 AI 预购共用）。由 scripts/optimize-builds.cjs 生成，新增或调整装备后重新运行即可。\n * 评分 = DPS^a × 有效生命^(1-a)（输出位 0.7 / 战士 0.5 / 坦克 0.35），每一步选「单位金币评分提升」最大的装备；不优于原出装时保留原出装；专属装备与其他装备同样按评分竞争。 */\nwindow.RECOMMENDED_BUILDS_V21="+JSON.stringify(table)+";\n(function(){const I=window.ItemSystem;if(!I?.recommended||I.recommended.v21builds)return;const rec=I.recommended;I.recommended=function(hero){let b=window.RECOMMENDED_BUILDS_V21[hero];return b?b.filter(id=>I.get(id)):rec.apply(this,arguments)};I.recommended.v21builds=true})();\n";
+ let js="/* V21 推荐出装（玩家商店推荐与 AI 预购共用）。由 scripts/optimize-builds.cjs 生成，新增或调整装备后重新运行即可。\n * 评分 = DPS^a × 有效生命^(1-a)（输出位 0.7 / 战士 0.5 / 坦克 0.35），每一步选「单位金币评分提升」最大的装备；不优于原出装时保留原出装；专属装备与其他装备同样按评分竞争。 */\nwindow.RECOMMENDED_BUILDS_V21="+JSON.stringify(table)+";\n(function(){const I=window.ItemSystem;if(!I?.recommended||I.recommended.v21builds)return;const rec=I.recommended;I.recommended=function(hero){let b=window.RECOMMENDED_BUILDS_V21[hero];return b?b.filter(id=>I.get(id)&&!I.get(id).shopHidden):rec.apply(this,arguments)};I.recommended.v21builds=true})();\n";
  fs.writeFileSync(path.join(ROOT,'dist/recommended-builds-v21.js'),js);console.log('wrote dist/recommended-builds-v21.js for',Object.keys(table).length,'heroes')}
 
 function optimizeHero(id){

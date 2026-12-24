@@ -39,7 +39,7 @@ test('释放技能时减伤 25%：机枪、举盾、推进器、大招蓄力期�
  o.cast(1,t);o.step(.05);near(hit(),150,.5,'举盾时背后');o.K.lower(o.u);near(hit(),200,.5,'放下盾');
  o.cast(3,t);o.step(.05);near(hit(),150,.5,'大招');o.step(2);near(hit(),200,.5,'大招结束');
  o.m.deal(o.u,99999,t,'true',{});o.step(.6);near(hit('physical',b,100),100,.5,'驾驶员')});
-test('双抗：裸装和端游坦克一致（1 级 32、18 级 67 魔抗），推荐出装满级魔抗 160 以上',()=>{const v=(level,items)=>{const o=fx('dmon',{level});o.u.items=items?[...o.h.env.ItemSystem.recommended('dmon')]:[];o.h.a.recalc(o.u);return[o.u.armor,o.u.mr]};near(v(1)[1],32,.5);near(v(18)[1],67,.5);near(v(18)[0],122,1);const f=v(18,true);assert(f[1]>=160&&f[0]>=200,'满装 '+f)});
+test('双抗：裸装和端游坦克一致（1 级 32、18 级 67 魔抗），推荐出装满级魔抗 155 以上（双生守护下架，换成千变者贾修后 157）',()=>{const v=(level,items)=>{const o=fx('dmon',{level});o.u.items=items?[...o.h.env.ItemSystem.recommended('dmon')]:[];o.h.a.recalc(o.u);return[o.u.armor,o.u.mr]};near(v(1)[1],32,.5);near(v(18)[1],67,.5);near(v(18)[0],122,1);const f=v(18,true);assert(f[1]>=155&&f[0]>=200,'满装 '+f)});
 test('突进斩：回复对英雄造成伤害的 125%，小兵只有 25%',()=>{for(const [type,k]of[['hero',1.25],['minion',.25]]){const o=mk0(),t=o.mk(150);t.type=type;o.u.hp=500;o.u.hpRegen=0;o.cast(1,t);o.step(.05);const h=o.u.hp;assert(o.K.press(o.u));o.step(.3);near(dealt(t),240,1);near(o.u.hp-h,240*k,3,type)}});
 const off=(o,x,y)=>{const p=o.pt(x,y),a=Math.atan2(p.y-o.u.y,p.x-o.u.x)-o.S().guard.angle;return Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))};
 test('W：盾固定在举起时的方向，敌人绕走、自己转身和走动、突进斩都不带动它',()=>{const o=mkW(),t=o.mk(300);o.cast(1,o.pt(300));o.step(.05);const a=o.S().guard.angle,same=w=>near(o.S().guard.angle,a,1e-9,w);near(off(o,400,0),0,.01,'朝施放方向');

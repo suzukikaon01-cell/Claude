@@ -186,4 +186,7 @@ for(const[id,ps]of Object.entries(PARAM_SYNC)){for(const p of new Set([C.itemPar
 for(const[id,[o,n]]of Object.entries(RENAME)){const it=byId(id);if(it?.name===o)it.name=n;if(C.itemParams[id]?.name===o)C.itemParams[id].name=n}
 for(const id of new Set([...Object.keys(STAT_SYNC),...Object.keys(PARAM_SYNC)])){const it=byId(id);if(!it||it.v22)continue;const st=statText(it.stats||{});if(st)it.statText=st;if(names[id])it.passive=names[id].map(([n,t])=>n+'：'+t).join('');it.desc=[it.statText,it.passive].filter(Boolean).join('；')}
 C.itemLiveSync22={STAT_SYNC,PARAM_SYNC,RENAME};
+// 和端游装备重复的旧装备全部下架（按你的要求）：商店、合成路径、推荐出装和人机都不再出现，左边是下架的，右边是留下的那一件。
+C.retiredItems22={FORGED_HEART:'OVERLORDS_BLOODMAIL',GIANT_MAW:'TITANIC_HYDRA',HERETIC_HYDRA:'PROFANE_HYDRA',EMBER_LANTERN:'BLACKFIRE_TORCH',SIEGE_HORN:'BASTIONBREAKER',THUNDER_RING_BLADE:'VOLTAIC_CYCLOSWORD',TIDEBREAK_ARC:'RECOIL_ARC',twinguard:'JAKSHO_THE_PROTEAN',orb:'SHADOWFLAME'};
+for(const id of Object.keys(C.retiredItems22)){const it=byId(id);if(it)it.shopHidden=true}
 })();
