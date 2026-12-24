@@ -67,7 +67,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
    this.tally(u,hit.filter(v=>!structure(v)));fx(u,{kind:n===2?'heavy':'saber',a,r:n===2?VP().P.heavy_range+22:u.range+26,w:VP().P.heavy_width,cone:VP().P.cone,flip:n,life:n===2?.34:.22});return hit},
   advance(u,n){const s=S(u),p=VP().P;s.combo=(n+1)%3;s.comboUntil=now()+p.recovery[n]/this.pace(u)+p.window;s.plunge=false},
   // 面前没有敌人时也能挥剑，照样推进连击（先空挥两下，把竖直劈斩留给近身的敌人）
-  whiff(u,a,n=this.stage(u)){const s=S(u),p=VP().P,k=this.pace(u);if(!alive(u)||core.hardLocked(u)||u.attackCd>EPS||u.pendingAttack||u.castWindup>0||s.whiff)return false;s.whiff={n,a,at:now()+p.windup[n]/k,event:m.event(u,'attack')};s.swing={n,start:now(),wind:p.windup[n]/k,dur:p.swing[n]/k};s.comboUntil=now()+p.swing[n]/k+p.window;s.combo=n;u.attackCd=p.swing[n]/k;u.angle=a;core.emit('AttackStarted',u,null,{castId:s.whiff.event.castId,windup:p.windup[n]/k,interval:p.swing[n]/k,attackForm:'MELEE'});return true},
+  whiff(u,a,n=this.stage(u)){const s=S(u),p=VP().P,k=this.pace(u);if(!alive(u)||core.hardLocked(u)||u.attackCd>EPS||u.pendingAttack||u.castWindup>0||s.whiff)return false;s.whiff={n,a,at:now()+p.windup[n]/k,event:m.event(u,'attack')};s.swing={n,start:now(),wind:p.windup[n]/k,dur:p.swing[n]/k};s.comboUntil=now()+p.swing[n]/k+p.window;s.combo=n;u.attackCd=p.swing[n]/k;u.angle=a;{const w=p.windup[n]/k,stand=p.swing[n]/k*(C.lolFeelV21?.plantPct?.vendetta||0);if(stand>0)m.plant?.(u,now()+w-stand,stand)}core.emit('AttackStarted',u,null,{castId:s.whiff.event.castId,windup:p.windup[n]/k,interval:p.swing[n]/k,attackForm:'MELEE'});return true},
   whiffHit(u){const s=S(u),w=s.whiff,p=VP().P;s.whiff=null;const t=foes(u,u,w.n<2?u.range:p.heavy_range).filter(v=>this.inSwing(u,v,w.a,w.n)&&env.canTarget(u,v)).sort((a,b)=>(hero(b)?1:0)-(hero(a)?1:0)||dist(u,a)-dist(u,b))[0];
    if(!t){this.cleave(u,null,w.a,w.n,0,w.event);this.advance(u,w.n);return}
    const crit=env.random()<(u.crit||0),packet={damage:u.attack*(crit?ChampionRules.critBase(u)+(u.critDamageBonus||0):1),critical:crit,event:w.event,melee:true,attackForm:'MELEE',combo:w.n,angle:w.a};this.attackPacket(u,t,packet);m.contactAttack(u,t,packet);m.basicImpact(u,t,packet)},
@@ -153,7 +153,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
      const want=b.lock?ang(u,b.lock):facing(u),d=wrap(want-b.a),lim=p.R.turn*dt;b.a=wrap(b.a+Math.max(-lim,Math.min(lim,d)));
     }u.angle=b.a;if(b.early&&T>=b.start+p.R.startup-EPS||T>=b.until-EPS)this.unleash(u)}
    if(!this.own(u))return;
-   if(u.pendingAttack)u.pendingAttack.rapid=true;// 挥剑时照常走动
+   if(u.pendingAttack)u.pendingAttack.rapid=true;// 举剑时照常走动，落剑前站定（plantPct）
    if(s.stacks&&!(s.stackUntil>T)){s.stacks=0;m.recalc(u)}
    if(s.whiff&&T>=s.whiff.at-EPS)this.whiffHit(u);
    if(s.plunge&&T>s.plungeEnd)s.plunge=false;
@@ -249,7 +249,6 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   tick(u,dt){const s=S(u),T=now(),p=AP();
    if(s.asc){const z=s.asc,drag=u.player&&m.manualUltAim?.(u);if(drag)z.p={x:drag.x,y:drag.y};const q=this.aimPoint(u);if(dist(u,q)>4)u.angle=ang(u,q);if(z.queued&&T>=z.rise-EPS)this.launch(u,z.queued);else if(T>=z.until-EPS)this.launch(u,null)}
    if(!this.own(u))return;
-   if(u.pendingAttack)u.pendingAttack.rapid=true;// 边走边打
    if(s.fanNext){if(T>s.fanNext.at+p.P.interval+.1||this.busy(u)||locked(u)||s.reloadUntil)s.fanNext=null;else if(!(u.attackCd>EPS)&&!u.pendingAttack&&!(u.castWindup>0)){const z=s.fanNext;s.fanNext=null;const q=alive(z.p?.target)&&!z.p.dragged?{x:z.p.target.x,y:z.p.target.y,target:z.p.target}:z.p;m.requestCast(u,0,q,{buffer:false})}}
    if(s.rush)this.rushStep(u,dt);
    if(s.dance)this.danceStep(u);
