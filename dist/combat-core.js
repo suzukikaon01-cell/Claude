@@ -65,7 +65,15 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
   function crossThrough(from,end,radius){let dx=end.x-from.x,dy=end.y-from.y,len=Math.hypot(dx,dy);if(len<1)return null;let ux=dx/len,uy=dy/len,step=6,entry=null;
    for(let d=0;d<=len;d+=step){if(env.blocked(from.x+ux*d,from.y+uy*d,radius)){entry=d;break}}if(entry===null)return null;
    for(let d=len;d<=len+1600;d+=step){let x=from.x+ux*d,y=from.y+uy*d;if(x<radius||y<radius||x>GAME_CONFIG.world-radius||y>GAME_CONFIG.world-radius)return null;if(!env.blocked(x,y,radius)){let thickness=d-entry;return len-entry>=thickness*2/3?{x,y}:null}}return null}
-  function safePoint(from,to,radius=22,{crossWalls=false}={}){if(!to||!Number.isFinite(to.x)||!Number.isFinite(to.y))return{x:from.x,y:from.y};let end={x:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.x)),y:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.y))},length=Math.hypot(end.x-from.x,end.y-from.y),steps=Math.max(1,Math.ceil(length/8)),last={x:from.x,y:from.y};if(crossWalls){if(!env.blocked(end.x,end.y,radius))return end;let through=crossThrough(from,end,radius);if(through)return through}for(let i=1;i<=steps;i++){let p={x:from.x+(end.x-from.x)*i/steps,y:from.y+(end.y-from.y)*i/steps};if(env.blocked(p.x,p.y,radius))break;last=p}return last}
+  // ── 站得住的位置 ── 英雄的体型：机甲 35，其余 22。位移落点和走路用同一个半径，否则会停在自己走不出来的地方。
+  const bodyRadius=u=>u.radius||22,isHero=u=>u?.type==='hero';
+  // 机甲体型大，有的小角落站得下却走不出来：从这里能走到的 20 码格子不到 150 个就不算能站
+  function roomy(p,r){let seen=new Set(['0,0']),open=[[0,0]];while(open.length&&seen.size<150){let[i,j]=open.pop();for(let[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){let x=i+a,y=j+b,k=x+','+y;if(seen.has(k)||env.blocked(p.x+x*20,p.y+y*20,r))continue;seen.add(k);open.push([x,y])}}return seen.size>=150}
+  const standable=(p,r)=>!env.blocked(p.x,p.y,r)&&(r<=22||roomy(p,r));
+  function nearestStand(p,r,max=900){if(standable(p,r))return{x:p.x,y:p.y};for(let d=4;d<=max;d+=d<64?4:16)for(let i=0;i<32;i++){let a=i*Math.PI/16,q={x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d};if(standable(q,r))return q}return null}
+  // 把英雄挪到离脚下最近的、自己体型站得住的位置；本来就站得住则不动
+  function settle(u,fallback=null){if(!isHero(u))return false;let q=nearestStand(u,bodyRadius(u))||fallback;if(!q||q.x===u.x&&q.y===u.y)return false;u.x=q.x;u.y=q.y;u.navKey=null;u.navPath=null;spatial.update(u);return true}
+  function safePoint(from,to,radius=22,{crossWalls=false}={}){if(!to||!Number.isFinite(to.x)||!Number.isFinite(to.y))return{x:from.x,y:from.y};if(isHero(from)&&radius>=20){radius=Math.max(radius,bodyRadius(from));if(env.blocked(from.x,from.y,radius))from=nearestStand(from,radius)||from/* 起点已经在墙里：先算到墙外再走 */}let end={x:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.x)),y:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.y))},length=Math.hypot(end.x-from.x,end.y-from.y),steps=Math.max(1,Math.ceil(length/8)),last={x:from.x,y:from.y};if(crossWalls){if(!env.blocked(end.x,end.y,radius))return end;/* 机甲：普通体型能落的地方，挪到旁边机甲站得下的位置，不因为体型大就翻不过去 */if(isHero(from)&&radius>22){let slim=env.blocked(end.x,end.y,22)?crossThrough(from,end,22):end,q=slim&&nearestStand(slim,radius,80);if(q)return q}let through=crossThrough(from,end,radius);if(through)return through}for(let i=1;i<=steps;i++){let p={x:from.x+(end.x-from.x)*i/steps,y:from.y+(end.y-from.y)*i/steps};if(env.blocked(p.x,p.y,radius))break;last=p}return last}
   function wallOffset(w,at=now()){let t=w.travel,age=Math.max(0,Math.min(t.duration,t.duration-(w.until-at)));return age<t.fast?t.far*age/t.fast:t.far+t.drift*(age-t.fast)/Math.max(.001,t.duration-t.fast)}
    // 会移动的拦截墙（亚索W）：碰撞和绘制都用这里算出的位置
    function placeWall(w){if(!w.travel)return w;let t=w.travel,o=wallOffset(w),x=t.ox+Math.cos(t.angle)*o,y=t.oy+Math.sin(t.angle)*o,dx=-Math.sin(t.angle)*t.half,dy=Math.cos(t.angle)*t.half;w.a={x:x-dx,y:y-dy};w.b={x:x+dx,y:y+dy};return w}
@@ -74,7 +82,7 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
    if(!live(u)||u.committedDash||!['DASH','BLINK','LEAP','KNOCKBACK','PULL','FORCED_MOVEMENT'].includes(type))return false;
    let voluntary=['DASH','BLINK','LEAP'].includes(type);if(!voluntary&&(u.hero==='longsword_hunter'||source!==u&&source?.team!==u.team)&&(statuses(u,'CC_IMMUNITY').length||u.ccImmune>0))return false;if(!voluntary&&source!==u&&source?.team!==u.team&&env.blockAbility?.(source,u,{event:source.activeCastEvent,abilityId}))return false;if(voluntary&&(chainCasting(u)||u.hovState?.judgement||hardLocked(u)||u.root>0&&!(type==='BLINK'&&onlyGravityRoot(u))))return false;if(voluntary&&(u.groundedUntil||0)>now())return false;/* V21：被闪光弹命中后禁止一切主动位移（技能、闪现、传送、雪球、装备/符文位移） */
    let end=safePoint(u,to,22,{crossWalls:type==='BLINK'||type==='LEAP'});
-   if(type==='BLINK'||duration<=0){u.x=end.x;u.y=end.y;spatial.update(u);return true}
+   if(type==='BLINK'||duration<=0){u.x=end.x;u.y=end.y;spatial.update(u);settle(u);return true}
    u.displacement={type,sourceId:source?.id,abilityId,startTime:now(),endTime:now()+duration,from:{x:u.x,y:u.y},to:end};return true;
   }
   // 已命中的牵引单独保存。普通位移可能被其他技能清空，但牵引必须走完，控制状态照常计时。
@@ -88,17 +96,20 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
   }
   function tickDisplacement(u){
    if(u._temporalStopId)return;
-   const locked=u.committedDash,m=locked||u.displacement;if(!m)return;
+   const locked=u.committedDash,m=locked||u.displacement;
+   // 位移刚结束或被任何技能清掉、体型变化（驾驶员上机甲）时，确认脚下站得住
+   if(!m){if(isHero(u)&&live(u)&&(u.offGround||(u.stoodRadius??=bodyRadius(u))!==bodyRadius(u))){settle(u,u.offGround?.from);u.offGround=null;u.stoodRadius=bodyRadius(u)}return}
+   if(isHero(u))u.offGround=m;
    if(!live(u)||(!locked&&['DASH','LEAP'].includes(m.type)&&(hardLocked(u)||u.root>0))){
-    u.committedDash=null;u.displacement=null;return
+    u.committedDash=null;u.displacement=null;if(live(u)){settle(u,m.from);u.offGround=null}return
    }
    if(locked)u.displacement=locked;
    const f=Math.min(1,(now()-m.startTime)/(m.endTime-m.startTime));
    const p={x:m.from.x+(m.to.x-m.from.x)*f,y:m.from.y+(m.to.y-m.from.y)*f};
    const safe=m.type==='LEAP'?p:safePoint(u,p);u.x=safe.x;u.y=safe.y;spatial.update(u);
-   if(f>=1){u.committedDash=null;u.displacement=null;return m}
+   if(f>=1){u.committedDash=null;u.displacement=null;settle(u,m.from);u.offGround=null;return m}
   }
   function stats(){return{events:history.length,queuedEvents:queue.length-head,observerErrors:errors,bufferedInputs:inputs.size,spatialCells:spatial.cells.size,spatialVisited:spatial.visited,pooledProjectiles:pool.free.length,projectilesCreated:pool.created,projectilesReused:pool.reused}}
-  return{exportState:()=>({eventId:id,castSequence:cast,effectSequence:effect}),restoreState(saved){id=saved.eventId||0;cast=saved.castSequence||0;effect=saved.effectSequence||0;inputs.clear();queue=[];head=0;history=[]},emit,flush,on,instance,claim,apply,remove,statuses,sync,tickStatuses,cleanse,has,hardLocked,canMove,chainCasting,buffer,cancelInput,drain,safePoint,startDisplacement,commitDash,onlyGravityRoot,tickDisplacement,intercept,placeWall,interceptors,spatial,pool,stats,history:()=>history.slice(),reset(){id=cast=effect=0;queue=[];history=[];head=0;errors=0;inputs.clear();interceptors.clear();spatial.cells.clear()},clear(u){remove(u,()=>true,'unit-reset');inputs.delete(u.id);u.committedDash=null;u.displacement=null;u.statuses=new Map;u.managedStatusFields=new Set}};
+  return{exportState:()=>({eventId:id,castSequence:cast,effectSequence:effect}),restoreState(saved){id=saved.eventId||0;cast=saved.castSequence||0;effect=saved.effectSequence||0;inputs.clear();queue=[];head=0;history=[]},emit,flush,on,instance,claim,apply,remove,statuses,sync,tickStatuses,cleanse,has,hardLocked,canMove,chainCasting,buffer,cancelInput,drain,safePoint,settle,startDisplacement,commitDash,onlyGravityRoot,tickDisplacement,intercept,placeWall,interceptors,spatial,pool,stats,history:()=>history.slice(),reset(){id=cast=effect=0;queue=[];history=[];head=0;errors=0;inputs.clear();interceptors.clear();spatial.cells.clear()},clear(u){remove(u,()=>true,'unit-reset');inputs.delete(u.id);u.committedDash=null;u.displacement=null;u.offGround=null;u.statuses=new Map;u.managedStatusFields=new Set}};
  };
 })();
