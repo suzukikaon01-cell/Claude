@@ -43,12 +43,18 @@ env.movingIntent=()=>!!lastHuman&&moving(lastHuman);
   g.selected=Object.keys(g.C.heroes)[0];if(mode==='ARAM')window.GameModes.prepare(()=>.5,g.selected);g.setup();g.state='playing';
   for(const u of g.units)if(u.type==='hero'){g.mechanics.clearTransient(u);u.hp=0}g.units=g.units.filter(u=>u.type!=='hero'&&!u.owner&&!u.spiritOwner&&!u.tentacle);g.shots=[];g.fx=[];g.floating=[];g.feed=[];g.mechanics.core.spatial.rebuild(g.units);
   if(s!=null)g.rngSeed=1+(Math.abs(Math.trunc(s))%2147483645);humans.clear();messages.length=0;
+  const spells=window.SUMMONER_CONFIG,banned=mode==='ARAM'?['teleport','smite']:['mark','clarity'];
+  for(const r of roster){// 真人的选择逐项核对，不合法就换成默认
+   if(!g.C.heroes[r.hero]||roster.some(o=>o!==r&&o.team===r.team&&o.hero===r.hero&&roster.indexOf(o)<roster.indexOf(r)))r.hero=null;
+   const pick=(r.summoners||[]).filter((x,i,a)=>spells[x]&&!banned.includes(x)&&a.indexOf(x)===i).slice(0,2);for(const x of ['flash','heal','ignite'])if(pick.length<2&&!pick.includes(x)&&spells[x])pick.push(x);r.summoners=pick}
+  for(const r of roster)if(!r.hero)r.hero=pickHeroes(new Set(roster.filter(o=>o.team===r.team).map(o=>o.hero)),1)[0];
   const seats=[];for(const team of [0,1]){const mine=roster.filter(r=>r.team===team).slice(0,5),free=ROLES.filter(r=>!mine.some(m=>m.role===r));for(const m of mine)if(!ROLES.includes(m.role)||mine.some(o=>o!==m&&o.role===m.role&&mine.indexOf(o)<mine.indexOf(m)))m.role=free.splice(free.includes('mid')?free.indexOf('mid'):0,1)[0];
    const open=ROLES.filter(r=>!mine.some(m=>m.role===r)),picks=pickHeroes(new Set(mine.map(m=>m.hero)),open.length);seats.push(...mine,...open.map((role,i)=>({team,role,hero:picks[i]})))}
   for(const seat of seats.sort((a,b)=>a.team-b.team||ROLES.indexOf(a.role)-ROLES.indexOf(b.role))){
-   const lane=mode==='ARAM'?0:LANE[seat.role];if(seat.human){g.selectedSummoners=(seat.summoners||['flash','heal']).slice(0,2)}
-   const u=g.hero(seat.hero,seat.team,lane,!!seat.human);u.role=seat.role;seat.unitId=u.id;if(seat.name)u.playerName=seat.name;
-   if(seat.role==='jungle'&&mode!=='ARAM'&&!u.summoners.includes('smite'))g.summoners.init(u,[u.summoners[0],'smite']);
+   const lane=mode==='ARAM'?0:LANE[seat.role];if(seat.human){g.selectedSummoners=seat.summoners.slice(0,2);if(seat.role==='jungle'&&mode!=='ARAM'&&!seat.summoners.includes('smite'))g.selectedSummoners[1]='smite'}
+   const pages=window.RunePages,lock=pages.lockFor;if(seat.human&&seat.runes)pages.lockFor=(hero,id)=>{const v=pages.validate(seat.runes);return v.valid?v.page:lock.call(pages,hero,id)};
+   let u;try{u=g.hero(seat.hero,seat.team,lane,!!seat.human)}finally{delete pages.lockFor}u.role=seat.role;seat.unitId=u.id;if(seat.name){u.playerName=seat.name;u.name=g.C.heroes[seat.hero].name+'（'+seat.name+'）'}
+   if(!seat.human&&seat.role==='jungle'&&mode!=='ARAM'&&!u.summoners.includes('smite'))g.summoners.init(u,[u.summoners[0],'smite']);
    if(seat.human){const h={id:seat.human,unitId:u.id,control:freshControl(u),seat};humans.set(u.id,h);markHuman(u,h)}}
   observer.player=g.units.find(u=>u.type==='hero');g.player=observer.player;return seats}
  /** 真人离开：英雄交给人机继续打；回来时再接管 */

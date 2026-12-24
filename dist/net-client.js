@@ -20,7 +20,7 @@ const REBIND=['update','cast','learn','startAttack','stopAttack','recall','useSu
 /** conn：{send(数组)}；info：{mode,team,unitId,hero,snap} */
 Net.enter=(info,conn)=>{if(S)Net.leave(true);
  const saved=Object.fromEntries(REBIND.map(k=>[k,g[k]])),m=g.mechanics;
- S={info,conn,saved,mine:info.team,flip:info.team===1,names:[],units:new Map,all:[],shots:new Map,queue:[],waiting:new Map,offset:null,lastT:0,delay:.1,late:[],time:0,started:false,me:null,undo:0,joy:'0,0',joyAt:0,laser:'',ended:null,areas:[],hud:0,targets:null,stats:{bytes:0,messages:0,snaps:0},undoList:[],methods:[]};
+ S={info,conn,saved,mine:info.team,flip:info.team===1,names:[],units:new Map,all:[],shots:new Map,queue:[],waiting:new Map,offset:null,lastT:0,lastAt:0,ahead:{on:false,x:0,y:0,log:[]},delay:.1,late:[],time:0,started:false,me:null,undo:0,joy:'0,0',joyAt:0,laser:'',ended:null,areas:[],hud:0,targets:null,stats:{bytes:0,messages:0,snaps:0},undoList:[],methods:[]};
  for(const k of ['pause','result','help','shop','heroInfo','lobby'])document.getElementById(k)?.classList.add('hidden');
  g.selectedMode=info.mode;g.selected=info.hero;window.GameModes.activate(info.mode);if(info.mode==='ARAM')window.GameModes.prepare(Math.random,info.hero);
  window.ConfigRuntime?.setState?.('playing');g.setup();
@@ -62,7 +62,7 @@ function sendInputs(now){const u=g.player,k=g.keys;if(!u)return;
  // 方向取 64 份、力度取 5 档；变化时才发，每秒最多 12 次；松手立刻发
  let key='0,0',qx=0,qy=0;if(d>.05){const a=Math.round(Math.atan2(y,x)/Math.PI*32)*Math.PI/32,r=Math.max(.2,Math.round(Math.min(1,d)*5)/5);qx=Math.round(Math.cos(a)*r*1000)/1000;qy=Math.round(Math.sin(a)*r*1000)/1000;key=qx+','+qy}
  if(key!==S.joy&&(key==='0,0'||S.joy==='0,0'||now-S.joyAt>=80)){S.joy=key;S.joyAt=now;send('j',qx,qy)}
- S.stick={x:qx,y:qy};
+ S.joyOn=key!=='0,0';
  const a=g.aim,follow=a&&a.dragged&&!a.canceled&&(u.hero==='great_sword'?[0,1,3].includes(a.i):a.i===0&&a.charge==='zarya');// 蓄力时跟着手指转向的技能
  if(follow){const o=[a.i,...offset(a.point,u)].join();if(o!==S.laser&&now-(S.laserAt||0)>=80){S.laser=o;S.laserAt=now;send('z',...o.split(',').map(Number))}}else S.laser='';
  if(u.manualTarget!==S.targets){S.targets=u.manualTarget;send('t',u.manualTarget?._net??null)}}
@@ -115,7 +115,7 @@ function event(e,t){const {s,t:to,...rest}=e,d=dec(rest);d.id=++eventId;d.time=t
  for(const [type,fn]of uiListeners)if(type===d.type)try{fn(d)}catch(err){if(!event.warned){event.warned=true;console.error('[net] 事件显示出错',err)}}}
 
 /** 收到一条服务器消息（文本或已解析的对象） */
-Net.receive=text=>{if(!S)return;const m=typeof text==='string'?JSON.parse(text):text,now=performance.now()/1000;if(typeof m.T!=='number')return;S.lastT=m.T;S.stats.messages++;if(typeof text==='string')S.stats.bytes+=text.length;
+Net.receive=text=>{if(!S)return;const m=typeof text==='string'?JSON.parse(text):text,now=performance.now()/1000;if(typeof m.T!=='number')return;S.lastT=m.T;S.lastAt=now;S.stats.messages++;if(typeof text==='string')S.stats.bytes+=text.length;
  if(m.n)S.names.push(...m.n);
  // 时钟：记住“最快到达”的那次作为基准，晚到多少就需要多少缓冲
  const off=m.T-now;if(S.offset===null||off>S.offset)S.offset=off;else S.offset-=.00002;const late=S.offset-off;S.late.push(late);if(S.late.length>90)S.late.shift();
@@ -135,6 +135,19 @@ function place(o,t){const seg=o._seg;while(seg.length>1&&seg[1].t<=t)seg.shift()
  let x=a.x+a.vx*dt,y=a.y+a.vy*dt,an=a.a;const b=seg[1];
  if(b){const span=Math.min(b.t-a.t,.07),left=b.t-t;if(left<span&&span>0){const ex=a.x+a.vx*(b.t-a.t),ey=a.y+a.vy*(b.t-a.t),dx=b.x-ex,dy=b.y-ey,k=1-left/span;if(dx*dx+dy*dy<300*300){x+=dx*k;y+=dy*k}an=lerpAngle(a.a,b.a,k)}}
  o.x=x;o.y=y;if(o.angle!==undefined||a.a)o.angle=an}
+/* 自己的英雄先走一步：推摇杆立刻动，不等服务器来回。
+ * 位置 = 服务器最新确认的位置 + 还在路上的那段操作走出的距离；有出入时慢慢靠拢，看不出跳动。
+ * 能不能走、走多快、撞不撞墙都用游戏本身的 move()，在一个影子上算，不改动英雄状态。 */
+function predict(u,dt){const now=performance.now()/1000,P=S.ahead,seg=u._seg,last=seg[seg.length-1];if(!last)return;
+ const free=g.alive(u)&&!u.displacement&&!u.committedDash&&!u.summonerChannel&&!u.aramPortal&&!(u.recall>0&&!S.joyOn)&&Math.hypot(last.vx,last.vy)<900&&S.lastAt&&now-S.lastAt<.6;
+ if(!free){P.on=false;P.log.length=0;return}
+ const ahead=S.lastT-last.t,sx=last.x+last.vx*ahead,sy=last.y+last.vy*ahead;if(!P.on){P.on=true;P.x=u.x;P.y=u.y;P.log.length=0}
+ const x=P.x,y=P.y;let turned=false;const j=g.joystick,k=g.keys,dx=j.x+(k.ArrowRight?1:0)-(k.ArrowLeft?1:0),dy=j.y+(k.ArrowDown?1:0)-(k.ArrowUp?1:0);
+ if((dx||dy)&&dt>0){const ghost=Object.create(u,{x:{value:x,writable:true},y:{value:y,writable:true},angle:{value:u.angle,writable:true},attackRecovery:{value:u.pendingAttack?u.attackRecovery:0,writable:true},lastMove:{value:0,writable:true}});try{g.move(ghost,{x:x+dx*120,y:y+dy*120},Math.min(dt,.05))}catch(e){if(!predict.warned){predict.warned=true;console.warn('[net] 预测移动失败',e)}}if(ghost.x!==x||ghost.y!==y){P.x=ghost.x;P.y=ghost.y;turned=true;u.angle=ghost.angle;P.log.push(now,P.x-x,P.y-y)}}
+ // 服务器还没来得及体现的操作：最近一个来回加上消息在手里放了多久
+ const from=now-(now-S.lastAt)-Math.min(.5,Math.max(0,(Net.rtt||0)))-.02;while(P.log.length&&P.log[0]<from-.2)P.log.splice(0,3);let ox=0,oy=0;for(let i=0;i<P.log.length;i+=3)if(P.log[i]>=from){ox+=P.log[i+1];oy+=P.log[i+2]}
+ const ex=sx+ox-P.x,ey=sy+oy-P.y,e=Math.hypot(ex,ey);if(e>240){P.x=sx;P.y=sy;P.log.length=0}else{const c=1-Math.exp(-dt*(turned?6:12));P.x+=ex*c;P.y+=ey*c}
+ u.x=P.x;u.y=P.y}
 function tick(dt){if(!S?.started)return;const now=performance.now()/1000;
  // 缓冲：平时约 1.5 个快照，网络抖动大时自动加长
  const sorted=S.late.slice().sort((a,b)=>a-b),jitter=sorted[Math.floor(sorted.length*.95)]||0,want=Math.min(.4,1.3/(S.info.snap||20)+jitter+.008);S.delay+=(want-S.delay)*Math.min(1,dt*(want>S.delay?4:.4));
@@ -144,7 +157,7 @@ function tick(dt){if(!S?.started)return;const now=performance.now()/1000;
 function play(t,step,dt){g.time=t;for(const f of g.fx)f.life-=step;for(const f of g.floating)f.life-=step;flush(t);
  const my=g.player,list=[];for(const u of S.all){
   for(const k in u._until){const e=u._until[k];u[k]=e===-1?Infinity:Math.max(0,e-t)}if(u._cd){const c=u.cd?.length===u._cd.length?u.cd:u.cd=u._cd.slice();for(let i=0;i<c.length;i++)c[i]=Math.max(0,u._cd[i]-t)}
-  if(u.team===my?.team||u._shown||STRUCTURE.has(u.type)){u._team=u.team===my?.team;const ox=u.x,oy=u.y;if(u===S.me&&Net.predict?.active){Net.predict.place(u,t,dt)}else place(u,t);u.renderPreviousX=u.x;u.renderPreviousY=u.y;if(u.pendingAttack&&u.pendingAttack.remaining===undefined)u.pendingAttack.remaining=u.attackAnim||0;if(u.pendingCast)u.pendingCast.remaining=u.castWindup||0;list.push(u)}else if(u.type==='hero'){u.x=u.y=-99999;list.push(u)}}
+  if(u.team===my?.team||u._shown||STRUCTURE.has(u.type)){u._team=u.team===my?.team;const ox=u.x,oy=u.y;place(u,t);if(u===S.me)predict(u,dt);u.renderPreviousX=u.x;u.renderPreviousY=u.y;if(u.pendingAttack&&u.pendingAttack.remaining===undefined)u.pendingAttack.remaining=u.attackAnim||0;if(u.pendingCast)u.pendingCast.remaining=u.castWindup||0;list.push(u)}else if(u.type==='hero'){u.x=u.y=-99999;list.push(u)}}
  g.units=list;const shots=[];for(const p of S.shots.values()){place(p,t);if(p._seg.length)shots.push(p)}g.shots=shots;
  g.fx=g.fx.filter(f=>f.life>0);g.floating=g.floating.filter(f=>f.life>0);g.feed=g.feed.filter(f=>t-f.t<5).slice(-4);
  {const burns=g.itemEffects?.netFx?.burns,dots=g.itemEffects?.v20Dots;if(burns){burns.clear();for(const u of list)if(u.black22)burns.add(u)}if(dots?.clear){dots.clear();for(const u of list)if(u.emberBurn)dots.add(u)}}

@@ -1,0 +1,93 @@
+// 裂境战场联机服务器（Cloudflare Worker）。每个房间是一个独立的 Durable Object：开局前是候场大厅，开局后在里面运行整局对战。
+// 只有这一个 Worker，不读写教务系统和 Dot 的任何东西；另有一个计量对象，限制每天用掉的免费额度。
+import {DurableObject} from 'cloudflare:workers';import {createMatch,SNAP,CONFIG_VERSION} from './match.mjs';
+const PROTOCOL=1;
+const DIGITS=6,GONE_AFTER=120,LOBBY_TTL=15*60*1000,MAX_MATCH=80*60,ROLES=['top','jungle','mid','adc','support'],DIFFICULTY=/^[a-z]{2,20}$/;
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),today=()=>new Date().toISOString().slice(0,10);
+const clean=(v,n)=>String(v??'').replace(/[\u0000-\u001f<>&"'`]/g,'').trim().slice(0,n);
+const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
+
+export class Room extends DurableObject{
+ constructor(ctx,env){super(ctx,env);this.match=null;this.room=null;this.sockets=new Map;this.lastSeen=0;
+  // 心跳由平台自动应答，不会唤醒房间，也不计费
+  ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'));
+  ctx.blockConcurrencyWhile(async()=>{this.room=await ctx.storage.get('room')||null;for(const ws of ctx.getWebSockets()){const a=ws.deserializeAttachment();if(a?.id)this.sockets.set(a.id,ws)}
+   if(this.room?.phase==='playing'){this.room.phase='lobby';this.notice='服务器刚刚重启，上一局没能保留下来，请重新开始。';await this.save()}})}
+ save(){return this.ctx.storage.put('room',this.room)}
+ async fetch(request){
+  const q=new URL(request.url).searchParams,id=clean(q.get('id'),40),name=clean(q.get('name'),12)||'玩家',make=q.get('make')==='1',code=q.get('code');
+  const pair=new WebSocketPair,[client,server]=Object.values(pair),refuse=(text,again)=>{server.accept();server.send(JSON.stringify({k:'error',text,fatal:true,again}));server.close(4000,'refused');return new Response(null,{status:101,webSocket:client})};
+  if(id.length<12)return refuse('浏览器没有带上身份信息，请刷新页面再试');
+  if(+q.get('p')!==PROTOCOL)return refuse('游戏版本不一致，请刷新页面更新到最新版');
+  if(make){if(this.room&&Object.keys(this.room.players).length)return refuse('房间号重复，请再试一次',true);this.room={code,mode:'SR',difficulty:'sovereign',phase:'lobby',players:{},host:id,next:1}}
+  if(!this.room)return refuse('没有这个房间，请核对房间号');
+  const r=this.room;let p=r.players[id];
+  if(!p){if(r.phase==='playing')return refuse('这一局已经开始了，等打完再加入');if(Object.keys(r.players).length>=10)return refuse('房间已经满 10 人');
+   const count=t=>Object.values(r.players).filter(x=>x.team===t).length,team=count(0)<=count(1)?0:1;p=r.players[id]={pid:r.next++,name,team,role:ROLES.find(x=>!Object.values(r.players).some(y=>y.team===team&&y.role===x)),hero:null,summoners:['flash','heal'],online:true}}
+  p.name=name;p.online=true;if(!r.players[r.host])r.host=id;
+  const old=this.sockets.get(id);this.ctx.acceptWebSocket(server);server.serializeAttachment({id});this.sockets.set(id,server);if(old&&old!==server)try{old.close(4001,'在另一个页面打开了')}catch{}
+  await this.save();await this.ctx.storage.deleteAlarm();
+  if(this.notice){this.send(server,{k:'notice',text:this.notice})}
+  if(q.get('v')!==CONFIG_VERSION)this.send(server,{k:'notice',text:'你的网页和联机服务器不是同一个版本，数值以服务器为准。刷新页面可以更新。'});
+  if(this.match&&r.phase==='playing')this.begin(id);this.share();
+  return new Response(null,{status:101,webSocket:client})}
+ send(ws,o){try{ws.send(typeof o==='string'?o:JSON.stringify(o))}catch{}}
+ /** 把候场大厅的样子发给所有人（每人的身份口令不外传，只用公开编号） */
+ share(){const r=this.room;if(!r)return;const players=Object.entries(r.players).map(([id,p])=>({pid:p.pid,name:p.name,team:p.team,role:p.role,hero:p.hero,summoners:p.summoners,online:p.online,host:id===r.host}));
+  for(const [id,ws]of this.sockets)this.send(ws,{k:'room',code:r.code,mode:r.mode,difficulty:r.difficulty,phase:r.phase,players,you:r.players[id]?.pid,host:id===r.host})}
+ begin(id){const info=this.match.connect(id),ws=this.sockets.get(id);if(info&&ws)this.send(ws,{k:'start',info})}
+ async webSocketMessage(ws,data){const id=ws.deserializeAttachment()?.id,r=this.room;if(!id||!r?.players[id]||typeof data!=='string'||data.length>2000)return;this.messages=(this.messages||0)+1;
+  // 正常操作每秒不到 15 条，超出很多的直接忽略
+  const now=Date.now();let t=ws.rate;if(!t||now-t.at>1000)t=ws.rate={at:now,n:0};if(++t.n>60)return;
+  let m;try{m=JSON.parse(data)}catch{return}
+  if(Array.isArray(m)){try{this.match?.input(id,m)}catch(e){console.error('操作出错',m[0],e.stack)}return}
+  if(m?.k==='leave'){this.drop(id,ws,true);return}if(r.phase!=='lobby')return;const p=r.players[id],host=id===r.host,others=Object.entries(r.players).filter(([k])=>k!==id).map(x=>x[1]);
+  if(m.k==='set'){
+   if((m.team===0||m.team===1)&&ROLES.includes(m.role)&&!others.some(x=>x.team===m.team&&x.role===m.role)){p.team=m.team;p.role=m.role;if(others.some(x=>x.team===p.team&&x.hero&&x.hero===p.hero))p.hero=null}
+   if('hero'in m){if(m.hero===null)p.hero=null;else if(typeof m.hero==='string'&&/^[a-z_]{2,40}$/.test(m.hero)){if(others.some(x=>x.team===p.team&&x.hero===m.hero))this.send(ws,{k:'error',text:'队友已经选了这个英雄'});else p.hero=m.hero}}
+   if(Array.isArray(m.summoners)&&m.summoners.length===2&&m.summoners.every(x=>typeof x==='string'&&/^[a-z]{2,20}$/.test(x))&&m.summoners[0]!==m.summoners[1])p.summoners=m.summoners;
+   if(m.runes&&typeof m.runes==='object')p.runes=JSON.stringify(m.runes).length<1500?m.runes:null;
+   if(typeof m.name==='string')p.name=clean(m.name,12)||p.name}
+  else if(m.k==='mode'&&host){if(m.mode==='SR'||m.mode==='ARAM')r.mode=m.mode;if(typeof m.difficulty==='string'&&DIFFICULTY.test(m.difficulty))r.difficulty=m.difficulty}
+  else if(m.k==='start'&&host){await this.start(ws);return}else return;
+  await this.save();this.share()}
+ async start(ws){const r=this.room;if(this.starting||this.match)return;this.starting=true;try{
+   const gate=await this.meter().begin(r.code);if(!gate.ok){this.send(ws,{k:'error',text:gate.text});return}
+   const roster=Object.entries(r.players).filter(([,p])=>p.online).map(([id,p])=>({human:id,team:p.team,role:p.role,hero:p.hero,name:p.name,summoners:p.summoners,runes:p.runes}));
+   this.match=createMatch({mode:r.mode,difficulty:r.difficulty,roster,seed:crypto.getRandomValues(new Uint32Array(1))[0]});r.phase='playing';this.messages=0;await this.save();this.share();for(const s of roster)this.begin(s.human);this.loop()}
+  catch(e){console.error('开局失败',e.stack);this.match=null;r.phase='lobby';await this.save();this.send(ws,{k:'error',text:'开局失败，请再试一次'})}finally{this.starting=false}}
+ meter(){return this.env.METER.getByName('global')}
+ async loop(){const match=this.match,step=1000/SNAP;let last=Date.now(),next=last+step,seen=last,billed=last,over=0;
+  while(this.match===match){await wait(Math.max(1,next-Date.now()));const now=Date.now(),dt=Math.min(.25,(now-last)/1000);last=now;next=Math.max(next+step,now+step*.5);
+   for(const [id,text]of match.advance(dt)){const ws=this.sockets.get(id);if(ws)this.send(ws,text)}
+   if(match.humansOnline)seen=now;if(now-billed>=60000){const s=Math.round((now-billed)/1000),n=this.messages;billed=now;this.messages=0;this.ctx.waitUntil(this.meter().add(this.room.code,s,n).catch(()=>{}))}
+   if(match.ended&&!over)over=now+4000;if(over&&now>=over||now-seen>GONE_AFTER*1000||match.time>MAX_MATCH)break}
+  this.match=null;this.ctx.waitUntil(this.meter().end(this.room.code,Math.round((Date.now()-billed)/1000),this.messages||0).catch(()=>{}));
+  this.room.phase='lobby';for(const [id,p]of Object.entries(this.room.players))if(!p.online)delete this.room.players[id];this.pickHost();await this.save();this.share();if(!this.sockets.size)await this.ctx.storage.setAlarm(Date.now()+LOBBY_TTL)}
+ pickHost(){const r=this.room;if(!r.players[r.host]?.online)r.host=Object.keys(r.players).find(id=>r.players[id].online)||r.host}
+ async drop(id,ws,leave=false){if(this.sockets.get(id)!==ws)return;this.sockets.delete(id);const r=this.room,p=r?.players[id];if(!p)return;p.online=false;this.match?.disconnect(id);
+  if(leave){try{ws.close(4002,'left')}catch{}if(r.phase==='lobby')delete r.players[id]}this.pickHost();await this.save();this.share();if(!this.sockets.size&&!this.match)await this.ctx.storage.setAlarm(Date.now()+LOBBY_TTL)}
+ async webSocketClose(ws){const id=ws.deserializeAttachment()?.id;if(id)await this.drop(id,ws)}
+ async webSocketError(ws){const id=ws.deserializeAttachment()?.id;if(id)await this.drop(id,ws)}
+ async alarm(){if(this.sockets.size||this.match)return;this.room=null;await this.ctx.storage.deleteAll()}
+}
+
+/** 每天的用量上限：免费额度是整个账号共用的，这里先给别的系统留够 */
+export class Meter extends DurableObject{
+ constructor(ctx,env){super(ctx,env);ctx.blockConcurrencyWhile(async()=>{this.s=await ctx.storage.get('s')||{day:today(),seconds:0,messages:0,live:{}}})}
+ roll(){const d=today();if(this.s.day!==d)this.s={day:d,seconds:0,messages:0,live:this.s.live};const now=Date.now();for(const k in this.s.live)if(now-this.s.live[k]>180000)delete this.s.live[k]}
+ limits(){return{seconds:+this.env.DAILY_SECONDS||36000,messages:+this.env.DAILY_MESSAGES||600000,rooms:+this.env.MAX_ROOMS||4}}
+ async begin(code){this.roll();const m=this.limits();if(this.s.seconds>=m.seconds||this.s.messages>=m.messages)return{ok:false,text:'今天的联机时间用完了，日本时间早上 9 点恢复。单机随时可以玩。'};if(Object.keys(this.s.live).length>=m.rooms&&!this.s.live[code])return{ok:false,text:'现在同时开的对局太多了，等一局打完再开。'};this.s.live[code]=Date.now();await this.ctx.storage.put('s',this.s);return{ok:true}}
+ async add(code,seconds,messages){this.roll();this.s.seconds+=Math.max(0,seconds|0);this.s.messages+=Math.max(0,messages|0);if(code)this.s.live[code]=Date.now();await this.ctx.storage.put('s',this.s)}
+ async end(code,seconds,messages){await this.add(null,seconds,messages);delete this.s.live[code];await this.ctx.storage.put('s',this.s)}
+ async status(){this.roll();const m=this.limits();return{day:this.s.day,minutes:Math.round(this.s.seconds/60),limitMinutes:Math.round(m.seconds/60),messages:this.s.messages,limitMessages:m.messages,rooms:Object.keys(this.s.live).length}}
+}
+
+export default{async fetch(request,env){
+ const url=new URL(request.url),origin=request.headers.get('origin')||'',allowed=(env.ALLOW_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean);
+ if(url.pathname==='/status'){const s=await env.METER.getByName('global').status();return json({ok:true,version:CONFIG_VERSION,protocol:PROTOCOL,...s})}
+ if(url.pathname!=='/play'||request.headers.get('upgrade')?.toLowerCase()!=='websocket')return new Response('Rift Arena online',{status:url.pathname==='/'?200:404});
+ if(allowed.length&&!allowed.includes(origin))return new Response('origin',{status:403});
+ const q=url.searchParams,hint=env.LOCATION_HINT||'apac-ne';let code=q.get('code');const make=!code;if(make){const n=crypto.getRandomValues(new Uint32Array(1))[0]%(9*10**(DIGITS-1))+10**(DIGITS-1);code=String(n)}else if(!new RegExp('^\\d{'+DIGITS+'}$').test(code))return new Response('code',{status:400});
+ q.set('code',code);if(make)q.set('make','1');else q.delete('make');
+ return env.ROOM.getByName('room-'+code,{locationHint:hint}).fetch(new Request(url,request))}};

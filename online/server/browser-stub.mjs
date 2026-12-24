@@ -7,7 +7,7 @@ function element(){
   getBoundingClientRect:()=>({width:1024,height:768,left:0,top:0,right:1024,bottom:768}),getContext:()=>canvas2d,querySelector:()=>element.shared,querySelectorAll:()=>[]};
  el.firstElementChild={style:el.style};el.parentElement=null;return el;
 }
-const gradient={addColorStop:noop},canvas2d=new Proxy({},{get:(o,k)=>k in o?o[k]:k.startsWith?.('create')?()=>gradient:noop,set:(o,k,v)=>(o[k]=v,true)});
+const gradient={addColorStop:noop},pixels=(w,h)=>({data:new Uint8ClampedArray(4*Math.max(1,(w|0)*(h|0)))}),canvas2d=new Proxy({createImageData:pixels,getImageData:(x,y,w,h)=>pixels(w,h),measureText:t=>({width:String(t).length*8})},{get:(o,k)=>k in o?o[k]:k.startsWith?.('create')?()=>gradient:noop,set:(o,k,v)=>(o[k]=v,true)});
 element.shared=element();
 export function createWindow({now=()=>0,runes=true}={}){
  const els=new Map,store={getItem:()=>null,setItem:noop,removeItem:noop};
