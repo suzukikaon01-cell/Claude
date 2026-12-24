@@ -15,7 +15,7 @@ const OLD={
  masteryi:{stats:{growth:{hp:105,as:0.025}},params:{E:{on_hit_true_damage:[30,33.75,37.5,41.25,45]},P:{total_ad_ratio:1.5}},skills:{"2":{damage:[30,33.75,37.5,41.25,45]}}},
  chainbreaker:{stats:{hp:525,growth:{hp:115}},params:{P:{ad_ratio:1.3,bonus_as:1.25},W:{damage:[75,125,175,225,275]}},skills:{"1":{damage:[75,125,175,225,275]}}},
  khazix:{stats:{hp:643,growth:{hp:99,attack:3.1}}},
- jinx:{stats:{attack:59,hp:610}},
+ jinx:{stats:{attack:59,hp:610},params:{Q:{stack:[0.15,0.275,0.4,0.525,0.65]}}},
  illaoi:{stats:{hp:656,attack:65,growth:{attack:5,hp:115}}},
  zarya:{stats:{hp:650,growth:{hp:109}},params:{Q:{laser_maxhp_ratio:0.035,laser_dps:[35,53,66,84,101,119]}}},
  great_sword:{stats:{hp:650,growth:{hp:114,attack:4.5,armor:5}},params:{Q1:{damage:[105,145,185,225,265]},Q2:{damage:[145,195,245,295,345]},Q3:{damage:[195,270,345,420,495]},P:{charge_level_1_time:0.55,charge_level_2_time:1.1,charge_level_3_time:1.75,hit_root_ratio:0.75,hit_mid_ratio:0.9},W:{damage:[80,115,150,185,220]},Q:{cooldown:[9,8,7,6,5]}},skills:{"0":{cd:[9,8,7,6,5]},"1":{damage:[80,115,150,185,220]}}},
@@ -26,11 +26,11 @@ const OLD={
  katarina:{stats:{hp:672,attack:58,growth:{hp:108}},params:{P:{damage:[68,72,77,82,89,96,103,112,121,131,142,154,166,180,194,208,224,240]},Q:{damage:[80,115,150,185,220]},E:{damage:[20,30,40,50,60]},R:{damage:[25,37.5,50]}},skills:{"0":{damage:[80,115,150,185,220]},"2":{damage:[20,30,40,50,60]},"3":{damage:[25,37.5,50]}}},
  fizz:{stats:{hp:640,attack:58,growth:{hp:106}},params:{Q:{damage:[10,25,40,55,70]},W:{damage:[50,75,100,125,150],on_hit:[20,25,30,35,40]},E:{damage:[80,130,180,230,280]},R:{damage:[180,300,420]}},skills:{"0":{damage:[10,25,40,55,70]},"1":{damage:[50,75,100,125,150]},"2":{damage:[80,130,180,230,280]},"3":{damage:[180,300,420]}}},
  yasuo:{stats:{hp:590,attack:60,growth:{hp:110,attack:3}},params:{Q:{damage:[20,45,70,95,120],total_ad_ratio:1.05},P:{shield_min:125},E:{damage:[70,85,100,115,130]},R:{damage:[200,350,500]}},skills:{"0":{damage:[20,45,70,95,120]},"2":{damage:[70,85,100,115,130]},"3":{damage:[200,350,500]}}},
- lux:{stats:{hp:580,attack:54,growth:{hp:99}},params:{Q:{damage:[90,135,180,225,270]},E:{damage:[80,130,180,230,280]},R:{damage:[350,475,600]},P:{base_damage_min:30,base_damage_max:200}},skills:{"0":{damage:[90,135,180,225,270]},"2":{damage:[80,130,180,230,280]},"3":{damage:[350,475,600]}}},
- ezreal:{stats:{growth:{attack:3.75,hp:102}},params:{Q:{damage:[20,45,70,95,120],ad_ratio:1.3},W:{damage:[80,135,190,245,300]}},skills:{"0":{damage:[20,45,70,95,120]},"1":{damage:[80,135,190,245,300]}}},
- ana:{stats:{hp:580,attack:52,growth:{attack:3}},params:{P:{enemy_magic_tick_ap_ratio:0.18},W:{base_damage:[50,100,150,200,250]},E:{healing:[50,75,100,125,150]}},skills:{"1":{damage:[50,100,150,200,250]},"2":{damage:[50,75,100,125,150],heal:[50,75,100,125,150]}}},
+ lux:{stats:{hp:580,attack:54,growth:{hp:99}},params:{Q:{damage:[90,135,180,225,270]},E:{damage:[80,130,180,230,280]},R:{damage:[350,475,600]},P:{base_damage_min:30,base_damage_max:200},W:{shield_per_pass:[55,75,95,115,135]}},skills:{"0":{damage:[90,135,180,225,270]},"2":{damage:[80,130,180,230,280]},"3":{damage:[350,475,600]}}},
+ ezreal:{stats:{hp:600,growth:{attack:3.75,hp:102}},params:{Q:{damage:[20,45,70,95,120],ad_ratio:1.3},W:{damage:[80,135,190,245,300]}},skills:{"0":{damage:[20,45,70,95,120]},"1":{damage:[80,135,190,245,300]}}},
+ ana:{stats:{hp:580,attack:52,growth:{attack:3,hp:104}},params:{P:{enemy_magic_tick_ap_ratio:0.18},W:{base_damage:[50,100,150,200,250]},E:{healing:[50,75,100,125,150]}},skills:{"1":{damage:[50,100,150,200,250]},"2":{damage:[50,75,100,125,150],heal:[50,75,100,125,150]}}},
  zero:{stats:{hp:600,attack:55,growth:{hp:104}},params:{Q:{damage:[80,115,150,185,220]},W:{damage:[70,100,130,160,190]}},skills:{"0":{damage:[80,115,150,185,220]},"1":{damage:[70,100,130,160,190]}}},
- herrscher_of_the_void:{stats:{attack:55,growth:{attack:3,hp:104}},params:{AA:{total_ad_ratio_pct:1.1,ap_onhit_ratio_pct:0.06},Q:{explosion_damage:[60,90,120,150,180]},R:{damage_per_hit:[20,30,40]}}},
+ herrscher_of_the_void:{stats:{attack:55,hp:590,growth:{attack:3,hp:104}},params:{AA:{total_ad_ratio_pct:1.1,ap_onhit_ratio_pct:0.06},Q:{explosion_damage:[60,90,120,150,180]},R:{damage_per_hit:[20,30,40]}}},
  talon:{stats:{hp:658,attack:68},params:{P:{damage:[80,280]},Q:{damage:[65,85,105,125,145]},W:{damage:[50,60,70,80,90],damage_back:[60,90,120,150,180]},R:{damage:[90,135,180]}},skills:{"0":{damage:[65,85,105,125,145]},"1":{damage:[50,60,70,80,90]},"3":{damage:[90,135,180]}}}
 };
 const next=a=>{let d=a[4]-a[3],v=a[4]+d;if(d<0)v=Math.max(a[4]*.5,v);return Math.round(v*1000)/1000},// 第 6 级，算法同 skill-rank6-v21.js
