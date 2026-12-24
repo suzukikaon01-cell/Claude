@@ -9,17 +9,18 @@
 'use strict';
 const path=require('path'),fs=require('fs'),cp=require('child_process');
 const ROOT=path.resolve(__dirname,'..');process.chdir(ROOT);
-const SIG={genji:'DRAGON_EDGE',anvil:'SEISMIC_GAUNTLET',dva:'DEFENSE_MATRIX',ana:'NANO_RIFLE',cassidy:'PEACEKEEPER',claude:'MULTIMODAL_PRISM',tracer:'CHRONO_PISTOLS',longsword_hunter:'DIMENSION_BLADE'};
+const SIG={genji:'DRAGON_EDGE',anvil:'SEISMIC_GAUNTLET',dva:'DEFENSE_MATRIX',ana:'NANO_RIFLE',cassidy:'PEACEKEEPER',claude:'MULTIMODAL_PRISM',tracer:'CHRONO_PISTOLS',dmon:'BEAST_SABER',longsword_hunter:'DIMENSION_BLADE'};
 // 坦克/肉装英雄：只从防御装中选，第1件固定心之钢。
 // 以法强爆发为主的近战英雄：按法师出装（前三件输出、整套最多一件防御装）
 const AP_BURST=['chainbreaker'];
 // 靠一套连招秒人的刺客：输出只算 4 秒（从技能全好开始的一套），否则 12 秒的木桩会选出一直平砍的攻速装；法术刺客固定出法术装
 const BURST={akali:'magic',katarina:'magic',ekko:'magic',fizz:'magic',zed:'physical',talon:'physical'};
 const TANKS=['garen','sett','dva','dmon','zarya','anvil','great_sword','illaoi'];
-// 人工指定的推荐出装（按购买顺序），重新评分时不覆盖。源氏：暴击流；腕豪：生命 + 攻击力
+// 人工指定的推荐出装（按购买顺序），重新评分时不覆盖。源氏：暴击流；腕豪：生命 + 攻击力；空律：法师装；D.Mon：带专属装备，满级魔抗按端游坦克标准 160 以上（评分不计剑的护盾和回血）
 const PINNED={genji:['DIMENSION_BLADE','infinity','VERDICT_SCIMITAR','DRAGON_EDGE','RECOIL_ARC','deathdance'],
  sett:['SPEAR_OF_SHOJIN','BLOOD_FIST','FORGED_HEART','GIANT_MAW','trinity','SEISMIC_GAUNTLET'],
- herrscher_of_the_void:['NASHORS_TOOTH','liandry','deathcap','void','BLOODLETTERS_CURSE','ASTRAL_ORB']}; // 空律是法师，固定法师装
+ herrscher_of_the_void:['NASHORS_TOOTH','liandry','deathcap','void','BLOODLETTERS_CURSE','ASTRAL_ORB'],
+ dmon:['heartsteel','twinguard','warmog','FORGED_HEART','BEAST_SABER','DEFENSE_MATRIX']};
 // 13 级时早已叠满的装备按进化后算；叠层装按「已叠好大半」算；主动装备在循环里自动使用
 const EVOLVED={MANAMUNE:'MURAMANA',archangel:'seraph'},ACTIVES=['RAVENOUS_HYDRA','PROFANE_HYDRA','TITANIC_HYDRA','STRIDEBREAKER','HEXTECH_GUNBLADE','HEXTECH_ROCKETBELT','ACTUALIZER','youmuu'];
 const args=process.argv.slice(2),hi=args.indexOf('--hero');

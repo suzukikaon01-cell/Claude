@@ -8,7 +8,7 @@
 const M=48,rad=d=>d*Math.PI/180;
 const DEF={
 dmon:{name:'D.Mon',title:'MEKA 野兽',role:'近战坦克',kind:'TANK',res:'NONE',color:'#ff5470',tag:'等离子剑横扫 · 举盾突进斩 · 破甲增伤大招',hit:'heavy',
- stats:[720,137,0,0,62,3.6,38,4.95,40,3.2,1.524,0,8,.8,0,0,212,170],windupPct:.2,
+ stats:[720,137,0,0,62,3.6,38,4.95,32,2.05,1.524,0,8,.8,0,0,212,170],windupPct:.2,
  P:{swing:[.72,.592],cone:rad(115),ad_ratio:1,bonus_hp_ratio:.02,cast_reduction:.25,eject_duration:.5,mech_radius:35,pilot_radius:20,pilot_hp:260,pilot_hp_growth:35,pilot_item_hp_ratio:.25,
   pilot_range:400,pilot_interval:.256,pilot_ad_ratio:.28,pilot_on_hit:.3,pilot_ammo:30,pilot_reload:1.5,pilot_speed:1700,
   charge_max:100,charge_hero:4,charge_minion:1,charge_takedown:25,charge_delay:4,charge_regen:2,call_duration:1.25,call_hp_ratio:.8,pilot_r_auto_unlocked:1,
