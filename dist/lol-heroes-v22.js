@@ -9,7 +9,7 @@ const DEF={
 // ───────────────────────── 刺客 ─────────────────────────
 akali:{name:'阿卡丽',title:'离群之刺',role:'近战刺客',kind:'ASSASSIN',res:'ENERGY',color:'#3ecf8e',tag:'出圈强化普攻 · 烟雾隐身 · 两段突进收割',magic:true,hit:'blade',
  stats:[600,119,0,0,62,3.3,23,4.7,37,2.05,.625,.032,9,.9,0,0,224,0],attack:[125,.139],
- P:{ring:k(500),offset:k(120),ring_duration:4,speed:[.3,.4,.5,.6],speed_duration:2,window:4,range:g(125),damage:[35,38,41,44,47,50,53,62,71,80,89,98,107,122,137,152,167,182],bonus_ad_ratio:.6,ap_ratio:.55},
+ P:{ring:190,ring_full:k(500),offset:k(120),ring_duration:4,speed:[.3,.4,.5,.6],speed_duration:2,window:4,range:g(125),damage:[35,38,41,44,47,50,53,62,71,80,89,98,107,122,137,152,167,182],bonus_ad_ratio:.6,ap_ratio:.55},
  Q:{energy_cost:[110,100,90,80,70],cooldown:[1.5,1.5,1.5,1.5,1.5],range:k(500),tip:k(120),cone:rad(40),damage:[45,70,95,120,145],ad_ratio:.65,ap_ratio:.6,slow:.5,slow_duration:.5,cast:[.25,.225,.2,.175]},
  W:{energy_cost:[0,0,0,0,0],cooldown:[20,19,18,17,16],throw:k(250),radius:k(350),radius_max:k(587.5),smoke:k(280),grow:5,duration:[5,5.5,6,6.5,7],restore:100,restore_time:.4,extra_energy:100,speed:[.3,.35,.4,.45,.5],speed_duration:2,reveal:[1,.9,.825,.725,.625]},
  E:{energy_cost:[30,30,30,30,30],cooldown:[16,14.5,13,11.5,10],range:k(825),width:k(120),speed:k(1800),flip:k(400),flip_time:.3,damage:[21,42,63,84,105],ad_ratio:.3,ap_ratio:.33,mark:3,dash_speed:k(1500),recast_damage:[49,98,147,196,245],recast_ad_ratio:.7,recast_ap_ratio:.77},
@@ -135,7 +135,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
   arrived(u,d){const s=S(u),p=Pr(u).E;if(d.abilityId===2&&s.dive){const {t,event}=s.dive;s.dive=null;if(foe(u,t)&&dist(u,t)<110){fx(u,{kind:'cut',x:t.x,y:t.y,a:u.angle,r:66});strike(u,t,at(p.recast_damage,u,2)+p.recast_ad_ratio*tad(u,2)+p.recast_ap_ratio*ap(u),2,event,'e2');follow(u,t)}}},
   projectile(u,p,t){const q=Pr(u).E;if(!strike(u,t,power(u,2,q),2,p.event,'e1'))return;S(u).mark={t,until:now()+q.mark,start:now()};fx(u,{kind:'ring',x:t.x,y:t.y,r:34,life:.3})},
   expire(u,p){if(p.v22==='flip'&&p.smoke)S(u).mark={x:p.smoke.x,y:p.smoke.y,until:now()+Pr(u).E.mark,start:now()}},
-  landed(u,t,i){const s=S(u),p=Pr(u).P;if(!hero(t)||s.kama)return;const c=polar(t,ang(t,u),Math.min(p.offset,dist(t,u)));s.ring={x:c.x,y:c.y,r:p.ring,start:now(),until:now()+p.ring_duration}},
+  landed(u,t,i){const s=S(u),p=Pr(u).P;if(!hero(t)||s.kama)return;/* 光圈比端游比例（ring_full）小，圈心按同样的比例靠近阿卡丽：该在圈里的仍在圈里，出圈要走的路等比缩短 */const d=dist(t,u),c=polar(t,ang(t,u),d-Math.max(0,d-p.offset)*p.ring/p.ring_full);s.ring={x:c.x,y:c.y,r:p.ring,start:now(),until:now()+p.ring_duration}},
   extraEnergy(u){return S(u).zones.some(z=>z.kind==='smoke'&&!z.done)?Pr(u).W.extra_energy:0},
   tick(u,dt){const s=S(u),T=now(),p=Pr(u),mv=heading(u,s),z=this.smoke(u),ring=s.ring;
    if(s.mark&&(s.mark.until<=T||s.mark.t&&!alive(s.mark.t)))s.mark=null;if(s.r&&s.r.until<=T)s.r=null;

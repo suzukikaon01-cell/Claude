@@ -14,7 +14,7 @@ dmon:{name:'D.Mon',title:'MEKA 野兽',role:'近战坦克',kind:'TANK',res:'NONE
   charge_max:100,charge_hero:4,charge_minion:1,charge_takedown:25,charge_delay:4,charge_regen:2,call_duration:1.25,call_hp_ratio:.8,pilot_r_auto_unlocked:1,
   land_radius:5*M,land_core:3*M,land_damage:[100,150,200],land_bonus_hp_ratio:.1,land_edge:.5,land_push:90},
  Q:{cooldown:[8,7.25,6.5,5.75,5],duration:4,startup:.2,range:470,interval:.224,damage:[12,19,26,33,40],ad_ratio:.3,bonus_hp_ratio:.006,on_hit:.15,speed:1900,minimum:.4},
- W:{cooldown:[0,0,0,0,0],barrier_hp_ratio:1.25,regen:.1,broken:5,half_width:82,offset:50,arc:rad(120),turn:rad(260),slow:.3,minimum:.25,seek:750,
+ W:{cooldown:[0,0,0,0,0],barrier_hp_ratio:1.25,regen:.1,broken:5,half_width:82,offset:50,arc:rad(120),slow:.3,minimum:.25,seek:750,
   strike_cooldown:[7,6.5,6,5.5,5],range:5*M,width:120,dash_time:.2,damage:[80,120,160,200,240],bonus_ad_ratio:.9,bonus_hp_ratio:.06,lifesteal:1.25,lifesteal_minor:.25,knockback:3*M,knockback_time:.25},
  E:{cooldown:[1,1,1,1,1],fuel:100,drain:30,regen:[15,17,19,21,23],regen_delay:1,open:12,speed:[.5,.55,.6,.65,.7],burst:1.55,burst_time:.28,minimum:.2},
  R:{cooldown:[110,95,80],range:20*M,cone:rad(180),turn:rad(70),windup:1.6,slow_self:.3,damage:[200,325,450],bonus_ad_ratio:1,bonus_hp_ratio:.08,
@@ -39,6 +39,9 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   casting(u){const s=u.v22State;return!!s&&!pilot(u)&&!!(s.gun||s.guard||s.boost||s.slash)},
   strikeReady:u=>!pilot(u)&&learned(u,1)&&!((S(u).strikeAt||0)>now()+EPS),
   // ───── 举盾 ─────
+  // 盾固定在举起时的方向：走动、转身、突进斩都不会带动它，要换方向就收起再举
+  // 点按朝目标或最近的敌方英雄举，拖动朝拖动方向举
+  guardAngle(u,c){const w=P().W,ok=v=>foe(u,v)&&hero(v)&&env.canTarget(u,v)&&dist(u,v)<=w.seek;if(u.player&&!c.p?.dragged&&!(c.p?.target&&hero(c.p.target))){const t=ok(u.target)?u.target:units().filter(ok).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(t)return ang(u,t)}return c.p&&dist(u,c.p)>4?c.angle:u.angle},
   raise(u,a){const s=S(u);this.stopGun(u);s.guard={start:now(),angle:a};fx(u,{kind:'guardUp',life:.25});anim(u,'cast',.2);u.pendingAttack=null;m.recalc(u)},
   lower(u){const s=S(u);if(!s.guard)return;s.guard=null;s.guardEnd=now();m.recalc(u)},
   hurtBarrier(u,value,x,y){const s=S(u),w=P().W;s.barrier=this.barrier(u)-Math.max(0,value);s.barrierHit=now();fx(u,{kind:'guardHit',x,y,life:.3});if(s.barrier<=0){s.barrier=0;s.broken=now()+w.broken;this.lower(u);fx(u,{kind:'guardBreak',a:u.angle,life:.5});if(u.player)env.toast('能量屏障被击碎')}return true},
@@ -49,7 +52,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   // ───── 突进斩 ─────
   surge(u,a){const s=S(u),w=P().W;if(!s.guard||!this.strikeReady(u)||!rootOK(u)||u.displacement||busyCast(u)||core.hardLocked(u)||!alive(u))return false;
    const e=m.event(u,1);if(!dash(u,polar(u,a,w.range),w.dash_time,1,{sweep:{width:w.width,event:e,a}}))return false;
-   s.strikeAt=now()+haste(u,at(w.strike_cooldown,u,1));s.guard.angle=a;u.angle=a;s.surge={a,start:now(),until:now()+w.dash_time+.1};anim(u,'lunge',.32);fx(u,{kind:'surge',x:u.x,y:u.y,a,len:w.range,life:.35});core.emit('AbilityCommitted',u,null,{castId:e.castId,abilityId:1});return true},
+   s.strikeAt=now()+haste(u,at(w.strike_cooldown,u,1));u.angle=a;s.surge={a,start:now(),until:now()+w.dash_time+.1};anim(u,'lunge',.32);fx(u,{kind:'surge',x:u.x,y:u.y,a,len:w.range,life:.35});core.emit('AbilityCommitted',u,null,{castId:e.castId,abilityId:1});return true},
   swept(u,t,w){const p=P().W,left=()=>t.hp+(t.shield||0),had=left(),ok=strike(u,t,at(p.damage,u,1)+p.bonus_ad_ratio*bad(u)+p.bonus_hp_ratio*bhp(u),1,w.event,'surge'),done=had-left();if(ok&&done>0&&!['tower','nexus','inhibitor'].includes(t.type))m.heal(u,done*(hero(t)?p.lifesteal:p.lifesteal_minor),u,{event:w.event,abilityId:1});if(ok&&!['tower','nexus','inhibitor'].includes(t.type)&&!t.epic){const to=polar(t,w.a,p.knockback);core.startDisplacement(t,to,{type:'KNOCKBACK',duration:p.knockback_time,source:u})}fx(u,{kind:'cut',x:t.x,y:t.y,a:w.a,r:62,life:.25,big:1})},
   // ───── 聚变连射 ─────
   stopGun(u){const s=S(u);if(!s.gun)return;s.gun=null;u.cd[0]=m.abilityCooldown(u,0)},
@@ -83,7 +86,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   cast(u,c,e){const s=S(u),T=now(),p=P();
    if(u.hero==='dmon'&&pilot(u)){u.cd[3]=e.previousCooldown||0;s.callUntil=T+p.P.call_duration;m.control(u,'ROOT',p.P.call_duration,u,{tenacity:false,uniqueKey:'dmon-call'});fx(u,{kind:'call',x:u.x,y:u.y,life:p.P.call_duration});return}
    if(c.i===0){this.lower(u);s.gun={start:T,until:T+p.Q.startup+p.Q.duration,next:T+p.Q.startup,event:e,n:0};u.cd[0]=0;u.pendingAttack=null;anim(u,'cast',.2)}
-   if(c.i===1){u.cd[1]=0;this.raise(u,c.p&&dist(u,c.p)>4?c.angle:u.angle)}
+   if(c.i===1){u.cd[1]=0;this.raise(u,this.guardAngle(u,c))}
    if(c.i===2){u.cd[2]=0;s.boost={start:T};speed(u,at(p.E.speed,u,2),30,'dmon-e',2);core.apply(u,'MOVE_SPEED_BUFF',p.E.burst_time,u,{amount:p.E.burst,decay:{to:at(p.E.speed,u,2),duration:p.E.burst_time},abilityId:2,tenacity:false,uniqueKey:'dmon-e0'});fx(u,{kind:'ring',x:u.x,y:u.y,r:60,life:.25})}
    if(c.i===3){const r=p.R,a=c.angle;this.slashOff(u);u.angle=a;anim(u,'limit',.5);fx(u,{kind:'limit',x:u.x,y:u.y,a,r:r.range,cone:r.cone,life:.55});let n=0;const value=at(r.damage,u,3)+r.bonus_ad_ratio*bad(u,3)+r.bonus_hp_ratio*bhp(u);
     for(const t of foes(u,u,r.range)){if(!this.inSlash(u,t,a)||!strike(u,t,value,3,e,'r'))continue;if(hero(t))n++;core.apply(t,'DAMAGE_TAKEN_UP',r.amp_duration,u,{amount:at(r.amp,u,3),abilityId:3,castId:e.castId,tenacity:false,uniqueKey:'dmon-r:'+u.id,refresh:true});m.slow(t,r.slow,r.slow_duration,u,{to:0,duration:r.slow_duration})}
@@ -112,7 +115,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
    if(u.hero!=='dmon')return;
    if(pilot(u)){const q=p.P;if(s.reloadUntil&&T>=s.reloadUntil){s.reloadUntil=0;s.ammo=q.pilot_ammo}if((s.ammo??q.pilot_ammo)<=0&&!s.reloadUntil)s.reloadUntil=T+q.pilot_reload;if(T>s.ejectedAt+q.charge_delay)s.charge=Math.min(q.charge_max,(s.charge||0)+q.charge_regen*dt);if(s.callUntil&&T>=s.callUntil)this.mount(u);return}
    const w=p.W,max=this.barrierMax(u);
-   if(s.guard){const g=s.guard,t=!u.displacement&&(foe(u,u.target)&&hero(u.target)&&dist(u,u.target)<w.seek?u.target:units().filter(v=>hero(v)&&foe(u,v)&&dist(u,v)<=w.seek&&env.canTarget(u,v)).sort((a,b)=>dist(u,a)-dist(u,b))[0]),aim=t?ang(u,t):u.angle,lim=w.turn*dt;if(!u.displacement)g.angle+=Math.max(-lim,Math.min(lim,wrap(aim-g.angle)));s.barrier=this.barrier(u)}
+   if(s.guard)s.barrier=this.barrier(u);
    else if(s.barrier!==undefined&&T>(s.guardEnd||-9)+.5){s.barrier=Math.min(max,s.barrier+max*w.regen*dt);if(s.barrier>=max)s.barrier=undefined}
    if(s.boost){s.fuel=Math.max(0,this.fuel(u)-p.E.drain*dt);if(s.fuel<=0||!rootOK(u))this.stopBoost(u)}else if(s.fuel!==undefined&&T>(s.boostEnd||-9)+p.E.regen_delay)s.fuel=Math.min(p.E.fuel,s.fuel+at(p.E.regen,u,2)*dt);
    if(s.gun){const g=s.gun;if(T>=g.until-EPS)this.stopGun(u);else if(T>=g.next-EPS&&!s.guard&&!u.displacement){g.next=Math.max(g.next+p.Q.interval,T);const t=this.gunTarget(u);if(t){g.t=t;g.a=ang(u,t);g.fired=T;const gun=this.gunDamage(u),b=polar(polar(u,g.a+Math.PI/2,-24),g.a,30);g.n++;m.sfx?.(u,'gun');for(let k=0;k<2;k++)proj(u,{x:b.x-Math.cos(g.a)*k*26,y:b.y-Math.sin(g.a)*k*26,target:t,index:0,event:g.event,v22:'slug',gun,shot:'g'+g.n,speed:p.Q.speed,radius:3,color:'#ffd27a'})}}}},
