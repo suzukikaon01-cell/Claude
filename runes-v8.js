@@ -35,8 +35,6 @@ const PRESETS=window.RUNE_PRESETS_V22={
  claude:['DeathfireTouch','AxiomArcanist','Transcendence','Scorch','PresenceOfMind','CutDown',AD],
  cassidy:['PressTheAttack','Triumph','LegendAlacrity','CoupDeGrace','SuddenImpact','TreasureHunter',AS],
  chainbreaker:['Conqueror','PresenceOfMind','LegendHaste','LastStand','BonePlating','Overgrowth',AD],
- riftknight:['Conqueror','Triumph','LegendHaste','LastStand','BonePlating','Overgrowth',AD],
- emberweaver:['DeathfireTouch','ManaflowBand','Transcendence','Scorch','PresenceOfMind','CutDown',AD],
  akali:['Conqueror','Triumph','LegendHaste','LastStand','SecondWind','Overgrowth',AD],
  zed:['Conqueror','Triumph','LegendHaste','LastStand','SecondWind','Overgrowth',AD],
  katarina:['Conqueror','Triumph','LegendHaste','LastStand','SecondWind','Overgrowth',AD],

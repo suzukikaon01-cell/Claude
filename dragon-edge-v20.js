@@ -27,7 +27,6 @@ window.createItemEffects=function(env,m){
   u=>/^(IAI_|SPIRIT_RELEASE)/.test(u.longswordState?.action?.kind||''),                                 // 太刀侠：居合架势、居合斩、解放斩
   u=>u.hovState?.judgement||u.claudeState?.finisher||u.cassidyState?.dead,                              // 空之律者审判、Claude 总结陈词、麦克雷神枪手
   (u,T)=>u.xuefengState?.action?.kind==='R'||u.xuefengState?.fields?.some(f=>f.kind==='heal'&&f.until>T), // 雪峰：斩击与回血阵
-  (u,T)=>u.emberState?.zones?.some(z=>z.until>T)                                                        // 焰织：炎域
  ];
  const ultActive=u=>{let T=now();return ULT_STATE.some(f=>f(u,T))};
  const awake=(u,meta)=>own(u)&&(meta?.event?.index===3||ultActive(u)),ownCrit=meta=>meta.critical&&!meta.itemEffect&&!meta.delayed&&!meta.dot&&!meta.reflected&&!meta.reflection;

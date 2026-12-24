@@ -21,15 +21,15 @@ vendetta:{name:'斩仇',title:'琥珀重剑',role:'近战战士',kind:'FIGHTER',
  skills:[['旋风疾步','旋','direction',{range:'range',width:'width',windup:.1,fixedCd:false}],['招架姿态','架','direction',{range:'range',width:'half_width'}],['飞空斩击','飞','area',{range:'range',radius:'half_width',windup:.29}],['斩地巨剑','斩','direction',{range:'range',width:'width',type:'true'}]],dashes:[0,2]},
 anran:{name:'安燃',title:'灯火扇舞',role:'远程射手',kind:'MARKSMAN',res:'NONE',color:'#ffb347',tag:'双扇连射 · 点燃翻倍 · 阵亡后浴火归来',ranged:true,hit:'fire',
  stats:[570,112,0,0,48,6.6,21,5,30,1.3,1/.6,.033,4,.6,0,0,224,400],
- P:{interval:.6,as_to_ad:.5,windup:.08,recovery:.05,ad_ratio:.5,shots:2,on_hit:.5,speed:90*M,ammo:20,wind_ammo:10,reload:1.5,idle:2.5,
+ P:{interval:.6,windup:.08,recovery:.05,ad_ratio:.5,shots:2,on_hit:.5,speed:90*M,ammo:20,wind_ammo:10,reload:1.5,idle:2.5,
   gain:.25,tank:.67,fade:4,burn:3,tick:.25,burn_base:[4,30],burn_ad_ratio:.1,hot:2},
  Q:{cooldown:[.6,.6,.6,.6,.6],range:10*M,cone:rad(50),damage:[4,7,10,13,16],ad_ratio:[.32,.345,.37,.395,.42],burning:2,gain:.25,hot_time:2},
- W:{cooldown:[8,8,8,8,8],charges:2,duration:1.3,speed:12.6*M,start:18*M,ease:.4,turn:rad(200),width:70,damage:[30,50,70,90,110],bonus_ad_ratio:.35,gain:.5},
+ W:{cooldown:[15,15,15,15,15],charges:2,lockout:2,range:629,duration:1.3,speed:12.6*M*.75,start:18*M*.75,ease:.4,turn:rad(200),width:70,damage:[30,50,70,90,110],bonus_ad_ratio:.35,gain:.5},
  E:{cooldown:[8,8,8,8,8],radius:8*M,duration:.8,extend:.16,interval:.16,targets:5,damage:[40,75,110,145,180],bonus_ad_ratio:.5,heal:[25,45,65,85,105],heal_bonus_ad:.35,heal_next:.5,heal_minor:.2,gain:.5,drift:.6},
- R:{cooldown:[110,95,80],rise:1,aim:3,range:40*M,speed:40*M,width:120,damage:[170,300,540],bonus_ad_ratio:1.2,radius:10*M,core:Math.round(2.5*M),edge:90/165,pull:push(5.5),pull_time:.15,
+ R:{cooldown:[110,95,80],rise:1,aim:4,range:40*M,speed:40*M,width:120,damage:[170,300,540],bonus_ad_ratio:1.2,radius:10*M,core:Math.round(2.5*M),edge:90/165,pull:push(5.5),pull_time:.15,
   soul_window:5,soul_cast:2.5,soul_scale:1/3,soul_radius:7*M,soul_edge:30/55,soul_hp:1},
  passive:['焚身焰','命中积累点燃进度，攒满后敌人燃烧。'],
- skills:[['煽火风','煽','direction',{range:'range',cone:'cone',windup:.1,fixedCd:true}],['怒炎冲','冲','direction',{range:838,width:'width',windup:.3}],['熠闪舞','舞','self',{radius:'radius',windup:.2}],['朱羽焚','羽','area',{range:'range',radius:'radius'}]],dashes:[1]}
+ skills:[['煽火风','煽','direction',{range:'range',cone:'cone',windup:.1,fixedCd:true}],['怒炎冲','冲','direction',{range:'range',width:'width',windup:.3}],['熠闪舞','舞','self',{radius:'radius',windup:.2}],['朱羽焚','羽','area',{range:'range',radius:'radius'}]],dashes:[1]}
 };
 for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
 (window.HERO_PACKS_V22??=[]).push({id:'ow-duo',def:DEF,kits(K){
@@ -116,7 +116,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
    if(!ok){s.plunge=false;return false}s.plungeEnd=now()+p.windup[2]/k+.1;if(step>10)dash(u,polar(u,a,step),p.windup[2]/k*.85,2,{type:'LEAP'});u.angle=a;fx(u,{kind:'plunge',x:u.x,y:u.y,a,life:.3});return true},
   // ───── 斩地巨剑 ─────
   level(u){const b=S(u).big,r=VP().R;return b?Math.min(2,Math.max(0,Math.floor((now()-b.start-r.startup)/r.step+EPS))):0},
-  unleash(u,pt){const s=S(u),b=s.big,r=VP().R;if(!b||!alive(u))return false;if(now()<b.start+r.startup-EPS){b.early=true;return true}
+  unleash(u,pt){const s=S(u),b=s.big,r=VP().R;if(!b||!alive(u))return false;if(now()<b.start+r.startup-EPS){if(pt?.dragged&&dist(u,pt)>6)b.a=ang(u,pt);b.early=true;return true}
    const n=this.level(u),aim=pt&&(pt.type?pt:pt.dragged||!pt.auto?pt.target||pt:null),a=aim&&Number.isFinite(aim.x)&&dist(u,aim)>6?ang(u,aim):b.a,len=r.ranges[n],half=r.widths[n],c=Math.cos(a),z=Math.sin(a),base=(at(r.damage,u,3)+r.bonus_ad_ratio*bad(u,3))*r.scale[n],got=[];
    s.big=null;s.quake=now()+.6;u.cd[3]=m.abilityCooldown(u,3);u.attackCd=Math.max(u.attackCd||0,r.recovery);u.angle=a;anim(u,'slam',.5);fx(u,{kind:'quake',x:u.x,y:u.y,a,len,w:half,n,life:.75});m.sfx?.(u,'r3');
    for(const t of foes(u,u,len+half)){const dx=t.x-u.x,dy=t.y-u.y,al=dx*c+dy*z,side=Math.abs(-dx*z+dy*c),R=t.radius||20;if(al<-R||al>len+R||side>half+R)continue;const direct=side<=r.direct+R*.5;
@@ -138,7 +138,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
    if(c.i===0){const q=p.Q,to=core.safePoint(u,polar(u,c.angle,q.range)),d=dist(u,to),time=Math.max(.02,q.duration*d/q.range);s.whirl={a:c.angle,event:e,start:T,until:T+time};u.angle=c.angle;fx(u,{kind:'surge',x:u.x,y:u.y,a:c.angle,len:d,life:.4});if(d<6||!dash(u,to,time,0,{sweep:{width:q.width,event:e}}))this.spin(u,null)}
    if(c.i===1){u.cd[1]=0;const t=c.p?.dragged?null:hero(c.p?.target)?c.p.target:nearest(u,u,750,true);this.raise(u,t?ang(u,t):c.angle,t)}
    if(c.i===2){const q=p.E,to={x:c.p.x,y:c.p.y},d=Math.max(1,dist(u,to)),a=ang(u,to);u.angle=a;s.throw={at:T+q.follow,to,event:e};s.queue=null;proj(u,{dx:Math.cos(a),dy:Math.sin(a),index:2,event:e,v22:'blade',a,value:at(q.damage,u,2)+q.bonus_ad_ratio*bad(u),speed:q.sword_speed,radius:q.half_width,pierce:true,blockable:false,maxRange:d,color:'#ffd9a0'})}
-   if(c.i===3){u.cd[3]=0;const lock=hero(c.p?.target)?c.p.target:nearest(u,polar(u,c.angle,Math.min(500,dist(u,c.p))),420,true);s.big={start:T,a:c.angle,event:e,lock,until:T+p.R.startup+p.R.hold};u.pendingAttack=null;s.whiff=null;fx(u,{kind:'charge',x:u.x,y:u.y,life:.4})}},
+   if(c.i===3){u.cd[3]=0;const lock=u.player?null:hero(c.p?.target)?c.p.target:nearest(u,polar(u,c.angle,Math.min(500,dist(u,c.p))),420,true);s.big={start:T,a:c.angle,event:e,lock,until:T+p.R.startup+p.R.hold};u.pendingAttack=null;s.whiff=null;fx(u,{kind:'charge',x:u.x,y:u.y,life:.4})}},
   interrupt(u){const s=u.v22State;if(!s)return;if(s.big&&locked(u))this.cancelBig(u);if(!core.hardLocked(u)||lent(u))return;this.lower(u);s.throw=null;s.whiff=null;s.air=null;s.queue=null;s.plunge=false},
   arrived(u,moved){const s=S(u);if(moved.abilityId===0&&s.whirl)this.spin(u,null);else if(moved.abilityId===2&&s.soar)this.land(u)},
   canMove:u=>!S(u).throw,
@@ -147,7 +147,11 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   derive(u,s){if(!this.own(u))return;u.attack=(u.attack||0)+Math.max(0,u.bonusAS||0)*100*VP().P.as_to_ad;const w=VP().P.swing;u.attackSpeed=s.attackSpeed=3/(w[0]+w[1]+w[2])*this.pace(u)},
   tick(u,dt){const s=S(u),T=now(),p=VP();
    if(s.big){const b=s.big,D=u.displacement;if(D&&D.sourceId!==u.id){if(D.type==='KNOCKBACK'){if(!D.steadied){D.steadied=true;D.to={x:D.from.x+(D.to.x-D.from.x)*(1-p.R.steady),y:D.from.y+(D.to.y-D.from.y)*(1-p.R.steady)}}}else this.cancelBig(u)}}
-   if(s.big){const b=s.big;if(!(b.lock&&alive(b.lock)&&env.canTarget(u,b.lock)&&dist(u,b.lock)<p.R.range+200))b.lock=nearest(u,u,p.R.range,true)||null;b.held=this.level(u);const want=b.lock?ang(u,b.lock):facing(u),d=wrap(want-b.a),lim=p.R.turn*dt;b.a=wrap(b.a+Math.max(-lim,Math.min(lim,d)));u.angle=b.a;if(b.early&&T>=b.start+p.R.startup-EPS||T>=b.until-EPS)this.unleash(u)}
+   if(s.big){const b=s.big;if(!u.player&&!(b.lock&&alive(b.lock)&&env.canTarget(u,b.lock)&&dist(u,b.lock)<p.R.range+200))b.lock=nearest(u,u,p.R.range,true)||null;b.held=this.level(u);if(u.player){
+     const q=m.manualUltAim?.(u);if(q&&dist(u,q)>6)b.a=ang(u,q);
+    }else{
+     const want=b.lock?ang(u,b.lock):facing(u),d=wrap(want-b.a),lim=p.R.turn*dt;b.a=wrap(b.a+Math.max(-lim,Math.min(lim,d)));
+    }u.angle=b.a;if(b.early&&T>=b.start+p.R.startup-EPS||T>=b.until-EPS)this.unleash(u)}
    if(!this.own(u))return;
    if(u.pendingAttack)u.pendingAttack.rapid=true;// 挥剑时照常走动
    if(s.stacks&&!(s.stackUntil>T)){s.stacks=0;m.recalc(u)}
@@ -209,7 +213,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   healing:u=>at(AP().E.heal,u,2)+AP().E.heal_bonus_ad*bad(u),
   danceStep(u){const s=S(u),z=s.dance,p=AP().E,T=now();while(z.k<z.ids.length&&T>=z.next-EPS){const t=units().find(v=>v.id===z.ids[z.k]);z.next+=p.interval;z.k++;if(!alive(t)||t.untargetable>0||dist(u,t)>p.radius+160)continue;if(strike(u,t,at(p.damage,u,2)+p.bonus_ad_ratio*bad(u),2,z.event,'dance')){this.ignite(u,t,p.gain);this.mend(u,this.healing(u)*(z.healed?p.heal_next:1)*(hero(t)||t.epic?1:p.heal_minor),z.event);z.healed=true;fx(u,{kind:'kiss',x0:u.x,y0:u.y,x:t.x,y:t.y,a:ang(u,t),life:.32})}}if(T>=z.until-EPS)s.dance=null},
   // ───── 朱羽焚 ─────
-  aimPoint(u){const s=S(u),z=s.asc,r=AP().R;if(z.lock&&alive(z.lock)&&env.canTarget(u,z.lock)&&dist(u,z.lock)<=r.range)return{x:z.lock.x,y:z.lock.y};return z.p},
+  aimPoint(u){const s=S(u),z=s.asc,r=AP().R;if(z.lock&&alive(z.lock)&&env.canTarget(u,z.lock)&&dist(u,z.lock)<=r.range)return{x:z.lock.x,y:z.lock.y};return dist(u,z.p)>r.range?polar(u,ang(u,z.p),r.range):z.p},
   launch(u,pt){const s=S(u),z=s.asc,r=AP().R;if(!z||!alive(u))return false;if(now()<z.rise-EPS){z.queued=pt?{x:pt.x,y:pt.y}:this.aimPoint(u);return true}const to=pt&&Number.isFinite(pt.x)?pt:this.aimPoint(u),a=dist(u,to)>1?ang(u,to):u.angle,d=Math.min(r.range,dist(u,to));s.asc=null;u.cd[3]=m.abilityCooldown(u,3);u.angle=a;s.dive={event:z.event,start:now()};m.sfx?.(u,'r3');
    if(!dash(u,polar(u,a,d),Math.max(.06,d/r.speed),3,{type:'LEAP',sweep:{width:r.width,event:z.event}})){s.dive=null;this.blast(u,z.event,1);}else fx(u,{kind:'comet',x:u.x,y:u.y,a,len:d,life:Math.max(.3,d/r.speed+.2)});return true},
   blast(u,e,scale,soul=false){const r=AP().R,R=soul?r.soul_radius:r.radius,edge=soul?r.soul_edge:r.edge,base=(at(r.damage,u,3)+r.bonus_ad_ratio*bad(u,3))*scale,c={x:u.x,y:u.y};S(u).glow=now()+.7;fx(u,{kind:'bloom',x:c.x,y:c.y,r:R,core:r.core,life:.7,soul});
@@ -226,24 +230,24 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   revive(u){const z=S(u).ember,r=AP().R;u.death=0;u.hp=1;m.clearTransient(u);u.x=z.x;u.y=z.y;u._life=(u._life||0)+1;delete u._killedLife;u.attackers={};u.hp=u.maxHp*r.soul_hp;u.mp=u.maxMana;core.settle(u);core.spatial.update(u);core.emit('UnitRespawned',u,u,{rekindled:true});u.cd[3]=m.abilityCooldown(u,3);S(u).reborn=now();this.blast(u,z.event,r.soul_scale,true)},
   worldTick(u){const s=u.v22State;if(s?.marks)this.burnStep(u);const z=u.hero==='anran'&&s?.ember;if(!z)return;if(!(u.death>0)){s.ember=null;s.zones=[];return}if(z.cast){u.death=Math.max(u.death,z.cast.until-now()+.1);if(now()>=z.cast.until-EPS)this.revive(u)}else if(now()>z.until){s.ember=null;s.zones=[]}},
   // ───── 施法 ─────
-  validate(u,i){if(lent(u))return;const s=S(u);if(i===0&&(s.reloadUntil||this.wind(u)<=0)){if(u.player)env.toast('正在换扇');return false}if(i===1&&this.charges(u)<1)return false},
-  recast(u,i,pt){const s=S(u);if(i===3&&s.asc)return this.launch(u,pt&&(pt.target||pt));
+  validate(u,i){if(lent(u))return;const s=S(u);if(i===0&&(s.reloadUntil||this.wind(u)<=0)){if(u.player)env.toast('正在换扇');return false}if(i===1&&(this.charges(u)<1||s.rushReady>now()+EPS))return false},
+  recast(u,i,pt){const s=S(u);if(i===3&&s.asc)return this.launch(u,pt&&!pt.auto?(pt.dragged?pt:pt.target||pt):null);
    // 两种扇法共用一把武器：上一次出手还没到 0.6 秒就先记下，到点马上扇出去
    if(i===0&&!lent(u)&&learned(u,0)&&!s.reloadUntil&&this.wind(u)>0&&!this.busy(u)&&!u.pendingCast&&u.attackCd>EPS&&u.attackCd<=AP().P.interval+EPS){s.fanNext={at:now(),p:pt?{x:pt.x,y:pt.y,target:pt.target,dragged:pt.dragged}:null};return true}if(i===3&&s.dive)return false},
-  ready(u,i){const s=S(u);if(i===3&&s.asc)return Math.max(0,s.asc.rise-now());if(i===1&&!lent(u))return this.charges(u)>=1?0:s.chargeLeft||0;if(i===0&&s.reloadUntil)return Math.max(0,s.reloadUntil-now())},
+  ready(u,i){const s=S(u);if(i===3&&s.asc)return Math.max(0,s.asc.rise-now());if(i===1&&!lent(u))return Math.max(0,(s.rushReady||0)-now(),this.charges(u)>=1?0:s.chargeLeft||0);if(i===0&&s.reloadUntil)return Math.max(0,s.reloadUntil-now())},
   cast(u,c,e){const s=S(u),T=now(),p=AP();
    if(c.i===0)this.fan(u,c,e);
-   if(c.i===1){u.cd[1]=0;s.charges=this.charges(u)-1;if(!(s.chargeLeft>0))s.chargeLeft=haste(u,1,p.W.cooldown[0]);s.rush={a:c.angle,start:T,until:T+p.W.duration,event:e};u.pendingAttack=null;if(!dash(u,polar(u,c.angle,p.W.start*p.W.duration),p.W.duration,1,{sweep:{width:p.W.width,event:e}}))s.rush=null;else fx(u,{kind:'trail',life:p.W.duration+.35})}
+   if(c.i===1){u.cd[1]=0;s.rushReady=T+p.W.lockout;s.charges=this.charges(u)-1;if(!(s.chargeLeft>0))s.chargeLeft=haste(u,1,p.W.cooldown[0]);s.rush={a:c.angle,start:T,until:T+p.W.duration,event:e};u.pendingAttack=null;if(!dash(u,polar(u,c.angle,p.W.start*p.W.duration),p.W.duration,1,{sweep:{width:p.W.width,event:e}}))s.rush=null;else fx(u,{kind:'trail',life:p.W.duration+.35})}
    if(c.i===2){const list=foes(u,u,p.E.radius).filter(t=>hero(t)||t.type==='minion'||t.type==='monster').sort((a,b)=>(hero(b)?1:0)-(hero(a)?1:0)||dist(u,a)-dist(u,b)).slice(0,p.E.targets),time=p.E.duration+p.E.extend*Math.max(0,list.length-1);s.dance={start:T,until:T+time,ids:list.map(t=>t.id),k:0,next:T+.08,event:e};u.pendingAttack=null;for(const type of['UNTARGETABLE','DAMAGE_IMMUNITY','CC_IMMUNITY'])core.apply(u,type,time,u,{abilityId:2,tenacity:false,uniqueKey:'anran-e-'+type});fx(u,{kind:'dance',x:u.x,y:u.y,r:p.E.radius,life:time})}
-   if(c.i===3){u.cd[3]=0;const q={x:c.p.x,y:c.p.y};s.asc={start:T,rise:T+p.R.rise,until:T+p.R.rise+p.R.aim,p:q,event:e,lock:hero(c.p.target)?c.p.target:nearest(u,q,260,true)||null};u.pendingAttack=null;m.sfx?.(u,'rise')}},
+   if(c.i===3){u.cd[3]=0;const q={x:c.p.x,y:c.p.y};s.asc={start:T,rise:T+p.R.rise,until:T+p.R.rise+p.R.aim,p:q,event:e,lock:u.player?null:hero(c.p.target)?c.p.target:nearest(u,q,260,true)||null};u.pendingAttack=null;m.sfx?.(u,'rise')}},
   interrupt(u){const s=u.v22State;if(s?.asc&&locked(u)){s.asc=null;u.cd[3]=m.abilityCooldown(u,3);fx(u,{kind:'puffout',x:u.x,y:u.y,life:.4});if(u.player)env.toast('朱羽焚被打断')}},
   arrived(u,moved){const s=S(u);if(moved.abilityId===3&&s.dive){const z=s.dive;s.dive=null;s.sweep=null;this.blast(u,z.event,1)}else if(moved.abilityId===1)s.rush=null},
-  canMove(u){const s=S(u);return!s.asc&&!s.dive},
+  canMove(u){const s=S(u);return!s.dive},
   moveWhileCasting:u=>u.pendingCast?.i<=1,
   moveScale:u=>u.v22State?.dance?AP().E.drift:1,
-  derive(u,s){if(!this.own(u))return;u.attack=(u.attack||0)+Math.max(0,u.bonusAS||0)*100*AP().P.as_to_ad;u.attackSpeed=s.attackSpeed=1/AP().P.interval},
+  // Normal marksman attack cadence, including level, item and rune bonuses.
   tick(u,dt){const s=S(u),T=now(),p=AP();
-   if(s.asc){const z=s.asc,q=this.aimPoint(u);if(dist(u,q)>4)u.angle=ang(u,q);if(z.queued&&T>=z.rise-EPS)this.launch(u,z.queued);else if(T>=z.until-EPS)this.launch(u,null)}
+   if(s.asc){const z=s.asc,drag=u.player&&m.manualUltAim?.(u);if(drag)z.p={x:drag.x,y:drag.y};const q=this.aimPoint(u);if(dist(u,q)>4)u.angle=ang(u,q);if(z.queued&&T>=z.rise-EPS)this.launch(u,z.queued);else if(T>=z.until-EPS)this.launch(u,null)}
    if(!this.own(u))return;
    if(u.pendingAttack)u.pendingAttack.rapid=true;// 边走边打
    if(s.fanNext){if(T>s.fanNext.at+p.P.interval+.1||this.busy(u)||locked(u)||s.reloadUntil)s.fanNext=null;else if(!(u.attackCd>EPS)&&!u.pendingAttack&&!(u.castWindup>0)){const z=s.fanNext;s.fanNext=null;const q=alive(z.p?.target)&&!z.p.dragged?{x:z.p.target.x,y:z.p.target.y,target:z.p.target}:z.p;m.requestCast(u,0,q,{buffer:false})}}
@@ -252,10 +256,10 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
    if(this.charges(u)<p.W.charges){s.chargeLeft=(s.chargeLeft??haste(u,1,p.W.cooldown[0]))-dt;if(s.chargeLeft<=EPS){s.charges=this.charges(u)+1;if(s.charges>=p.W.charges){s.charges=undefined;s.chargeLeft=0}else s.chargeLeft+=haste(u,1,p.W.cooldown[0])}}
    if(s.reloadUntil&&T>=s.reloadUntil-EPS){this.reload(u,true);core.emit('ReloadCompleted',u,u,{})}
    if(!s.reloadUntil&&(this.ammo(u)<=0||this.wind(u)<=0||(s.ammo!==undefined||s.wind!==undefined)&&T-(s.used||0)>p.P.idle)&&!u.pendingAttack)this.reload(u)},
-  restore(u){const s=S(u);this.reload(u,true);s.charges=undefined;s.chargeLeft=0;s.ember=null;s.zones=[]},
+  restore(u){const s=S(u);this.reload(u,true);s.charges=undefined;s.chargeLeft=0;s.rushReady=0;s.ember=null;s.zones=[]},
   dangers(v,add){const s=S(v),r=AP().R;if(s.asc){const q=this.aimPoint(v);add({key:'anran-r',x:q.x,y:q.y,r:r.radius*.6,at:Math.max(now()+.2,s.asc.rise)+dist(v,q)/r.speed,big:1})}if(s.dive&&v.displacement){const q=v.displacement.to;add({key:'anran-r',x:q.x,y:q.y,r:r.radius*.6,at:v.displacement.endTime,big:1})}},
   recastR:u=>!!S(u).asc,window:u=>S(u).asc,ult(u){const s=S(u);return!!(s.asc||s.dive||s.glow>now()||(u.hero!=='anran'||lent(u))&&s.marks&&Object.keys(s.marks).length)},
-  hooks:{effectiveAS:()=>1/AP().P.interval,attackInterval:()=>AP().P.interval,attackProfile:()=>({windup:AP().P.windup,recovery:AP().P.recovery,projectileSpeed:AP().P.speed,fixedTiming:true}),
+  hooks:{effectiveAS:u=>u.attackSpeed,attackProfile:()=>({windup:AP().P.windup,recovery:AP().P.recovery,projectileSpeed:AP().P.speed,fixedTiming:true}),
    // 每次两片扇刃，各算一半：一半伤害、一半攻击特效，各自积累点燃进度
    attackRelease(u,t,p){if(lent(u))return;const s=S(u),q=AP().P,a=ang(u,t);s.ammo=this_(u)-q.shots;s.used=now();s.volley=(s.volley||0)+1;for(let k=0;k<q.shots;k++){const side=k?1:-1,e=k?m.event(u,'attack'):p.event;m.spawnProjectile({x:u.x+Math.cos(a)*14-Math.sin(a)*side*13,y:u.y+Math.sin(a)*14+Math.cos(a)*side*13,target:t,source:u,event:e,basic:{...p,event:e,damage:p.damage/q.shots,hitIndex:'fan'+k,impacted:false,runeEvery:q.shots},speed:q.speed,radius:5,color:'#ffcf7a',v22:'blade-fan',side,distance:0,life:Infinity,blockable:true,ignoreWalls:true,hits:new Set})}return true}}
  };

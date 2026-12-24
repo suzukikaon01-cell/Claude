@@ -53,7 +53,7 @@ function vendettaPose(P,p,S,I,U){const[L,R]=P.b.arms,W=P.w[1],body=P.b.body,sw=S
  R.rotation.set(ra,0,rz);L.rotation.set(la,0,lz);W.rotation.set(wr,0,wz);body.rotation.y=base+yaw;body.rotation.x=lean;body.position.y+=dy-p.dy;body.position.z=dz;P.blade.scale.set(grow>1.3?1.25:1,grow,1);
  (P.cape||[]).forEach((g,i)=>{if(hold)g.rotation.x-=.25+.3*Math.abs(Math.sin(yaw))+(S.soar||S.whirl?.7:0)})}
 function anranPose(P,p,S,I,U){const[L,R]=P.b.arms,body=P.b.body,an=S.anim,T=an?I-an.at:99,open=x=>P.fans.forEach(f=>f.children.forEach((r,k)=>{if(k<7)r.rotation.z=(k-3)*.3*x}));let wide=S.reloadUntil>I?.25:1;
- if(S.asc){const k=c01((I-S.asc.start)/1);body.position.y+=62*eo(k)+3*Math.sin(I*5);L.rotation.set(.6+1.9*k,0,-.75*k);R.rotation.set(.6+1.9*k,0,.75*k);P.w.forEach(w=>w.rotation.x=0);body.rotation.x=.06}
+ if(S.asc){const k=c01((I-S.asc.start)/1);body.position.y+=103*eo(k)+3*Math.sin(I*5);L.rotation.set(.6+1.9*k,0,-.75*k);R.rotation.set(.6+1.9*k,0,.75*k);P.w.forEach(w=>w.rotation.x=0);body.rotation.x=.06}
  else if(S.dive){body.position.y+=34;body.rotation.x=-.95;L.rotation.set(-.7,0,-.5);R.rotation.set(-.7,0,.5)}
  else if(S.rush){body.rotation.x=-.62;body.position.y+=6+2*Math.sin(I*24);L.rotation.set(-.8,0,-.55);R.rotation.set(-.8,0,.55);wide=1.1}
  else if(S.dance){body.rotation.y-=(I-S.dance.start)*13;body.position.y+=14+5*Math.sin(I*11);const w=1.35+.35*Math.sin(I*13);L.rotation.set(w,0,-.9);R.rotation.set(2.7-w,0,.9);P.w.forEach(x=>x.rotation.x=.1);wide=1.15}
@@ -99,7 +99,29 @@ const fx={
  ignite(ctx,f,k){ctx.globalAlpha=1-k;circle(ctx,f.x,f.y,20+44*eo(k*1.6),rgba(EMBER,.3),'#ffe2a0',5*(1-k)+1);for(let j=0;j<8;j++){const a=j*TAU/8;flame(ctx,f.x+Math.cos(a)*(16+30*k),f.y+Math.sin(a)*(12+22*k),26*(1-k)+5,k*4,j)}},
  trail(ctx,f,k,c,u,FX){f.path??=[];const l=f.path[f.path.length-1];if(u.v22State?.rush&&(!l||Math.hypot(l.x-u.x,l.y-u.y)>18))f.path.push({x:u.x,y:u.y,k});for(let j=0;j<f.path.length;j++){const q=f.path[j],age=c01((k-q.k)/.45);if(age>=1)continue;flame(ctx,q.x+((j*13)%17-8),q.y+((j*7)%13-4),40*(1-age)+8,k*6,j,1-age)}},
  dance(ctx,f,k,c,u){const out=k>.8?1-(k-.8)/.2:1;ctx.globalAlpha=out*.9;circle(ctx,f.x,f.y,f.r,rgba(EMBER,.07),rgba(FLAME,.55),3);ctx.translate(u.x,u.y);for(let j=0;j<2;j++){const a=k*TAU*2.4+j*Math.PI;ctx.strokeStyle=j?rgba(EMBER,.8):'rgba(255,236,190,.85)';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,0,62+14*Math.sin(k*20),a,a+1.9);ctx.stroke()}},
- kiss(ctx,f,k){ctx.globalAlpha=1-k;const g=lin(ctx,f.x0,f.y0,f.x,f.y,[0,rgba(EMBER,.1)],[1,'rgba(255,236,190,.95)']);ctx.strokeStyle=g||FLAME;ctx.lineWidth=9*(1-k)+1;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(f.x0,f.y0);ctx.quadraticCurveTo((f.x0+f.x)/2-(f.y-f.y0)*.3,(f.y0+f.y)/2+(f.x-f.x0)*.3,f.x,f.y);ctx.stroke();circle(ctx,f.x,f.y,12+30*k,rgba(FLAME,.35),'#fff3d0',3)},
+ kiss(ctx,f,k){
+   // A fan of fire crosses the target, then breaks into sparks at the hit point.
+   ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+   const x=f.x,y=f.y,l=1-k;
+   for(let j=-1;j<=1;j++){
+     const h=.24+j*.16;
+     ctx.globalAlpha=l*.85;ctx.strokeStyle=j===0?'#fff3a8':'#f45621';ctx.lineWidth=(j===0?6:12)*l+1;
+     ctx.beginPath();ctx.moveTo(f.x0,f.y0);
+     ctx.quadraticCurveTo((f.x0+x)*.5-(y-f.y0)*h,(f.y0+y)*.5+(x-f.x0)*h,x,y);ctx.stroke();
+   }
+   ctx.translate(x,y);ctx.rotate(f.a+k*.65);
+   for(let j=0;j<2;j++){
+     ctx.rotate(1.6);
+     for(const [w,col] of [[21,'#cf300a'],[11,'#ff7935'],[4,'#fffde1']]){
+       ctx.globalAlpha=l;ctx.strokeStyle=col;ctx.lineWidth=w*l+.5;
+       ctx.beginPath();ctx.moveTo(-72-18*k,-17);ctx.quadraticCurveTo(5,23,65+26*k,-29);ctx.stroke();
+     }
+   }
+   for(let j=0;j<13;j++){let a=j*2.4,d=10+(j%4*16+42)*k;
+     ctx.rotate(a);poly(ctx,[[d,0],[d+18*l,-3],[d+24*l,0],[d+10*l,3]],j%2?'#fff1a2':'#ff6719');
+   }
+   ctx.restore();
+ },
  comet(ctx,f,k,c,u){ctx.translate(f.x,f.y);ctx.rotate(f.a);ctx.globalAlpha=1-k*k;const L=Math.min(f.len,Math.hypot(u.x-f.x,u.y-f.y));poly(ctx,[[0,-6],[L*.85,-40],[L+20,0],[L*.85,40],[0,6]],lin(ctx,0,0,L+1,0,[0,rgba(EMBER,0)],[.7,rgba(EMBER,.5)],[1,'rgba(255,240,200,.9)'])||rgba(EMBER,.5));for(const y of[-26,0,26])line(ctx,L*.35,y*.8,L*.95,y,'rgba(255,240,206,.7)',3)},
  // 落点炸开：花瓣一样张开的火浪
  bloom(ctx,f,k){ctx.translate(f.x,f.y);const go=eo(k*2),r=f.r*go,out=1-k;ctx.globalAlpha=out;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle=radial(ctx,0,r+1,[0,'rgba(255,246,216,.7)'],[.35,rgba(FLAME,.36)],[1,rgba(EMBER,.12)])||rgba(EMBER,.35);ctx.fill();const n=f.soul?10:14;for(let j=0;j<n;j++){const a=j*TAU/n+k*.5;ctx.save();ctx.rotate(a);ctx.beginPath();ctx.moveTo(r*.28,0);ctx.quadraticCurveTo(r*.65,-r*.17,r*.98,0);ctx.quadraticCurveTo(r*.65,r*.17,r*.28,0);ctx.fillStyle=rgba(j%2?FLAME:EMBER,.34);ctx.fill();ctx.restore()}ctx.strokeStyle='#fff0c8';ctx.lineWidth=9*out+1;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke();for(let j=0;j<12;j++){const a=j*TAU/12+.3;flame(ctx,Math.cos(a)*r*.82,Math.sin(a)*r*.82,48*out+8,k*4,j)}},

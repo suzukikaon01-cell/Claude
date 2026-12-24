@@ -13,13 +13,13 @@ const L=C.lolFeelV21={factor:K,body:BODY,ids:['ashe','garen','lux','yasuo','mast
 const ATTACK={...C.lolAttackV22,ashe:[600,.2193,2500],garen:[175,.18,0,.5],lux:[550,.15625,1600],yasuo:[175,.22],masteryi:[175,.24375],khazix:[125,.2005],sett:[125,.2143],darius:[175,.2,0,.5],illaoi:[125,.375/1.75]};
 // 其余英雄端游没有原型：普攻前摇（站定时间）按占普攻间隔的比例计算，取同类端游英雄的常见值；间隔随攻速缩短，前摇同比缩短。
 // 射击间隔短于 RAPID 秒的连射（猎空、D.Va 机甲）每发前摇不到一帧到三帧，改为开火期间按同样比例减速，平均移动距离相同、不会一顿一顿。
-L.rapid=.35;L.windupPct={zero:.18,genji:.18,ana:.2,dva:.2,zarya:.2,dio:.2,longsword_hunter:.2,herrscher_of_the_void:.18,xuefeng:.2,anvil:.2,great_sword:.24,claude:.18,cassidy:.2,chainbreaker:.18,riftknight:.2,emberweaver:.2,tracer:.2,...C.windupPctV22};
+L.rapid=.35;L.windupPct={zero:.18,genji:.18,ana:.2,dva:.2,zarya:.2,dio:.2,longsword_hunter:.2,herrscher_of_the_void:.18,xuefeng:.2,anvil:.2,great_sword:.24,claude:.18,cassidy:.2,chainbreaker:.18,tracer:.2,...C.windupPctV22};
 const both=(id,slot,values)=>{for(const p of new Set([P[id],H[id]?.params]))if(p)Object.assign(p[slot]??={},values)};
 for(const [id,[range,pct,missile,modifier]] of Object.entries(ATTACK)){const h=H[id];if(!h)continue;
  h.stats.range=missile||!C.meleeReach?g(range)+BODY:C.meleeReach(range);both(id,'BASE',{attack_range:h.stats.range});
  L.attack[id]={windup:+(pct/(h.stats.baseAS||.625)).toFixed(4),modifier:modifier??1,projectileSpeed:missile?g(missile):undefined}}
-// 原创近战按最像的端游英雄换算：砧岳=奥恩、缚链者=塞拉斯、大剑侠=亚托克斯、裂穹=锐雯；太刀侠、雪峰（菲奥娜 150→165）、迪奥、D.Mon 本来就够长，不动
-if(C.meleeReach)for(const [id,range] of Object.entries({anvil:175,chainbreaker:175,great_sword:175,riftknight:125}))if(H[id]){H[id].stats.range=C.meleeReach(range);both(id,'BASE',{attack_range:H[id].stats.range})}
+// 原创近战按最像的端游英雄换算：砧岳=奥恩、缚链者=塞拉斯、大剑侠=亚托克斯；太刀侠、雪峰（菲奥娜 150→165）、迪奥、D.Mon 本来就够长，不动
+if(C.meleeReach)for(const [id,range] of Object.entries({anvil:175,chainbreaker:175,great_sword:175}))if(H[id]){H[id].stats.range=C.meleeReach(range);both(id,'BASE',{attack_range:H[id].stats.range})}
 const S=(id,i,values)=>H[id]&&Object.assign(H[id].skills[i],values);
 const none={windup:0,recovery:0},rad=v=>v*Math.PI/180;
 // 艾希
