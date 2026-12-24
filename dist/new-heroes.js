@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const C=GAME_CONFIG;
 window.installNewHeroes=function(m,env){
- const R=ChampionRules,core=m.core,now=env.time,units=env.units,live=t=>t&&t.hp>0&&!(t.death>0),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),unit=t=>['hero','minion','monster'].includes(t.type),enemy=(u,t)=>live(t)&&unit(t)&&t.team!==u.team,rank=(u,i,key)=>R.rank(u.skills[i][key],u.skillRanks[i]||1),bonus=u=>Math.max(0,u.attack-u.baseAttack),foes=(u,p,r)=>m.nearby(p,r,t=>enemy(u,t)),state=u=>u.championState??={};
+ const R=ChampionRules,core=m.core,now=env.time,units=env.units,live=t=>t&&t.hp>0&&!(t.death>0),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),unit=t=>['hero','minion','monster'].includes(t.type),enemy=(u,t)=>live(t)&&unit(t)&&t.team!==u.team&&!(t.untargetable>0),rank=(u,i,key)=>R.rank(u.skills[i][key],u.skillRanks[i]||1),bonus=u=>Math.max(0,u.attack-u.baseAttack),foes=(u,p,r)=>m.nearby(p,r,t=>enemy(u,t)),state=u=>u.championState??={};
  const hit=(u,t,i,e,mult=1,index=0,type=u.skills[i].damageType)=>{let result=m.deal(t,R.rawSkill(u,i)*mult,u,type,{event:e,once:true,hitIndex:index,basic:u.hero==='yasuo'&&i===0&&!e.qOnHitClaimed,empowered:u.hero==='yasuo'&&i===0,critical:u.hero==='yasuo'&&!!e.qCrit&&!['tower','nexus','inhibitor'].includes(t?.type)});if(result)core.emit('AbilityHit',u,t,{castId:e.castId,abilityId:i,hitIndex:index});return result};
  const speed=(u,amount,duration,key)=>core.apply(u,'MOVE_SPEED_BUFF',duration,u,{amount,tenacity:false,uniqueKey:key});
  const breakStealth=u=>core.remove(u,s=>s.type==='STEALTH'||s.uniqueKey==='khazix-r','offensive-action');

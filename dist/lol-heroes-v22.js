@@ -11,7 +11,7 @@ akali:{name:'阿卡丽',title:'离群之刺',role:'近战刺客',kind:'ASSASSIN'
  stats:[600,119,0,0,62,3.3,23,4.7,37,2.05,.625,.032,9,.9,0,0,224,0],attack:[125,.139],
  P:{ring:k(500),offset:k(120),ring_duration:4,speed:[.3,.4,.5,.6],speed_duration:2,window:4,range:g(125),damage:[35,38,41,44,47,50,53,62,71,80,89,98,107,122,137,152,167,182],bonus_ad_ratio:.6,ap_ratio:.55},
  Q:{energy_cost:[110,100,90,80,70],cooldown:[1.5,1.5,1.5,1.5,1.5],range:k(500),tip:k(120),cone:rad(40),damage:[45,70,95,120,145],ad_ratio:.65,ap_ratio:.6,slow:.5,slow_duration:.5,cast:[.25,.225,.2,.175]},
- W:{energy_cost:[0,0,0,0,0],cooldown:[20,19,18,17,16],throw:k(250),radius:k(350),radius_max:k(587.5),smoke:k(280),grow:5,duration:[5,5.5,6,6.5,7],restore:100,restore_time:.4,extra_energy:100,speed:[.3,.35,.4,.45,.5],speed_duration:2,reveal:[1,.9,.825,.725,.625]},
+ W:{energy_cost:[0,0,0,0,0],cooldown:[20,19,18,17,16],throw:k(250),radius:k(350),radius_max:k(587.5),smoke:k(430),grow:5,duration:[5,5.5,6,6.5,7],restore:100,restore_time:.4,extra_energy:100,speed:[.3,.35,.4,.45,.5],speed_duration:2,reveal:[1,.9,.825,.725,.625]},
  E:{energy_cost:[30,30,30,30,30],cooldown:[16,14.5,13,11.5,10],range:k(825),width:k(120),speed:k(1800),flip:k(400),flip_time:.3,damage:[21,42,63,84,105],ad_ratio:.3,ap_ratio:.33,mark:3,dash_speed:k(1500),recast_damage:[49,98,147,196,245],recast_ad_ratio:.7,recast_ap_ratio:.77},
  R:{energy_cost:[0,0,0],cooldown:[120,90,60],range:k(675),dash:k(750),past:k(150),dash_max:k(900),dash_speed:k(1500),width:k(220),damage:[110,220,330],bonus_ad_ratio:.5,ap_ratio:.3,delay:2.5,window:10,range2:k(800),dash_speed2:k(3000),damage2:[70,140,210],ap_ratio2:.3,missing_bonus:2,missing_cap:.7},
  passive:['潜龙印','技能命中英雄后走出光圈，下次普攻强化。'],
@@ -119,7 +119,8 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
   smoke:u=>S(u).zones.find(z=>z.kind==='smoke'&&!z.done),
   // 烟雾先是一整团，再向外扩成一圈
   smokeRadius(u,z){const w=Pr(u).W,f=Math.min(1,(now()-z.start)/w.grow);return w.radius+(w.radius_max-w.radius)*f},
-  inSmoke(u,z,p,pad=0){const R=this.smokeRadius(u,z),d=dist(p,z);return d<=R+pad&&(R<=Pr(u).W.smoke*1.5||d>=R-Pr(u).W.smoke-pad)},
+  // 烟圈厚度固定，扩得比厚度还大时中间才慢慢空出来，最大时空隙半径约 87
+  inSmoke(u,z,p,pad=0){const R=this.smokeRadius(u,z),d=dist(p,z);return d<=R+pad&&d>=R-Pr(u).W.smoke-pad},
   revealFor(u){const w=Pr(u).W;S(u).revealed=now()+tier(u,w.reveal,[1,7,10,13,16]);reveal(u)},
   castStart(u,c){if(c.i!==1)this.revealFor(u)},
   windup(u,i,base){return i===0?tier(u,Pr(u).Q.cast)*.75:base},
@@ -184,14 +185,18 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
    for(const z of s.zones){if(z.kind!=='shadow'||z.done)continue;if(!z.landed){const f=Math.min(1,(T-z.start)/Math.max(.001,z.land-z.start));z.x=z.x0+(z.tx-z.x0)*f;z.y=z.y0+(z.ty-z.y0)*f;if(f>=1-EPS){z.landed=true;for(const job of z.queue||[])job(z);z.queue=null;if(s.swapQueued){s.swapQueued=false;if(!s.vanish&&rootOK(u))this.swap(u,z)}}}if(z.until<=T){drop(z);fx(u,{kind:'puff',x:z.x,y:z.y,r:40});if(z.i===1)s.w=null}}
    const v=s.vanish;if(v){const t=v.t;if(!v.dash&&T>=v.at-EPS){if(!alive(t)||dist(u,t)>p.R.lose){s.vanish=null;clearUntarget(u,'zed-r');u.cd[3]=.5;for(const z of s.zones)if(z.i===3)drop(z);return}v.dash=true;v.from={x:u.x,y:u.y};v.end=T+p.R.dash_time;fx(u,{kind:'trail',x:u.x,y:u.y,a:ang(u,t),len:dist(u,t)+p.R.past,big:1})}
     if(v.dash){const a=ang(v.from,t),to=core.safePoint(t,polar(t,a,p.R.past),22,{crossWalls:true}),f=Math.min(1,1-(v.end-T)/p.R.dash_time);u.x=v.from.x+(to.x-v.from.x)*f;u.y=v.from.y+(to.y-v.from.y)*f;u.angle=ang(u,t);core.spatial.update(u);
-     if(f>=1-EPS||!alive(t)){s.vanish=null;clearUntarget(u,'zed-r');const safe=core.safePoint(v.from,u,22,{crossWalls:true});u.x=safe.x;u.y=safe.y;core.spatial.update(u);if(alive(t)&&!(t.untargetable>0)&&!m.itemEffects?.blockAbility?.(u,t,{event:v.event,abilityId:3})){s.doom={t,event:v.event,start:T,until:T+p.R.mark,stored:0};core.emit('AbilityHit',u,t,{castId:v.event.castId,abilityId:3});fx(u,{kind:'cut',x:t.x,y:t.y,a:u.angle,r:90,life:.4});follow(u,t)}}}}
-   const d=s.doom;if(d){if(!alive(d.t))s.doom=null;else if(T>=d.until-EPS){s.doom=null;fx(u,{kind:'boom',x:d.t.x,y:d.t.y,r:90,life:.5,big:1});strike(u,d.t,p.R.ad_ratio*tad(u,3)+at(p.R.stored,u,3)*d.stored,3,d.event,'pop','physical')}}},
+     if(f>=1-EPS||!alive(t)){s.vanish=null;clearUntarget(u,'zed-r');const safe=core.safePoint(v.from,u,22,{crossWalls:true});u.x=safe.x;u.y=safe.y;core.spatial.update(u);if(alive(t)&&!(t.untargetable>0)&&!m.itemEffects?.blockAbility?.(u,t,{event:v.event,abilityId:3})){this.brand(u,t,v.event,p.R);core.emit('AbilityHit',u,t,{castId:v.event.castId,abilityId:3});fx(u,{kind:'cut',x:t.x,y:t.y,a:u.angle,r:90,life:.4});follow(u,t)}}}}
+   if(s.doom&&s.doom.done)s.doom=null},
+  // 死亡印记挂在目标身上（t.zedDoom），由世界时钟引爆：劫中途死了，时间一到照样炸
+  brand(u,t,e,r){const T=now(),d={source:u,t,life:t._life||0,event:e,start:T,until:T+r.mark,stored:0,ad:r.ad_ratio,rate:at(r.stored,u,3),loan:m.chainbreaker?.inRole?.(u)||null};S(u).doom=d;(t.zedDoom=(t.zedDoom||[]).filter(q=>q.source!==u)).push(d)},
+  pop(d){const u=d.source,t=d.t,go=()=>{fx(u,{kind:'boom',x:t.x,y:t.y,r:90,life:.5,big:1});if(m.deal(t,d.ad*tad(u,3)+d.rate*d.stored,u,'physical',{event:d.event,once:true,hitIndex:'pop',abilityId:3,attached:true}))core.emit('AbilityHit',u,t,{castId:d.event?.castId,abilityId:3})};d.loan&&m.chainbreaker?m.chainbreaker.run(u,d.loan,go):go()},
+  world(){for(const t of units()){if(!t.zedDoom?.length)continue;for(const d of t.zedDoom){if(!alive(t)||(t._life||0)!==d.life){d.done=true;continue}if(now()<d.until-EPS||m.temporal?.isFrozen(d.source))continue;d.done=true;this.pop(d)}t.zedDoom=t.zedDoom.filter(d=>!d.done);if(!t.zedDoom.length)delete t.zedDoom}},
   attackPacket(u,t,p){p.v22Low=foe(u,t)&&t.hp<t.maxHp*Pr(u).P.below},
   attackHit(u,t,p){const q=Pr(u).P;if(!p?.v22Low||!foe(u,t)||(t.zedWeak?.[u.id]||0)>now())return;(t.zedWeak??={})[u.id]=now()+q.cooldown;let v=tier(u,q.damage,q.levels)*t.maxHp;if(t.type==='monster')v=Math.min(q.cap,v*q.monster);fx(u,{kind:'cut',x:t.x,y:t.y,a:u.angle+.8,r:56});extra(u,t,v,'magic','weak',p.event)},
   ready(u,i){const s=S(u),T=now();if(i===1&&this.shadows(u,true).some(z=>z.i===1&&!z.used))return 0;if(i===3){const w=this.window(u);if(w)return Math.max(0,w.ready-T)}return undefined},
   canMove:u=>!S(u).vanish,ult(u){const s=S(u);return !!(s.vanish||s.doom||this.window(u))}
  };
- core.on('DamageApplied',e=>{if(e.damageType==='true')return;const u=units().find(v=>v.id===e.sourceId),d=u?.v22State?.doom;if(d&&d.t.id===e.targetId&&now()<d.until)d.stored+=e.rawAmount||0});
+ core.on('DamageApplied',e=>{if(e.damageType==='true')return;const d=units().find(v=>v.id===e.targetId)?.zedDoom?.find(d=>d.source.id===e.sourceId);if(d&&now()<d.until)d.stored+=e.rawAmount||0});
  // ═════════════════ 卡特琳娜 ═════════════════
  HERO.katarina={
   takedownWindow:3,castable:()=>true,busy:u=>!!S(u).lotus,
@@ -300,7 +305,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
    if(c.i===1){s.trident={until:T+p.W.window,start:T,event:e,mana:at(p.W.mana,u,1)};anim(u,'raise',.25);fx(u,{kind:'ring',x:u.x,y:u.y,r:50});m.attackReset(u,'full',e.castId)}
    if(c.i===2){const d=Math.min(p.E.range,Math.max(16,dist(u,c.p))),to=core.safePoint(u,polar(u,c.angle,d),22,{crossWalls:true});s.trick={phase:'jump',start:T,perch:T+p.E.perch,event:e,x:to.x,y:to.y};untarget(u,p.E.perch+p.E.hop+.1,'fizz-e',2,e);anim(u,'leap',p.E.jump);fx(u,{kind:'puff',x:u.x,y:u.y,r:44});dash(u,to,p.E.jump,2,{type:'LEAP'})}
    if(c.i===3){anim(u,'throw',.35);const d=Math.max(20,Math.min(p.R.range,dist(u,c.p)));proj(u,{dx:Math.cos(c.angle),dy:Math.sin(c.angle),index:3,event:e,speed:p.R.speed,radius:p.R.width/2,maxRange:d,onlyHeroes:true,v22:'lure'})}},
-  recast(u,i,pt){const s=S(u),T=now(),p=Pr(u).E,k=s.trick;if(i!==2||!k)return;if(k.phase!=='jump'||T<k.start+p.recast-EPS||T>k.perch+EPS)return false;const a=pt?ang(u,pt):u.angle,d=Math.min(p.range2,Math.max(p.range2_min,pt?dist(u,pt):p.range2));k.phase='second';u.displacement=null;const to=core.safePoint(u,polar(u,a,d),22,{crossWalls:true});k.land=T+p.jump2;untarget(u,p.jump2+.1,'fizz-e',2,k.event);anim(u,'leap',p.jump2);u.angle=a;dash(u,to,p.jump2,2,{type:'LEAP'});return true},
+  recast(u,i,pt){const s=S(u),T=now(),p=Pr(u).E,k=s.trick;if(i!==2||!k)return;if(k.phase!=='jump'||T<k.start+p.recast-EPS||T>k.perch+EPS)return false;const a=pt?ang(u,pt):u.angle,d=Math.min(p.range2,Math.max(p.range2_min,pt?dist(u,pt):p.range2));k.phase='second';k.turn=T;u.displacement=null;const to=core.safePoint(u,polar(u,a,d),22,{crossWalls:true});k.land=T+p.jump2;untarget(u,p.jump2+.1,'fizz-e',2,k.event);anim(u,'leap',p.jump2);u.angle=a;dash(u,to,p.jump2,2,{type:'LEAP'});return true},
   size(u,d,p=Pr(u).R){return d<p.near?0:d<=p.far?1:2},
   projectile(u,p,t){if(p.v22==='lure')this.bait(u,p,t)},
   expire(u,p){if(p.v22==='lure')this.bait(u,p,null)},
@@ -315,7 +320,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
   bonusRange:u=>S(u).trident?Pr(u).W.range:0,
   attackHit(u,t,p){const s=S(u),w=Pr(u).W,T=p?.v22Trident,building=['tower','nexus','inhibitor'].includes(t.type);if(T){const v=power(u,1,w);fx(u,{kind:'cut',x:t.x,y:t.y,a:u.angle,r:62,big:1});if(building)extra(u,t,v*w.structure,'magic','fizz-w',T.event);else strike(u,t,v+(t.type==='monster'?w.monster:0),1,T.event,'w');if(!alive(t)){u.cd[1]=Math.min(u.cd[1],w.kill_cooldown);u.mp=Math.min(u.maxMana,(u.mp||0)+T.mana)}else if(!building)s.frenzy=now()+w.after}else this.after(u,t,p?.event);this.rend(u,t)},
   tick(u){const s=S(u),T=now(),p=Pr(u);if(s.trident&&s.trident.until<=T)s.trident=null;
-   const k=s.trick;if(k){if(k.phase==='jump'&&T>=k.perch-EPS){k.phase='hop';k.land=T+p.E.hop;speed(u,p.E.hop_speed,p.E.hop,'fizz-hop',2);anim(u,'leap',p.E.hop)}
+   const k=s.trick;if(k){if(k.phase==='jump'&&T>=k.perch-EPS){k.phase='hop';k.turn=T;k.land=T+p.E.hop;speed(u,p.E.hop_speed,p.E.hop,'fizz-hop',2);anim(u,'leap',p.E.hop)}
     if(k.phase!=='jump'&&T>=k.land-EPS){const two=k.phase==='second';s.trick=null;clearUntarget(u,'fizz-e');this.splash(u,k.event,two?p.E.radius2:p.E.radius,!two)}}
    for(const z of s.zones){if(z.kind!=='shark'||z.done)continue;if(z.hold){if(alive(z.hold)){z.x=z.hold.x;z.y=z.hold.y}else z.hold=null}if(T>=z.at-EPS){drop(z);const r=p.R,n=z.size;fx(u,{kind:'boom',x:z.x,y:z.y,r:z.r,life:.6,big:1,style:'shark'});for(const t of foes(u,z,z.r))if(strike(u,t,power(u,3,r)*r.mult[n],3,z.event,'r')&&alive(t)){if(t===z.hold)m.control(t,'airborne',r.airborne,u,{abilityId:3});else core.startDisplacement(t,polar(t,ang(z,t),r.knock[n]),{type:'KNOCKBACK',duration:.35,source:u,abilityId:3});m.slow(t,r.slow[n],r.slow_duration,u)}}}
    for(const t of units()){const b=t.fizzBleed?.[u.id];if(!b)continue;if(!alive(t)||T>b.until+EPS){delete t.fizzBleed[u.id];continue}while(T>=b.next-EPS&&b.next<=b.until+EPS){b.next+=p.W.tick;m.deal(t,(at(p.W.bleed,u,1)+p.W.bleed_ap*ap(u))*p.W.tick/p.W.bleed_time,u,'magic',{event:null,hitIndex:'fizz-bleed',abilityId:'passive',dot:true,periodic:true})}}},

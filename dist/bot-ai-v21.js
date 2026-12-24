@@ -86,7 +86,7 @@ window.createBotAI=function(m,env){
    if(v.v22State)for(let q of m.v22.dangers(v)){if(q.cone){if(dist(u,q)<q.len+120)add({key:q.key,kind:'cone',src:v,x:q.x,y:q.y,a:q.a,near:30,far:q.len*Math.tan(Math.min(1.2,q.cone/2)),half:q.cone>=2.8,len:q.len,t:0,big:1,skill:true})}
     else if(q.line){if(dist(u,q)<q.len+q.w+120)add({key:q.key,kind:'line',src:v,x:q.x-Math.cos(q.a)*q.w,y:q.y-Math.sin(q.a)*q.w,dx:Math.cos(q.a),dy:Math.sin(q.a),len:q.len+q.w,w:q.w,t:0,big:1,skill:true,field:1})}else spot('v22'+q.key,v,q.x,q.y,q.r,q.at,{cc:q.cc,big:q.big,field:q.field})}
    let L=v.riftState?.leap;if(L)spot('rl'+v.id+':'+L.start,v,L.x,L.y,PR('riftknight').R.radius,L.land,{big:1,cc:1});
-   let F=v.anvilState?.flight;if(F)spot('af'+v.id+':'+F.start,v,v.x,v.y,300,T+(F.descending?.4:.9),{big:1,cc:1});
+   let F=v.anvilState?.flight;/* 选好落点之前看不见他，也就无从躲起 */if(F?.descending)spot('af'+v.id+':'+F.start,v,F.x,F.y,300,F.land,{big:1,cc:1});
    let G=v.greatswordState?.r;if(G){let a=G.angle??v.angle;add({key:'gr'+v.id+':'+G.start,kind:'line',src:v,x:v.x,y:v.y,dx:Math.cos(a),dy:Math.sin(a),len:360,w:90,t:Math.max(0,(G.chargeEnd??T)-T),big:1,skill:true})}
    let B=v.tracerState?.bomb;if(B&&B.target!==u&&B.state!=='fly')spot('tb'+v.id,v,B.x,B.y,PR('tracer').R.radius,B.fuseAt||T+1,{big:1});
    let D=v.v11State?.bomb;if(D&&dist(u,D)<760&&los(u,D))add({key:'db'+v.id+':'+D.started,kind:'spot',src:v,x:D.x,y:D.y,r:640,t:Math.max(0,D.at-T),big:1,skill:true,bomb:1})}

@@ -1,7 +1,7 @@
 /* Darius and Illaoi share the existing damage, cast, control and item services. */
 window.installV9Heroes=function(m,env){
  'use strict';
- const C=GAME_CONFIG,R=ChampionRules,core=m.core,now=env.time,units=env.units,alive=t=>t&&t.hp>0&&!(t.death>0),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),bonus=u=>Math.max(0,u.attack-u.baseAttack),state=u=>u.v9State??={},P=u=>C.heroParams[u.hero],rank=(u,g,k)=>R.rank(P(u)[g][k],u.skillRanks['QWER'.indexOf(g)]||1),foes=(u,p,r)=>m.nearby(p,r,t=>alive(t)&&t.team!==u.team&&['hero','minion','monster'].includes(t.type)&&!t.tentacle),lerp=(u,a,b)=>a+(b-a)*(u.level-1)/17;
+ const C=GAME_CONFIG,R=ChampionRules,core=m.core,now=env.time,units=env.units,alive=t=>t&&t.hp>0&&!(t.death>0),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),bonus=u=>Math.max(0,u.attack-u.baseAttack),state=u=>u.v9State??={},P=u=>C.heroParams[u.hero],rank=(u,g,k)=>R.rank(P(u)[g][k],u.skillRanks['QWER'.indexOf(g)]||1),foes=(u,p,r)=>m.nearby(p,r,t=>alive(t)&&t.team!==u.team&&['hero','minion','monster'].includes(t.type)&&!t.tentacle&&!(t.untargetable>0)),lerp=(u,a,b)=>a+(b-a)*(u.level-1)/17;
  // Resolve expiry at the point of use as well as during tick: input and unit updates can share a frame.
  function activeBleed(u,t){let b=t.dariusBleed?.[u.id];if(b&&(b.until<=now()||b.targetLife!==undefined&&b.targetLife!==(t._life||0))){delete t.dariusBleed[u.id];return null}return b}
  function expireRage(u){let z=state(u);if(z.raging&&!(z.rageUntil>now())){z.raging=false;z.rageUntil=0;m.recalc(u)}}

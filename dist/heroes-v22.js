@@ -123,6 +123,9 @@ window.installHeroesV22=function(m,env){
  // 参与击杀：默认算 10 秒内造成过伤害的英雄，端游英雄的被动可以用 takedownWindow 缩短
  core.on('UnitKilled',e=>{const t=units().find(v=>v.id===e.targetId);if(!hero(t)){if(['tower','inhibitor'].includes(t?.type))for(const u of units())if(u.type==='hero'&&alive(u)&&u.team!==t.team&&HERO[u.hero]?.razed&&(u.id===e.sourceId||now()-(t.attackers?.[u.id]??-99)<3))HERO[u.hero].razed(u,t);return}for(const u of units()){if(u.type!=='hero'||!alive(u)||u.team===t.team)continue;const own=!!DEF[u.hero],id=own?u.hero:u.chainState?.borrow?.hero;if(!DEF[id])continue;const kill=u.id===e.sourceId,since=now()-(t.attackers?.[u.id]??-99),win=HERO[id].takedownWindow||10;if(!kill&&!(since<win))continue;if(own)HERO[id].takedown?.(u,t,kill);HERO[id].ultTakedown?.(u,t,kill)}});
 
+ // 不随英雄本人推进的东西（劫的死亡印记等）：施放者死了也照样走
+ const world0=m.v11WorldTick;m.v11WorldTick=(...a)=>{world0?.(...a);for(const id of IDS)HERO[id].world?.()};
+
  // ---------- 供外部读取：血条资源、人机躲避、二段提示、缚链者借用 ----------
  const wielder=v=>DEF[v.hero]?v.hero:v.chainState?.borrow?.hero;
  m.v22={state:S,HERO,ids:IDS,is:id=>!!DEF[id],wielder,
