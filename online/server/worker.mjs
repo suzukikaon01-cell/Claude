@@ -24,8 +24,8 @@ export class Room extends DurableObject{
   const r=this.room;let p=r.players[id];
   if(!p){if(r.phase==='playing')return refuse('这一局已经开始了，等打完再加入');if(Object.keys(r.players).length>=10)return refuse('房间已经满 10 人');
    const count=t=>Object.values(r.players).filter(x=>x.team===t).length,team=count(0)<=count(1)?0:1;p=r.players[id]={pid:r.next++,name,team,role:ROLES.find(x=>!Object.values(r.players).some(y=>y.team===team&&y.role===x)),hero:null,summoners:['flash','heal'],online:true}}
-  p.name=name;p.online=true;if(!r.players[r.host])r.host=id;
-  const old=this.sockets.get(id);this.ctx.acceptWebSocket(server);server.serializeAttachment({id});this.sockets.set(id,server);if(old&&old!==server)try{old.close(4001,'在另一个页面打开了')}catch{}
+  p.name=name;p.online=true;p.left=false;if(!r.players[r.host])r.host=id;
+  const old=this.sockets.get(id);this.ctx.acceptWebSocket(server);server.serializeAttachment({id});this.sockets.set(id,server);if(old&&old!==server){this.send(old,{k:'error',fatal:true,text:'你在另一个页面打开了这个房间，这边已断开'});try{old.close(4001,'replaced')}catch{}}
   await this.save();await this.ctx.storage.deleteAlarm();
   if(this.notice){this.send(server,{k:'notice',text:this.notice})}
   if(q.get('v')!==CONFIG_VERSION)this.send(server,{k:'notice',text:'你的网页和联机服务器不是同一个版本，数值以服务器为准。刷新页面可以更新。'});
@@ -61,12 +61,12 @@ export class Room extends DurableObject{
   while(this.match===match){await wait(Math.max(1,next-Date.now()));const now=Date.now(),dt=Math.min(.25,(now-last)/1000);last=now;next=Math.max(next+step,now+step*.5);
    for(const [id,text]of match.advance(dt)){const ws=this.sockets.get(id);if(ws)this.send(ws,text)}
    if(match.humansOnline)seen=now;if(now-billed>=60000){const s=Math.round((now-billed)/1000),n=this.messages;billed=now;this.messages=0;this.ctx.waitUntil(this.meter().add(this.room.code,s,n).catch(()=>{}))}
-   if(match.ended&&!over)over=now+4000;if(over&&now>=over||now-seen>GONE_AFTER*1000||match.time>MAX_MATCH)break}
+   if(match.ended&&!over)over=now+4000;const everyoneLeft=Object.values(this.room.players).every(p=>p.left);if(everyoneLeft||over&&now>=over||now-seen>GONE_AFTER*1000||match.time>MAX_MATCH)break}
   this.match=null;this.ctx.waitUntil(this.meter().end(this.room.code,Math.round((Date.now()-billed)/1000),this.messages||0).catch(()=>{}));
   this.room.phase='lobby';for(const [id,p]of Object.entries(this.room.players))if(!p.online)delete this.room.players[id];this.pickHost();await this.save();this.share();if(!this.sockets.size)await this.ctx.storage.setAlarm(Date.now()+LOBBY_TTL)}
  pickHost(){const r=this.room;if(!r.players[r.host]?.online)r.host=Object.keys(r.players).find(id=>r.players[id].online)||r.host}
  async drop(id,ws,leave=false){if(this.sockets.get(id)!==ws)return;this.sockets.delete(id);const r=this.room,p=r?.players[id];if(!p)return;p.online=false;this.match?.disconnect(id);
-  if(leave){try{ws.close(4002,'left')}catch{}if(r.phase==='lobby')delete r.players[id]}this.pickHost();await this.save();this.share();if(!this.sockets.size&&!this.match)await this.ctx.storage.setAlarm(Date.now()+LOBBY_TTL)}
+  if(leave){p.left=true;try{ws.close(4002,'left')}catch{}if(r.phase==='lobby')delete r.players[id]}this.pickHost();await this.save();this.share();if(!this.sockets.size&&!this.match)await this.ctx.storage.setAlarm(Date.now()+LOBBY_TTL)}
  async webSocketClose(ws){const id=ws.deserializeAttachment()?.id;if(id)await this.drop(id,ws)}
  async webSocketError(ws){const id=ws.deserializeAttachment()?.id;if(id)await this.drop(id,ws)}
  async alarm(){if(this.sockets.size||this.match)return;this.room=null;await this.ctx.storage.deleteAll()}
