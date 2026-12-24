@@ -2,7 +2,7 @@
 // 只有这一个 Worker，不读写教务系统和 Dot 的任何东西；另有一个计量对象，限制每天用掉的免费额度。
 import {DurableObject} from 'cloudflare:workers';import {createMatch,SNAP,CONFIG_VERSION} from './match.mjs';
 const PROTOCOL=1;
-const DIGITS=6,GONE_AFTER=120,LOBBY_TTL=15*60*1000,MAX_MATCH=80*60,ROLES=['top','jungle','mid','adc','support'],DIFFICULTY=/^[a-z]{2,20}$/;
+const DIGITS=6,GONE_AFTER=60,LOBBY_TTL=15*60*1000,MAX_MATCH=80*60,ROLES=['top','jungle','mid','adc','support'],DIFFICULTY=/^[a-z]{2,20}$/;
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),today=()=>new Date().toISOString().slice(0,10);
 const clean=(v,n)=>String(v??'').replace(/[\u0000-\u001f<>&"'`]/g,'').trim().slice(0,n);
 const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
