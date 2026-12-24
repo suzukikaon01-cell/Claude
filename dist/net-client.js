@@ -9,7 +9,10 @@ const COUNTDOWN=new Set(['attackCd','stun','root','silence','slow','airborne','s
 const STRUCTURE=new Set(['tower','nexus','inhibitor']);
 
 // 音效在 game.js 初始化时就挂好了监听，这里先记下来，联机时由服务器转发的事件来触发
-for(const name of ['createHeroAudio','createCombatAudio']){const make=window[name];if(!make)continue;window[name]=(...args)=>{const api=make(...args);if(!api?.attach)return api;const attach=api.attach;api.attach=target=>{const isCore=typeof target?.on==='function',core=isCore?target:target?.core;if(!core)return attach.call(api,target);const spy=new Proxy(core,{get(o,k){if(k!=='on')return o[k];return(type,fn)=>{uiListeners.push([type,fn]);return o.on(type,fn)}}});return attach.call(api,isCore?spy:new Proxy(target,{get:(o,k)=>k==='core'?spy:o[k]}))};return api}}
+for(const name of ['createHeroAudio','createCombatAudio']){let make=window[name];const wrapped=(...args)=>{const api=make(...args);if(!api?.attach)return api;const attach=api.attach;
+ api.attach=target=>{const isCore=typeof target?.on==='function',core=isCore?target:target?.core;if(!core)return attach.call(api,target);const spy=new Proxy(core,{get(o,k){if(k!=='on')return o[k];return(type,fn)=>{uiListeners.push([type,fn]);return o.on(type,fn)}}});return attach.call(api,isCore?spy:new Proxy(target,{get:(o,k)=>k==='core'?spy:o[k]}))};return api};
+ // 本文件比音效脚本先加载，等它们定义好再包一层
+ Object.defineProperty(window,name,{configurable:true,enumerable:true,get:()=>make&&wrapped,set(v){make=v}})}
 
 Net.attach=b=>{g=b;const core=g.mechanics.core,on=core.on;
  // game.js 之后才挂上来的监听：分路任务会改数值，要排除；其余都是画面用的
