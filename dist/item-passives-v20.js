@@ -209,3 +209,18 @@ for(const[id,b]of Object.entries(B)){const it=C.items.find(i=>i.id===id);if(!it|
  it.passive=tx(it.passive);it.statText=fmt(it.stats);it.desc=it.statText+'；'+it.passive;for(const p of new Set([P,it.params]))if(p?.__description)p.__description=tx(p.__description);
  if(NAMED?.[id])NAMED[id]=NAMED[id].map(e=>Array.isArray(e)?e.map(tx):e)}
 })();
+/* V22 装备的范围伤害：技能的距离和范围是「端游数值 ×0.55」（C.lolSkillScale），装备却一直写着端游原始数值，看起来比技能大一圈。
+ * 这里按同一比例缩小、取整到 5。绕着自己身上烧的几件至少留到 200 码，不然够得着普攻的人反而烧不到。
+ * 只管会对敌人造成伤害（或随伤害落下）的范围；光环、治疗、护盾的范围和卢安娜找副目标的距离不变。 */
+(()=>{'use strict';const C=window.GAME_CONFIG;if(!C?.items||C.itemAreaV22)return;
+const S=C.lolSkillScale??.55,fit=(v,min=0)=>Math.max(min,Math.round(v*S/5)*5),SELF=200;
+const LIST={sunfire:{radius:SELF},C_6660:{radius:SELF},HOLLOW_RADIANCE:{radius:SELF,explosion_radius:0,champion_explosion_radius:0},ZEKES_CONVERGENCE:{radius:SELF},UNENDING_DESPAIR:{radius:SELF},
+ RAVENOUS_HYDRA:{radius:0,active_radius:SELF},C_3077:{cleave_radius:0,active_radius:SELF},PROFANE_HYDRA:{radius:0,active_radius:SELF},STRIDEBREAKER:{radius:0,active_radius:SELF},TITANIC_HYDRA:{radius:0},
+ BLAZE_REPEATER:{splash_radius:0},SEISMIC_GAUNTLET:{quake_radius:0},STORM_EDGE:{radius:0},STATIKK_SHIV:{range:0},luden:{radius:0},STORMSURGE:{radius:0},MALIGNANCE:{radius:0},ICEBORN_GAUNTLET:{radius:0}};
+const table=C.itemAreaV22={},NAMED=window.ItemPassivesV20?.NAMED,DEF=window.ItemSystem?.defaults||{};
+for(const [id,keys] of Object.entries(LIST)){const it=C.items.find(i=>i.id===id),swaps=[];
+ for(const [k,min] of Object.entries(keys)){const homes=[...new Set([C.itemParams?.[id],it?.params,DEF[id]])].filter(p=>Number.isFinite(p?.[k]));if(!homes.length)continue;const old=homes[0][k],now=fit(old,min);for(const p of homes)p[k]=now;(table[id]??={})[k]=[old,now];swaps.push([old,now])}
+ if(!it||!swaps.length)continue;const tx=v=>typeof v!=='string'?v:v.replace(/(\d+)(\s*码)/g,(all,n,unit)=>{const hit=swaps.find(([old])=>old===+n);return hit?hit[1]+unit:all});
+ it.passive=tx(it.passive);it.desc=tx(it.desc);for(const p of new Set([C.itemParams?.[id],it.params]))if(p?.__description)p.__description=tx(p.__description);
+ if(NAMED?.[id])NAMED[id]=NAMED[id].map(e=>Array.isArray(e)?e.map(tx):e)}
+})();
