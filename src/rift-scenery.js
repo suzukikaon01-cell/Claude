@@ -135,6 +135,42 @@ export function createScenery(scene,C){
      }
    }
  }
+ // 泉台与附近岩石合批。内侧地面保持接近零高度，避免遮挡英雄脚部。
+ for(const [team,p] of (M.fountains||[]).entries()){
+   const x=p.x,z=p.y,R=p.radius,f=tile(x,z),a=team?-Math.PI/4:Math.PI*.75;
+   const gem=team?0xff657d:0x4beeff,water=team?0x893455:0x127394,deep=team?0x371c39:0x0f3a54;
+   const gold=0xe6bd78,trim=0xb08452,steel=0x647487,shade=0x29364b;
+   const at=(r,t,h)=>[x+r*R*Math.cos(t),h,z+r*R*Math.sin(t)];
+   f.loft(x,z,64,[[-2,R,0],[.05,R,gold],[.1,R*.969,trim],[.12,R*.948,gem],[.15,R*.82,deep],
+     [.18,R*.812,gold],[.2,R*.52,shade],[.23,R*.51,gem],[.25,R*.49,deep],[.28,0,water]]);
+   for(let i=0;i<32;i++){
+     const t=a+i*TAU/32,w=TAU/32;
+     for(let j=0;j<2;j++){
+       const inner=j?.815:.522,outer=j?.938:.807,theta=t+j*w*.5;
+       let b=at(inner,theta+.006,.35),c=at(inner,theta+w-.006,.35);
+       let d=at(outer,theta+.005,.35),e=at(outer,theta+w-.005,.35);
+       const tone=[0x567180,0x526579,0x476072,0x617584][i%4];
+       f.tri(b,c,d,j?deep:tone);f.tri(d,c,e,j?water:tone,1.05);
+     }
+     let q=at(.89,t,.7),b=at(.87,t-.027,.7),d=at(.87,t+.027,.7);
+     f.tri(q,b,d,gold);f.tri(at(i%4?.85:.76,t,.7),b,d,i%4?gold:gem);
+     if(i%4===0){
+       const m=at(.19,t,1),n=at(i%8?.6:.75,t,1);
+       const b=at(.46,t-.13,1),d=at(.46,t+.13,1);
+       f.tri(m,b,n,gem);f.tri(m,d,n,deep);
+     }
+   }
+   // 远边三组晶柱和半月集水槽。向战场的一侧留空。
+   for(let i of [-1,0,1]){
+     let t=a+i*.86,[X,,Z]=at(.91,t,0),k=R/390*(i?.68:1);
+     f.loft(X,Z,8,[[0,77*k,0],[16*k,75*k,shade],[20*k,69*k,gold],[41*k,63*k,steel],[49*k,70*k,trim],[56*k,70*k,gold],[57*k,60*k,deep],[58*k,0,water]]);
+     f.loft(X,Z,6,[[56*k,0,0],[98*k,31*k,water],[162*k,27*k,gem],[213*k,0,0xd8ffff]],0,t);
+     for(let j of [-1,1]){
+       let [U,,V]=at(.94,t+j*.106,0);
+       f.loft(U,V,5,[[33*k,19*k,0],[82*k,16*k,trim],[141*k,0,gold,7*k]],0,t);
+     }
+   }
+ }
  for(const f of tiles.values()){
    if(!f.v.length)continue;
    const m=f.mesh(mat);scene.add(m);meshes.push(m);

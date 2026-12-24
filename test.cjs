@@ -133,3 +133,5 @@ require('./test-v22-stealth-view.cjs');
 require('./test-v22-untarget.cjs');
 require('./test-v22-wall-stuck.cjs');
 require('./test-v23-field.cjs');
+require('./test-v24-effects.cjs');
+require('./test-v24-nexus.cjs');

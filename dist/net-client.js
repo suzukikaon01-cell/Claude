@@ -27,10 +27,10 @@ Net.enter=(info,conn)=>{if(S)Net.leave(true);
  for(const k of ['pause','result','help','shop','heroInfo','lobby'])document.getElementById(k)?.classList.add('hidden');
  g.selectedMode=info.mode;g.selected=info.hero;window.GameModes.activate(info.mode);if(info.mode==='ARAM')window.GameModes.prepare(Math.random,info.hero);
  window.ConfigRuntime?.setState?.('playing');g.setup();
- const map=g.C.map;S.map=map;S.bases=map.bases;if(S.flip){map.bases=[map.bases[1],map.bases[0]];g.base=map.bases;const ms=g.modeRuntime.exportState();for(const p of ms.portals||[])if(p.team===0||p.team===1)p.team=1-p.team}
+ const map=g.C.map;S.map=map;S.bases=map.bases;S.fountains=map.fountains;if(S.flip){map.fountains=[S.fountains[1],S.fountains[0]];map.bases=[map.bases[1],map.bases[0]];g.base=map.bases;const ms=g.modeRuntime.exportState();for(const p of ms.portals||[])if(p.team===0||p.team===1)p.team=1-p.team}
  g.units=[];g.shots=[];g.fx=[];g.floating=[];g.feed=[];g.kills=[0,0];const old=g.player;old.hp=0;m.core.spatial.rebuild([]);
  override();g.state='waiting';Net.active=true;return S};
-Net.leave=silent=>{if(!S)return;const s=S;S=null;Net.active=false;for(const k of REBIND)g[k]=s.saved[k];for(const undo of s.methods.reverse())undo();s.map.bases=s.bases;g.base=s.bases;g.units=[];g.shots=[];g.fx=[];g.joystick={x:0,y:0};if(!silent)g.lobby()};
+Net.leave=silent=>{if(!S)return;const s=S;S=null;Net.active=false;for(const k of REBIND)g[k]=s.saved[k];for(const undo of s.methods.reverse())undo();s.map.fountains=s.fountains;s.map.bases=s.bases;g.base=s.bases;g.units=[];g.shots=[];g.fx=[];g.joystick={x:0,y:0};if(!silent)g.lobby()};
 Net.session=()=>S;Net.game=()=>g;
 
 const send=(...a)=>S?.conn.send(a);

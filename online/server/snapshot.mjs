@@ -13,7 +13,7 @@ const SKIP_DEEP=new Set(['event','claims','hitKeys','hits','affected','seen','da
 const PRIVATE=new Set(['itemState','gold','xp','runeState','runePage','roleQuest','reservedItem','skillPoints','dest','manualTarget','evolutionPoints','khEvolutionPoints']);
 // 敌方英雄在战争迷雾里时，记分板仍然要显示的内容
 const PUBLIC=new Set(['type','hero','team','name','title','level','k','d','a','cs','items','death','summoners','playerName','role','bounty','maxHp','fallenFx']);
-const EVENTS=['AttackStarted','AttackCancelled','AbilityCastStarted','AbilityInterrupted','AbilityCommitted','DamageApplied','UnitKilled','UnitRespawned','BleedApplied','TemporalDamageAmplified','MechEjected','MechCalled','LSPerfectCounter','LSSpiritLevelChanged','LSForesightEvaded','HOVModeEntered','HOVModeExited','XuefengVitalBroken','ClaudeFormChanged','ClaudeParry','ClaudeFinisher','ReloadStarted','ReloadCompleted','ProjectileAbsorbed','ProjectileReflected','ProjectileBlocked','UltimateStolen','TimeStopEnded','ChampionTakedown'];
+const EVENTS=['ItemEffect','RuneFeedback','ShieldApplied','HealingApplied','RuneFootwearGranted','RuneSummonerSwapped','RuneSkillPointGranted','RuneProjectileStarted','WardPlaced','AttackStarted','AttackCancelled','AbilityCastStarted','AbilityInterrupted','AbilityCommitted','DamageApplied','UnitKilled','UnitRespawned','BleedApplied','TemporalDamageAmplified','MechEjected','MechCalled','LSPerfectCounter','LSSpiritLevelChanged','LSForesightEvaded','HOVModeEntered','HOVModeExited','XuefengVitalBroken','ClaudeFormChanged','ClaudeParry','ClaudeFinisher','ReloadStarted','ReloadCompleted','ProjectileAbsorbed','ProjectileReflected','ProjectileBlocked','UltimateStolen','TimeStopEnded','ChampionTakedown'];
 // 建筑物一直画在小地图上，看不见时也要有数据
 const SOLID=new Set(['tower','nexus','inhibitor']);
 const DROP_EVENT=new Set(['id','time','type','castId','hitIndex','rawAmount','abilityInstanceId','effectId','sourceId','targetId']);
@@ -35,7 +35,7 @@ const both=text=>[text,mirror(text)];
 export function createEncoder(host){
  const g=host.g,table=new Map,shotTable=new Map,names=new Map,nameList=[];let seq=0,events=[],shotId=0,lastAreas='',areasAt=0,lastMode='',modeAt=0,lastCamps='',campsAt=0,lastStops='[]',stopsAt=0,lastItem='{"blessings":[],"bolts":[]}',itemAt=0,lastKills='',killsAt=0,live=new Map;
  const nameId=k=>{let i=names.get(k);if(i===undefined){i=nameList.length;names.set(k,i);nameList.push(k)}return i};
- for(const type of EVENTS)g.mechanics.core.on(type,e=>{if(events.length<600)events.push(e)});
+ for(const type of EVENTS)g.mechanics.core.on(type,e=>{if((type==='HealingApplied'||type==='ShieldApplied')&&!e.itemId&&!e.runeKey)return;if(events.length<600)events.push(e)});
  /** 任意值 → JSON 文本。单位和飞行物用编号代替，避免把整张关系图发出去 */
  function enc(v,depth=0){
   switch(typeof v){case'number':return Number.isFinite(v)?String(r3(v)):v>0?'{"$":1}':v<0?'{"$":-1}':'null';case'string':return JSON.stringify(v);case'boolean':return v?'true':'false';case'undefined':case'function':return'{"$":0}';case'object':break;default:return'null'}
