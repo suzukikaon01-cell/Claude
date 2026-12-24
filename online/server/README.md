@@ -64,6 +64,7 @@
     RIFT_FULL=1 node online/server/build.mjs ../test/play.mjs     # 多人带延迟随机操作
     RIFT_FULL=1 node online/server/build.mjs ../test/soak.mjs     # 打完整局，核对状态、胜负和内存
     node online/server/build.mjs ../test/profile.mjs              # 本机计算量，LATE=1 从后期开局
+    python3 online/test/versions.py . origin/gh-pages             # 发布前：改过的脚本有没有换 ?v=
     node online/server/build.mjs ../test/hash.mjs                 # 改了共用代码后，和改之前逐步比对结果是否完全一样
     node online/test/rooms.mjs ws://localhost:8791 http://localhost:8092   # 房间流程
 
