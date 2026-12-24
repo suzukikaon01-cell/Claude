@@ -3,7 +3,7 @@
  *   同一次普攻/技能同时命中的每个单位各判定一次；装备、符文和持续伤害不触发也不消耗；对建筑无效；流血不能暴击。
  * 龙神之剑：终极技能本身的伤害，以及终极技能持续期间自己的一切暴击（普攻和能暴击的技能），附带 30% 生命偷取，并把其中 15% 的伤害转换为真实伤害。
  *   不限时：直接读每个大招自己的状态，状态延长（源氏、易大师击杀）时跟着延长；瞬发大招只算大招伤害。缚链者借来的大招同样适用。
- *   转换在护甲结算之前进行：85% 按原类型结算，15% 单独按真实伤害结算；两部分都能吸血。装备触发、持续伤害、反弹伤害不算。 */
+ *   转换在护甲结算之前进行：85% 按原类型结算，15% 单独按真实伤害结算；两部分仅在命中敌方英雄时提供装备的额外吸血。装备触发、持续伤害、反弹伤害不算。 */
 (()=>{'use strict';
 const create=window.createItemEffects;if(!create)return;
 window.createItemEffects=function(env,m){
@@ -32,11 +32,13 @@ window.createItemEffects=function(env,m){
  const awake=(u,meta)=>own(u)&&(meta?.event?.index===3||ultActive(u)),ownCrit=meta=>meta.critical&&!meta.itemEffect&&!meta.delayed&&!meta.dot&&!meta.reflected&&!meta.reflection;
  // 先从暴击伤害里分出 15%，其余照常结算；分出的部分在命中确认后按真实伤害结算，会自己走一遍增伤
  function modifyOutgoing(u,t,value,type,meta={}){if(meta.dragonTrue)delete meta.dragonTrue;if(type!=='true'&&value>0&&ownCrit(meta)&&t?.team!==u?.team&&awake(u,meta)){meta.dragonTrue=value*P().awaken_true_ratio;value-=meta.dragonTrue}return base.modifyOutgoing?base.modifyOutgoing(u,t,value,type,meta)??value:value}
- // 范围技能、源氏横斩的吸血效率与普通生命偷取一致
- const vamp=(u,meta)=>m.vampEfficiency(u,meta);
+ // 真实伤害转换保留，装备的大招吸血只由英雄提供。
  function awakenHit(u,t,dealt,type,meta){if(!(dealt>0)||t.team===u.team||!live(u))return;
-  if(ownCrit(meta)&&(meta.dragonTrue!==undefined||awake(u,meta))){m.heal(u,dealt*P().awaken_lifesteal*vamp(u,meta),u,{lifesteal:true,itemId:ID});let part=meta.dragonTrue;delete meta.dragonTrue;
-   if(part>0&&live(t))m.deal(t,part,u,'true',{event:meta.event,itemEffect:true,itemId:ID,hitIndex:'dragon-true',dragonVamp:(P().awaken_lifesteal+(meta.basic&&type==='physical'?u.lifesteal||0:0))*vamp(u,meta)})}
+  if(ownCrit(meta)&&(meta.dragonTrue!==undefined||awake(u,meta))){
+   const scale=m.vampEfficiency(u,meta,t),bonus=m.heroVampTarget(u,t)?P().awaken_lifesteal:0;
+   if(bonus*scale>0)m.heal(u,dealt*bonus*scale,u,{lifesteal:true,itemId:ID});
+   const part=meta.dragonTrue;delete meta.dragonTrue;
+   if(part>0&&live(t))m.deal(t,part,u,'true',{event:meta.event,itemEffect:true,itemId:ID,hitIndex:'dragon-true',dragonVamp:(bonus+(meta.basic&&type==='physical'?u.lifesteal||0:0))*scale})}
   else if(meta.dragonVamp)m.heal(u,dealt*meta.dragonVamp,u,{lifesteal:true,itemId:ID})}
  // 流血总伤害：25～50（1～18 级线性）+ 25% 额外AD，施加时结算
  const bleedTotal=u=>{let p=P(),k=Math.max(0,Math.min(1,((u.level||1)-1)/17));return p.bleed_min+(p.bleed_max-p.bleed_min)*k+p.bleed_bonus_ad*Math.max(0,(u.attack||0)-(u.baseAttack??u.attack??0))};

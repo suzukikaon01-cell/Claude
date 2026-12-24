@@ -136,3 +136,4 @@ require('./test-v23-field.cjs');
 require('./test-v24-effects.cjs');
 require('./test-v24-nexus.cjs');
 require('./test-v25-towers.cjs');
+require('./test-v25-dragon.cjs');
