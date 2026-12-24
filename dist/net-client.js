@@ -83,6 +83,7 @@ function assign(u,k,raw){// 单个字段
  if(COUNTDOWN.has(k))delete u._until[k];
  if(FLAT.has(k)&&raw&&typeof raw==='object'&&!Object.keys(raw).length){u[k]&&typeof u[k]==='object'||(u[k]={});return}
  u[k]=dec(raw,u,k);
+ if(k==='fallenFx'){if(Array.isArray(raw))(u.v22State??={zones:[],fx:[],anim:null,sweep:null}).fx=dec(raw);return}
  if(k==='v22look'&&u._net!==S.info.unitId)(u.itemState??={}).v22=u.v22look;
  if(k==='manualTarget'&&u===S.me)S.targets=u.manualTarget}
 const FLAT=new Set(['itemState','runeState','roleQuest','championState','v9State','v11State','v22State','dioState','genjiState','hovState','longswordState','greatswordState','anvilState','xuefengState','claudeState','cassidyState','tracerState','chainState','riftState','emberState','illaoiState','summonerState']);
@@ -166,6 +167,7 @@ function play(t,step,dt){g.time=t;for(const f of g.fx)f.life-=step;for(const f o
  const my=g.player,list=[],caught=S.guess&&S.lastT!==S.guessT;S.guess=t>S.lastT+.02;S.guessT=S.lastT;// 刚才在推算、现在收到了新消息
  for(const u of S.all){
   for(const k in u._until){const e=u._until[k];u[k]=e===-1?Infinity:Math.max(0,e-t)}if(u._cd){const c=u.cd?.length===u._cd.length?u.cd:u.cd=u._cd.slice();for(let i=0;i<c.length;i++)c[i]=Math.max(0,u._cd[i]-t)}
+  const left=u.v22State?.fx;if(left?.length&&left.some(f=>t-f.start>=f.life))u.v22State.fx=left.filter(f=>t-f.start<f.life);// 放完的特效自己收掉，不等服务器
   if(u.team===my?.team||u._shown||STRUCTURE.has(u.type)){u._team=u.team===my?.team;const ox=u.x,oy=u.y;place(u,t);if(u===S.me)predict(u,dt);else settle(u,ox,oy,caught,dt);u.renderPreviousX=u.x;u.renderPreviousY=u.y;if(u.pendingAttack&&u.pendingAttack.remaining===undefined)u.pendingAttack.remaining=u.attackAnim||0;if(u.pendingCast)u.pendingCast.remaining=u.castWindup||0;list.push(u)}else if(u.type==='hero'){u.x=u.y=-99999;list.push(u)}}
  g.units=list;const shots=[];for(const p of S.shots.values()){place(p,t);if(p._seg.length)shots.push(p)}g.shots=shots;
  g.fx=g.fx.filter(f=>f.life>0);g.floating=g.floating.filter(f=>f.life>0);g.feed=g.feed.filter(f=>t-f.t<5).slice(-4);

@@ -12,7 +12,7 @@ const SKIP_DEEP=new Set(['event','claims','hitKeys','hits','affected','seen','da
 // 只有英雄本人需要的内容
 const PRIVATE=new Set(['itemState','gold','xp','runeState','runePage','roleQuest','reservedItem','skillPoints','dest','manualTarget','evolutionPoints','khEvolutionPoints']);
 // 敌方英雄在战争迷雾里时，记分板仍然要显示的内容
-const PUBLIC=new Set(['type','hero','team','name','title','level','k','d','a','cs','items','death','summoners','playerName','role','bounty','maxHp']);
+const PUBLIC=new Set(['type','hero','team','name','title','level','k','d','a','cs','items','death','summoners','playerName','role','bounty','maxHp','fallenFx']);
 const EVENTS=['AttackStarted','AttackCancelled','AbilityCastStarted','AbilityInterrupted','AbilityCommitted','DamageApplied','UnitKilled','UnitRespawned','BleedApplied','TemporalDamageAmplified','MechEjected','MechCalled','LSPerfectCounter','LSSpiritLevelChanged','LSForesightEvaded','HOVModeEntered','HOVModeExited','XuefengVitalBroken','ClaudeFormChanged','ClaudeParry','ClaudeFinisher','ReloadStarted','ReloadCompleted','ProjectileAbsorbed','ProjectileReflected','ProjectileBlocked','UltimateStolen','TimeStopEnded','ChampionTakedown'];
 // 建筑物一直画在小地图上，看不见时也要有数据
 const SOLID=new Set(['tower','nexus','inhibitor']);
@@ -73,7 +73,9 @@ export function createEncoder(host){
  function capture(hz,eyes){// 每次快照只扫一遍世界，所有玩家共用
   seq++;const time=g.time,units=g.units;live=new Map;for(const u of units)live.set(u.id,u);
   for(const u of units){let t=table.get(u.id),due=true;if(!t)table.set(u.id,t={fields:new Map,last:0,lastPub:0,lastMotion:0,motion:null,vis:[false,false],hp:0,act:null});
-   else if(eyes){const slot=seq+salt(u.id);t.far=!eyes.some(e=>e&&(e.x-u.x)**2+(e.y-u.y)**2<WATCH*WATCH);if(u.type==='hero')due=!t.far||slot%FAR_EVERY===0;else due=t.far?slot%FAR_EVERY===0:slot%3===0||u.hp!==t.hp||u.pendingAttack!==t.act}t.due=due;if(due&&u.type!=='hero'){t.hp=u.hp;t.act=u.pendingAttack}let light=false;if(due&&u.type==='hero'&&t.fields.size&&!t.far){const act=u.pendingCast||u.pendingAttack||null,busy=act!==t.act||Math.abs(u.hp-t.hp)>1||t.cds!==u.cd?.reduce((n,v)=>n+(v>0),0);light=!busy&&(seq+salt(u.id))%2===1;t.act=act;t.hp=u.hp;t.cds=u.cd?.reduce((n,v)=>n+(v>0),0)}if(due||!t.far||u.type==='hero')scan(u,t,time,hz,!due,light)}
+   else if(eyes){const slot=seq+salt(u.id);t.far=!eyes.some(e=>e&&(e.x-u.x)**2+(e.y-u.y)**2<WATCH*WATCH);if(u.type==='hero')due=!t.far||slot%FAR_EVERY===0;else due=t.far?slot%FAR_EVERY===0:slot%3===0||u.hp!==t.hp||u.pendingAttack!==t.act}t.due=due;if(due&&u.type!=='hero'){t.hp=u.hp;t.act=u.pendingAttack}let light=false;if(due&&u.type==='hero'&&t.fields.size&&!t.far){const act=u.pendingCast||u.pendingAttack||null,busy=act!==t.act||Math.abs(u.hp-t.hp)>1||t.cds!==u.cd?.reduce((n,v)=>n+(v>0),0);light=!busy&&(seq+salt(u.id))%2===1;t.act=act;t.hp=u.hp;t.cds=u.cd?.reduce((n,v)=>n+(v>0),0)}if(due||!t.far||u.type==='hero')scan(u,t,time,hz,!due,light);
+   // 阵亡英雄留下的特效（劫死后印记照样引爆）：看不见他的人也要能看到
+   if(due&&u.type==='hero'&&u.v22State?.fx)set(t,'fallenFx',!(u.hp>0)||u.death>0?enc(u.v22State.fx,2):'0')}
   for(const id of table.keys())if(!live.has(id))table.delete(id);
   const shots=[];for(const p of g.shots){if(!(p.life>0))continue;if(!p._net){p._net=++shotId;const o={};for(const k in p)if(!['x','y','life','event','hits','_net','distance','waitRemaining','basic','loan'].includes(k)&&!SKIP_DEEP.has(k)&&p[k]!==undefined&&typeof p[k]!=='function')o[k]=p[k];o.basic=!!p.basic;shotTable.set(p._net,{born:seq,text:enc(o,1),px:p.x,py:p.y,dyn:'',motion:null,lastMotion:0})}
    const t=shotTable.get(p._net);const proxy={id:p._net,x:p.x,y:p.y,renderPreviousX:t.px+(p.x-t.px),renderPreviousY:p.y,angle:0};
