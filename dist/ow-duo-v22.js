@@ -2,6 +2,7 @@
  * 技能机制、连招节奏、前后摇、持续时间、冷却、弹药、能量按《守望先锋》5v5 数值；造型、台词是本作自己画的、自己写的。
  * 换算：1 米 = 48 码；伤害、生命按本作同类英雄的档位折算，同一英雄各招之间的伤害比例和原作一致。
  * 原作击退写的是初速度，这里折成距离：初速度 × 0.15 秒。
+ * 距离都从自己的中心算到目标身体边缘：横斩 4.3 米 = 206 码（近战里最长，端游 175 射程的英雄是 185），重劈 6.8 米 = 326 码。
  * 按键：斩仇 普攻 = 三连斩，Q = 旋风疾步，W = 招架姿态（举着按普攻 = 锋锐剑气），E = 飞空斩击，R = 斩地巨剑；
  *       安燃 普攻 = 朱雀扇，Q = 煽火风，W = 怒炎冲，E = 熠闪舞，R = 朱羽焚（活着）/ 朱魂返（阵亡后 5 秒内）。
  * 威能（局内二选一的升级）不做。原作没有公布、按画面估的值：横斩角度、重劈宽度、煽火风角度、锋锐剑气射程、斩地巨剑「直接命中」的宽度。 */
@@ -9,8 +10,8 @@
 const M=48,rad=d=>d*Math.PI/180,push=v=>Math.round(v*M*.15);
 const DEF={
 vendetta:{name:'斩仇',title:'琥珀重剑',role:'近战战士',kind:'FIGHTER',res:'NONE',color:'#ffab45',tag:'三连重剑 · 招架攒势 · 无视屏障的劈地一剑',hit:'heavy',
- stats:[640,108,0,0,62,4.2,36,4.8,32,2.05,1.36,.035,8,.75,0,0,216,184],
- P:{swing:[.54,.44,1.22],windup:[.2,.1,.65],recovery:[.1,.1,.5],ad_ratio:[1,1,2.667],window:.9,cone:rad(120),heavy_range:Math.round(6.8*M)-22,heavy_width:96,lunge:Math.round(4.6*M),
+ stats:[640,108,0,0,62,4.2,36,4.8,32,2.05,1.36,.035,8,.75,0,0,216,206],
+ P:{swing:[.54,.44,1.22],windup:[.2,.1,.65],recovery:[.1,.1,.5],ad_ratio:[1,1,2.667],window:.9,cone:rad(120),heavy_range:Math.round(6.8*M),heavy_width:96,lunge:Math.round(4.6*M),
   as_to_ad:.5,stack_max:5,stack_as:.05,stack_ms:.03,stack_duration:7.5},
  Q:{cooldown:[10,10,10,10,10],range:Math.round(11.4*M),duration:.6,width:60,radius:Math.round(6.5*M),core:Math.round(3.5*M),edge:.5,damage:[95,125,155,185,215],bonus_ad_ratio:.9,push_hit:push(17.7),push_spin:push(5.8),push_time:.15,recovery:.75,clash:1.7},
  W:{cooldown:[0,0,0,0,0],energy:100,raise:30,regen:9,regen_delay:.75,arc:rad(106.3),reduction:.75,absorb_hp_ratio:250/275,slow:.3,minimum:.34,again:.5,
@@ -64,7 +65,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   cleave(u,main,a,n,value,e,crit){const hit=main?[main]:[];for(const v of foes(u,u,n<2?u.range:VP().P.heavy_range))if(v!==main&&this.inSwing(u,v,a,n)&&m.deal(v,value,u,'physical',{event:e,once:true,hitIndex:'cleave'+v.id,abilityId:'passive',critical:crit,displayCritical:crit||n===2}))hit.push(v);
    // 竖直劈斩把正在跃起的敌人打落
    if(n===2)for(const v of hit)if(v.displacement?.type==='LEAP'&&v.displacement.sourceId===v.id&&!v.committedDash&&!core.has(v,'CC_IMMUNITY')){v.displacement=null;fx(u,{kind:'cut',x:v.x,y:v.y,a:Math.PI/2,r:60,life:.25})}
-   this.tally(u,hit.filter(v=>!structure(v)));fx(u,{kind:n===2?'heavy':'saber',a,r:n===2?VP().P.heavy_range+22:u.range+26,w:VP().P.heavy_width,cone:VP().P.cone,flip:n,life:n===2?.34:.22});return hit},
+   this.tally(u,hit.filter(v=>!structure(v)));fx(u,{kind:n===2?'heavy':'saber',a,r:n===2?VP().P.heavy_range+4:u.range+4,w:VP().P.heavy_width,cone:VP().P.cone,flip:n,life:n===2?.34:.22});return hit},
   advance(u,n){const s=S(u),p=VP().P;s.combo=(n+1)%3;s.comboUntil=now()+p.recovery[n]/this.pace(u)+p.window;s.plunge=false},
   // 面前没有敌人时也能挥剑，照样推进连击（先空挥两下，把竖直劈斩留给近身的敌人）
   whiff(u,a,n=this.stage(u)){const s=S(u),p=VP().P,k=this.pace(u);if(!alive(u)||core.hardLocked(u)||u.attackCd>EPS||u.pendingAttack||u.castWindup>0||s.whiff)return false;s.whiff={n,a,at:now()+p.windup[n]/k,event:m.event(u,'attack')};s.swing={n,start:now(),wind:p.windup[n]/k,dur:p.swing[n]/k};s.comboUntil=now()+p.swing[n]/k+p.window;s.combo=n;u.attackCd=p.swing[n]/k;u.angle=a;{const w=p.windup[n]/k,stand=p.swing[n]/k*(C.lolFeelV21?.plantPct?.vendetta||0);if(stand>0)m.plant?.(u,now()+w-stand,stand)}core.emit('AttackStarted',u,null,{castId:s.whiff.event.castId,windup:p.windup[n]/k,interval:p.swing[n]/k,attackForm:'MELEE'});return true},
