@@ -70,11 +70,12 @@ function apply(b,U,I){const H=U.hero,A=b.arms||[],body=b.body;if(!body||!A[1])re
  else if(U.castWindup>0&&U.pendingCast&&(st==='rifle'||st==='wrist')&&own.level?.(H,U.pendingCast.i)!==false){p.ra=1.52;p.rz=st==='rifle'?-.12:0;p.la=st==='rifle'?1.5:.2;p.lz=st==='rifle'?.5:-.4;p.wr=.03;p.draw=1}
  else if(U.castWindup>0&&U.pendingCast&&(st==='bow'||st==='cannon')){p.la=1.55;p.wl=0;p.yaw=st==='bow'?.25:0;if(st==='bow'){p.ra=1.5;p.rz=-.3;p.draw=1}else p.tilt=U.pendingCast.i===2?0:.6}
  else if(U.castWindup>0&&U.pendingCast){p.ra=1.9;p.rz=.3;p.lean=.06}
- else if(at>=0&&at<aw+ar){if(P.key!==tl.started){P.key=tl.started;P.flip=!P.flip}strikePose(p,st,at<aw?at/aw:1+(at-aw)/ar,P.flip)}
+ else if(at>=0&&at<aw+ar){if(P.key!==tl.started){P.key=tl.started;P.flip=!P.flip}const k=at<aw?at/aw:1+(at-aw)/ar;if(!own.strike?.(H,p,S,k,tl,I))strikePose(p,st,k,P.flip)}
+ else own.ready?.(H,p,S,I);/* 强化普攻待发时的架势 */
  const flip=own.flip?.(H,S,I)||0;/* 倒立：0 正着，1 头朝下，整个人抬高到手里的武器正好点地 */
  body.rotation.x=p.lean*(1-flip);body.rotation.z=Math.PI*flip;body.rotation.y=fy+p.yaw;body.position.set(0,body.position.y+.7*br+p.dy*(1-flip)+(P.flipLift||80)*flip,p.dz);
  A[1].rotation.set(p.ra,0,p.rz);A[0].rotation.set(p.la,0,p.lz);
- if(W[1])W[1].rotation.set(p.wr,0,0);if(W[0])W[0].rotation.set(p.wl,0,0);
+ if(W[1])W[1].rotation.set(p.wr,p.wy||0,0);if(W[0])W[0].rotation.set(p.wl,0,0);
  // 随身部件
  const run=U.moving||U.dest?1:0,sway=Math.sin(I*3)*.12;
  (P.ribbons||[]).forEach((g,i)=>{g.rotation.x=-.15-.35*run+Math.sin(I*3.4+i)*.16;g.rotation.z=Math.sin(I*2.3+i*1.4)*.12});
@@ -91,7 +92,8 @@ function apply(b,U,I){const H=U.hero,A=b.arms||[],body=b.body;if(!body||!A[1])re
  if(P.muzzle)P.muzzle.scale.setScalar(.4+1.9*p.fire);
  const hot=own.glow?own.glow(H,S,I,p,U):.4;own.pose?.(H,P,p,S,I,U);
  for(const g of P.glow)g.emissiveIntensity=.45+hot+.1*Math.sin(I*4)}
-window.HeroesV22Models={has:id=>!!BUILD[id],apply};
+// 自己带整套挥击动作的普攻，不再套用“武器伸到目标身上”的通用贴合
+window.HeroesV22Models={has:id=>!!BUILD[id],apply,ownStrike:u=>!!OWNER[u.hero]?.swinging?.(u)};
 
 // ═════════ 弹道 ═════════
 const lw=(v,s)=>Math.max(v/s,v*.6);
