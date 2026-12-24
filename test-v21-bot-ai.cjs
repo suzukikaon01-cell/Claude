@@ -14,6 +14,9 @@ for(const id of ALL)test(id+'：能连续出手，至少用出两种技能，战
  for(const e of o.log)if(e.k!=='a')used.add(e.k);
  assert(o.dmg>300,'伤害 '+Math.round(o.dmg));assert(used.size>=(['zarya','ana','genji','great_sword'].includes(id)?1:2),'技能 '+[...used]);assert(worst<1.2,'最长发呆 '+worst.toFixed(2));assert.equal(o.m.core.stats().observerErrors,0)});
 
+test('刚丢失视野时先朝最后看到的位置追，约 1.2 秒后才放弃；残血不追',()=>{const o=duel('garen',{d:520});o.run(.3);const seen={x:o.u.x,y:o.u.y},d0=Math.hypot(o.b.x-seen.x,o.b.y-seen.y);o.u.invisible=9;o.run(.4);assert.equal(o.b.aiBranch,'search');assert(Math.hypot(o.b.x-seen.x,o.b.y-seen.y)<d0-40,'没有靠近最后看到的位置');o.run(1.2);assert.notEqual(o.b.aiBranch,'search');
+ const w=duel('garen',{d:520});w.run(.3);w.b.hp=w.b.maxHp*.4;w.u.invisible=9;w.run(.3);assert.notEqual(w.b.aiBranch,'search')});
+
 // ---------- 连招 ----------
 test('亚索：E 途中接 Q；第三段旋风吹起后立刻接 R',()=>{const o=duel('yasuo');o.run(9);let eq=o.log.find((e,i)=>e.k==='Q'&&e.dash===2);assert(eq,'E 途中没有接 Q');let r=o.log.find(e=>e.k==='R');assert(r&&r.lock>0,'R 要在目标被击飞时放')});
 test('卡兹克：跃击落地前接 Q',()=>{const o=duel('khazix',{hp:2600});o.u.hp=1500;o.run(3);let i=o.log.findIndex(e=>e.k==='E');assert(i>=0);let q=o.log.slice(i+1).find(e=>e.k==='Q');assert(q&&q.t-o.log[i].t<.7,'E→Q 间隔 '+(q&&q.t-o.log[i].t))});
