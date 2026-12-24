@@ -48,6 +48,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   own:u=>u.hero==='vendetta'&&!lent(u),
   energy:u=>S(u).energy??VP().W.energy,
   stacks(u){const s=u.v22State;return s&&s.stackUntil>now()?s.stacks||0:0},
+  badge(u){return this.stacks(u)+'/'+VP().P.stack_max},
   pace(u){return 1+VP().P.stack_as*this.stacks(u)},
   // 连击进行到第几下：0、1 横斩，2 竖直劈斩；隔太久没接上就从头来
   stage(u){const s=S(u);return s.plunge?2:(s.combo||0)&&now()<=(s.comboUntil||0)+EPS?s.combo:0},
@@ -185,6 +186,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   // 命中积累进度（100% 点燃）；已经在燃烧的目标改为延长燃烧，最多回到 3 秒
   ignite(u,t,amount,full=false){if(!alive(t)||structure(t))return;const s=S(u),p=AP().P,T=now(),k=(s.marks??={})[t.id]??={p:0,burn:0,hot:0,next:0},g=full?1:amount*(this.tank(t)?p.tank:1);k.at=T;
    if(k.burn>T){k.burn=Math.min(T+p.burn,k.burn+g*p.burn);return}k.p+=g;if(k.p>=1-1e-6){k.p=0;k.burn=T+p.burn;k.start=T;k.next=T+p.tick;fx(u,{kind:'ignite',x:t.x,y:t.y,life:.4});core.emit('IgnitionApplied',u,t,{})}},
+  badge(u){const T=now();return'燃烧 '+Object.values(u.v22State?.marks||{}).filter(k=>k.burn>T).length},
   burnDps(u){const p=AP().P;return lvl(u,p.burn_base)+p.burn_ad_ratio*(u.attack||0)},
   // 燃烧由世界时钟推进：安燃阵亡后火还会烧完
   burnStep(u){const s=u.v22State,p=AP().P,T=now();for(const id of Object.keys(s.marks)){const k=s.marks[id],t=units().find(v=>String(v.id)===id);if(!alive(t)){delete s.marks[id];continue}while(k.burn>0&&k.next<=T+EPS&&k.next<=k.burn+EPS){k.next+=p.tick;m.deal(t,this.burnDps(u)*p.tick*(k.hot>T?p.hot:1),u,'physical',{delayed:true,abilityId:'passive',burn:true});if(!alive(t))break}if(k.burn>0&&k.burn<=T)k.burn=0;if(!k.burn&&T-k.at>=p.fade)delete s.marks[id]}},
@@ -218,7 +220,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   fresh(u){m.recalc(u);if(!(u.hp>0)&&learned(u,3)&&this.own(u)){S(u).ember={start:now(),until:now()+AP().R.soul_window,x:u.x,y:u.y,cast:null};K.zone(u,{kind:'ember',x:u.x,y:u.y})}},
   deadReady(u,i=3){const z=u?.hero==='anran'&&u.v22State?.ember;return!!z&&i===3&&!(u.hp>0)&&u.death>0&&!z.cast&&now()<=z.until+EPS&&!((u.cd?.[3]||0)>EPS)},
   // 复活提示（显示在“你已阵亡”上方）和人机的判断：附近敌人太多又没有队友时不原地归来
-  deadNote(u){const z=u.v22State?.ember;if(!z)return'';if(z.cast)return`<b>朱魂返 · ${Math.max(0,z.cast.until-now()).toFixed(1)} 秒后原地归来</b><br>`;return this.deadReady(u)?`<b>按 R 原地归来（${Math.max(0,z.until-now()).toFixed(1)} 秒内）</b><br>`:''},
+  deadNote(u){const z=u.v22State?.ember;if(!z)return'';if(z.cast)return`<b>朱魂返 · ${Math.max(0,z.cast.until-now()).toFixed(1)} 秒后原地归来</b><br>`;return this.deadReady(u)?`<b>按大招（R）原地归来（${Math.max(0,z.until-now()).toFixed(1)} 秒内）</b><br>`:''},
   deadThink(u){if(!this.deadReady(u))return;const z=u.v22State.ember;if(now()<z.start+.7)return;const near=units().filter(v=>v.type==='hero'&&alive(v)&&dist(v,z)<650),foesN=near.filter(v=>v.team!==u.team).length,pals=near.length-foesN;if(foesN<=pals+1||now()>z.until-.4&&foesN<=pals+2)this.rekindle(u)},
   rekindle(u){if(!this.deadReady(u))return false;const z=S(u).ember,r=AP().R,T=now();z.cast={start:T,until:T+r.soul_cast};z.event=m.event(u,3);u.death=Math.max(u.death,r.soul_cast+.5);m.sfx?.(u,'soul');core.emit('AbilityCommitted',u,u,{castId:z.event.castId,abilityId:3});return true},
   revive(u){const z=S(u).ember,r=AP().R;u.death=0;u.hp=1;m.clearTransient(u);u.x=z.x;u.y=z.y;u._life=(u._life||0)+1;delete u._killedLife;u.attackers={};u.hp=u.maxHp*r.soul_hp;u.mp=u.maxMana;core.settle(u);core.spatial.update(u);core.emit('UnitRespawned',u,u,{rekindled:true});u.cd[3]=m.abilityCooldown(u,3);S(u).reborn=now();this.blast(u,z.event,r.soul_scale,true)},
