@@ -1,0 +1,8 @@
+{
+  "name": "rift-online-bench",
+  "main": "dist/bench-worker.js",
+  "compatibility_date": "2026-12-01",
+  "no_bundle": true,
+  "durable_objects": {"bindings": [{"name": "BENCH", "class_name": "Bench"}]},
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["Bench"]}]
+}

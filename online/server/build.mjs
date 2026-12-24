@@ -1,0 +1,24 @@
+// 把网页版的对战逻辑打包成服务器能跑的一个文件。
+// 直接读取 dist/index.html 里的脚本顺序，新增英雄或装备脚本会自动带上，不用另外维护清单。
+// 用法：node online/server/build.mjs（esbuild 随 wrangler 一起装好，见 README）
+import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';import {createRequire} from 'node:module';
+const here=path.dirname(fileURLToPath(import.meta.url)),root=path.resolve(here,'../..'),dist=path.join(root,'dist');
+const require=createRequire(process.env.ONLINE_TOOLS?path.join(process.env.ONLINE_TOOLS,'x.js'):import.meta.url),esbuild=require('esbuild');
+// 只负责画面、声音和菜单的脚本，服务器不需要
+const SKIP=new Set(['renderer','hero-pose-v20','heroes-v22-models','lol-heroes-v22-models','ow-heroes-v22-models','v8-ui','runes-sync-v19','audio-v10','hero-voices-v22','hero-sounds-v22','fullscreen-v20','scroll-v20','scoreboard-v20','death-recap-v20','skill-fx-v21','map-debug-v14']);
+export function scripts(){const html=fs.readFileSync(path.join(dist,'index.html'),'utf8');return [...html.matchAll(/<script src="([\w./-]+)\.js(?:\?[^"]*)?"/g)].map(m=>m[1]).filter(n=>!SKIP.has(n)&&!n.startsWith('net-'))}
+const names=scripts(),body=names.map(n=>'// ---- '+n+'.js\n{\n'+fs.readFileSync(path.join(dist,n+'.js'),'utf8')+'\n}\n').join('');
+const globals=new Set;for(const m of body.matchAll(/window\.([A-Za-z_$][\w$]*)\s*(?:=(?!=)|\?\?=|\|\|=)/g))globals.add(m[1]);
+// 各脚本之间互相引用的全局名字，在服务器上统一改成从这一局自己的 window 里取
+const define=Object.fromEntries([...globals].map(g=>[g,'window.'+g]));
+const HOST=['document','location','sessionStorage','localStorage','performance','requestAnimationFrame','cancelAnimationFrame','alert','navigator','matchMedia','Image','AudioContext','devicePixelRatio','setTimeout','clearTimeout','setInterval','clearInterval'];
+const source='export function createSim(window){\nconst {'+HOST.join(',')+'}=window;\n'+body+'\nreturn window;\n}\n';
+const configVersion=JSON.parse(fs.readFileSync(path.join(dist,'config/current.json'),'utf8')).version;
+export async function build({outdir=path.join(here,'dist'),minify=true,entry='worker.mjs'}={}){
+ fs.mkdirSync(outdir,{recursive:true});
+ const result=await esbuild.build({entryPoints:[path.join(here,entry)],bundle:true,format:'esm',target:'es2024',platform:'neutral',external:['cloudflare:*'],outfile:path.join(outdir,entry.replace(/\.mjs$/,'.js')),minifySyntax:minify,minifyWhitespace:minify,charset:'utf8',logLevel:'warning',logOverride:{'duplicate-object-key':'silent'},metafile:true,
+  plugins:[{name:'rift-sim',setup(b){b.onResolve({filter:/^rift-sim$/},()=>({path:'rift-sim',namespace:'rift'}));b.onLoad({filter:/.*/,namespace:'rift'},async()=>{
+   const t=await esbuild.transform(source,{define,loader:'js',format:'esm',charset:'utf8',logLevel:'error'});return{contents:t.code+'\nexport const CONFIG_VERSION='+JSON.stringify(configVersion)+';',loader:'js'}})}}]});
+ return {files:Object.entries(result.metafile.outputs).map(([f,o])=>[f,o.bytes]),scripts:names.length};
+}
+if(process.argv[1]===fileURLToPath(import.meta.url))console.log(await build({entry:process.argv[2]||'worker.mjs'}));
