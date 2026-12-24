@@ -163,6 +163,8 @@ hero('jinx',({t,go,step})=>{assert(go());step(1.2);assert(t.hp<1e5)});
 hero('caitlyn',({t,go,step})=>{assert(go());step(.8);assert.equal(t.hp,1e5,'aiming');step(.9);assert(t.hp<1e5)});
 hero('ezreal',({t,go,step})=>{assert(go());step(.8);assert.equal(t.hp,1e5,'windup');step(.6);assert(t.hp<1e5)});
 hero('dmon',({u,t,m,go,step})=>{assert(go());assert(u.shield>200,'overhealth on cast');step(1.3);assert.equal(t.hp,1e5,'windup');step(.5);let hp=t.hp;assert(hp<1e5);assert(m.core.statuses(t,'DAMAGE_TAKEN_UP').length);m.deal(t,1000,u,'true',{});assert(hp-t.hp>1190,'amplified')});
+hero('vendetta',({u,t,go,step})=>{assert(go());step(1);assert.equal(t.hp,1e5,'charging');assert(!u.cd[1],'own W free');step(1.5);assert(go());step(.1);assert(t.hp<1e5);const hp=t.hp;step(3);assert.equal(t.hp,hp,'one slash')});
+hero('anran',({u,t,go,step})=>{assert(go());step(.8);assert.equal(t.hp,1e5,'rising');step(.3);assert(go());step(.6);assert(t.hp<1e5);const hp=t.hp;step(1);assert(t.hp<hp,'burning')});
 hero('chainbreaker',({u,t,a,S,go,step})=>{
  assert.equal(t.skills[3].stolenFrom,'lux');assert.notEqual(u.skills,t.skills);assert(go());step(1.15);
  assert.equal(t.hp,99525);assert.equal(t.chainState.stolen.hero,'lux');assert(!S.borrow)
