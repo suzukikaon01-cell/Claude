@@ -135,12 +135,13 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
   arrived(u,d){const s=S(u),p=Pr(u).E;if(d.abilityId===2&&s.dive){const {t,event}=s.dive;s.dive=null;if(foe(u,t)&&dist(u,t)<110){fx(u,{kind:'cut',x:t.x,y:t.y,a:u.angle,r:66});strike(u,t,at(p.recast_damage,u,2)+p.recast_ad_ratio*tad(u,2)+p.recast_ap_ratio*ap(u),2,event,'e2');follow(u,t)}}},
   projectile(u,p,t){const q=Pr(u).E;if(!strike(u,t,power(u,2,q),2,p.event,'e1'))return;S(u).mark={t,until:now()+q.mark,start:now()};fx(u,{kind:'ring',x:t.x,y:t.y,r:34,life:.3})},
   expire(u,p){if(p.v22==='flip'&&p.smoke)S(u).mark={x:p.smoke.x,y:p.smoke.y,until:now()+Pr(u).E.mark,start:now()}},
-  landed(u,t,i){const s=S(u),p=Pr(u).P;if(!hero(t)||s.kama)return;const c=polar(t,ang(t,u),Math.min(p.offset,dist(t,u)));s.ring={x:c.x,y:c.y,r:p.ring,start:now(),until:now()+p.ring_duration}},
+  leave(u){const s=S(u),p=Pr(u).P,T=now();s.ring=null;s.kama={until:T+p.window,start:T};s.hunt=T+p.speed_duration;fx(u,{kind:'ring',x:u.x,y:u.y,r:46,life:.35})},
+  landed(u,t,i){const s=S(u),p=Pr(u).P;if(!hero(t)||s.kama)return;const q=Pr(u).Q;if(i===0&&dist(u,t)>q.range-q.tip)return this.leave(u);/* 超远 Q（末端，会减速的那一段）命中直接算出圈 */const c=polar(t,ang(t,u),Math.min(p.offset,dist(t,u)));s.ring={x:c.x,y:c.y,r:p.ring,start:now(),until:now()+p.ring_duration}},
   extraEnergy(u){return S(u).zones.some(z=>z.kind==='smoke'&&!z.done)?Pr(u).W.extra_energy:0},
   tick(u,dt){const s=S(u),T=now(),p=Pr(u),mv=heading(u,s),z=this.smoke(u),ring=s.ring;
    if(s.mark&&(s.mark.until<=T||s.mark.t&&!alive(s.mark.t)))s.mark=null;if(s.r&&s.r.until<=T)s.r=null;
    if(s.restore){const step=Math.min(s.restore.left,p.W.restore*dt/p.W.restore_time);s.restore.left-=step;u.energy=Math.min(u.maxEnergy,(u.energy||0)+step);if(s.restore.left<=EPS)s.restore=null}
-   if(ring){if(ring.until<=T)s.ring=null;else if(dist(u,ring)>ring.r){s.ring=null;s.kama={until:T+p.P.window,start:T};s.hunt=T+p.P.speed_duration;fx(u,{kind:'ring',x:u.x,y:u.y,r:46,life:.35})}
+   if(ring){if(ring.until<=T)s.ring=null;else if(dist(u,ring)>ring.r)this.leave(u)
     else if(T<ring.start+p.P.speed_duration&&mv!==null&&Math.cos(mv-ang(ring,u))>0)speed(u,tier(u,p.P.speed),.12,'akali-p')}
    if(s.kama&&s.kama.until<=T)s.kama=null;
    if(s.hunt>T&&units().some(t=>foe(u,t)&&hero(t)&&dist(u,t)<650&&Math.cos((mv??u.angle)-ang(u,t))>0))speed(u,tier(u,p.P.speed),.12,'akali-p');

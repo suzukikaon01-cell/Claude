@@ -162,7 +162,7 @@ function over(ctx,u,s,T,{near,seen,ally,alive,viewer,units}){ctx.save();const P=
  if(ally&&s.mark?.until>T){const t=s.mark.t||s.mark,r=(s.mark.t?.radius||18)+13;arcLeft(ctx,t.x,t.y,r,(s.mark.until-T)/(s.mark.until-s.mark.start),'#3ecf8e');ctx.globalAlpha=.4;streak2(ctx,u.x,u.y,t.x,t.y,'#3ecf8e',2);ctx.globalAlpha=1}
  if(s.bolts?.until>T){const t=units().find(v=>v.id===s.bolts.id);if(t&&alive(t))for(let j=0;j<s.bolts.n;j++)circle(ctx,t.x,t.y,(t.radius||22)+9+j*8,null,j?'#ff9ab4':'#dfe6ee',3.5)}
  if(!seen){ctx.restore();return}
- const ring=s.ring?.until>T?s.ring:null;if(ring&&(!viewer||viewer===u||u.team!==viewer.team)){const k=(ring.until-T)/(ring.until-ring.start);ctx.globalAlpha=.35+.55*k;ctx.setLineDash?.([22,10]);circle(ctx,ring.x,ring.y,ring.r,null,'#3ecf8e',4);ctx.setLineDash?.([]);ctx.globalAlpha=1}
+ const ring=s.ring?.until>T?s.ring:null;if(ring&&ally/* 敌人看不到光圈 */){const k=(ring.until-T)/(ring.until-ring.start);ctx.globalAlpha=.35+.55*k;ctx.setLineDash?.([22,10]);circle(ctx,ring.x,ring.y,ring.r,null,'#3ecf8e',4);ctx.setLineDash?.([]);ctx.globalAlpha=1}
  if(s.kama)for(let j=0;j<2;j++){const a=T*5+j*Math.PI;ctx.strokeStyle='#3ecf8e';ctx.lineWidth=4;ctx.beginPath();ctx.arc(u.x,u.y,36,a,a+1.5);ctx.stroke()}
  if(s.lotus){const R=P.katarina.R.radius;circle(ctx,u.x,u.y,R,'rgba(232,52,78,.1)','rgba(232,52,78,.75)',3);for(let j=0;j<8;j++){const a=T*11+j*TAU/8;ctx.strokeStyle=j%2?'#ffd0d8':'#e8344e';ctx.lineWidth=5;ctx.beginPath();ctx.arc(u.x,u.y,40+j%3*16,a,a+.7);ctx.stroke()}}
  if(s.trick){ctx.globalAlpha=.6;circle(ctx,u.x,u.y,s.trick.phase==='second'?P.fizz.E.radius2:P.fizz.E.radius,'rgba(74,168,255,.1)','#4aa8ff',3);ctx.globalAlpha=1}
