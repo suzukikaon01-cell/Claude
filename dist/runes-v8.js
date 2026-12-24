@@ -7,9 +7,66 @@ const shards=[['adaptive','attackSpeed','haste'],['adaptive','moveSpeed','scalin
 function canonical(page){return{...clone(page),primary:String(page.primary||'').toUpperCase(),secondary:String(page.secondary||'').toUpperCase(),keystone:key(page.keystone),main:(page.main||[]).map(key),minor:(page.minor||[]).map(key),shards:(page.shards||[]).map(v=>v==='healthScaling'?'scalingHealth':v)}}
 function validate(raw){let p=canonical(raw||{}),map=catalog(),errors=[],get=v=>map.get(v),tree=r=>String(r?.tree||'').toUpperCase();if(!p.primary||p.primary===p.secondary)errors.push('主副系必须不同');if(!get(p.keystone)||tree(get(p.keystone))!==p.primary||get(p.keystone).row!==0)errors.push('请选择主系基石');if(p.main.length!==3||p.main.some((v,i)=>!get(v)||tree(get(v))!==p.primary||get(v).row!==i+1))errors.push('主系三栏每栏选择一个');if(p.minor.length!==2||p.minor.some(v=>!get(v)||tree(get(v))!==p.secondary||get(v).row===0)||get(p.minor[0])?.row===get(p.minor[1])?.row)errors.push('副系选择不同栏位的两个普通符文');if(p.shards.length!==3||p.shards.some((s,i)=>!shards[i].includes(s)))errors.push('三行属性碎片各选择一个');return{valid:errors.length===0,errors,page:p}}
 function freeze(v){if(v&&typeof v==='object'){Object.freeze(v);for(let x of Object.values(v))freeze(x)}return v}
+/* 每名英雄的推荐符文页：基石、主系三个、副系两个、三行碎片（主副系由符文自己决定）。
+ * 联盟英雄照端游常用页，其余照定位相近的英雄；只选不用手动操作的符文（海克斯闪现、启封的秘籍、药水饼干、神奇之鞋、插眼类不进推荐页）。
+ * 没有法力的英雄不带法力流系带。新英雄在这里加一行；没写的按近战 / 远程给通用页。 */
+const AS=['attackSpeed','adaptive','scalingHealth'],AD=['adaptive','adaptive','scalingHealth'],CD=['haste','adaptive','scalingHealth'];
+const PRESETS=window.RUNE_PRESETS_V22={
+ ashe:['LethalTempo','PresenceOfMind','LegendAlacrity','CutDown','CashBack','ApproachVelocity',AS],
+ garen:['Conqueror','Triumph','LegendAlacrity','LastStand','SecondWind','Overgrowth',AS],
+ lux:['ArcaneComet','ManaflowBand','Transcendence','Scorch','PresenceOfMind','CoupDeGrace',AD],
+ zero:['SummonAery','ManaflowBand','Transcendence','Scorch','PresenceOfMind','CutDown',AD],
+ yasuo:['LethalTempo','Triumph','LegendAlacrity','LastStand','BonePlating','Overgrowth',AS],
+ masteryi:['LethalTempo','Triumph','LegendAlacrity','LastStand','SecondWind','Overgrowth',AS],
+ khazix:['Electrocute','SuddenImpact','GrislyMementos','TreasureHunter','Triumph','CoupDeGrace',AD],
+ sett:['Conqueror','Triumph','LegendAlacrity','LastStand','BonePlating','Overgrowth',AS],
+ genji:['PressTheAttack','Triumph','LegendAlacrity','CoupDeGrace','SuddenImpact','TreasureHunter',AS],
+ darius:['Conqueror','Triumph','LegendAlacrity','LastStand','BonePlating','Unflinching',AS],
+ illaoi:['Conqueror','Triumph','LegendHaste','LastStand','SecondWind','Overgrowth',AD],
+ ana:['SummonAery','ManaflowBand','Transcendence','GatheringStorm','BonePlating','Revitalize',CD],
+ dva:['Conqueror','Triumph','LegendHaste','LastStand','SecondWind','Overgrowth',AD],
+ zarya:['Conqueror','Triumph','LegendHaste','LastStand','ShieldBash','Overgrowth',AD],
+ dio:['Conqueror','Triumph','LegendAlacrity','LastStand','SecondWind','Overgrowth',AS],
+ longsword_hunter:['Conqueror','Triumph','LegendAlacrity','LastStand','BonePlating','Overgrowth',AS],
+ herrscher_of_the_void:['LethalTempo','Triumph','LegendAlacrity','CutDown','AbsoluteFocus','GatheringStorm',AS],
+ xuefeng:['Conqueror','Triumph','LegendAlacrity','LastStand','SecondWind','Overgrowth',AS],
+ anvil:['GraspOfTheUndying','ShieldBash','SecondWind','Overgrowth','Triumph','LastStand',AD],
+ great_sword:['Conqueror','Triumph','LegendHaste','LastStand','SecondWind','Overgrowth',AD],
+ claude:['DeathfireTouch','AxiomArcanist','Transcendence','Scorch','PresenceOfMind','CutDown',AD],
+ cassidy:['PressTheAttack','Triumph','LegendAlacrity','CoupDeGrace','SuddenImpact','TreasureHunter',AS],
+ chainbreaker:['Conqueror','PresenceOfMind','LegendHaste','LastStand','BonePlating','Overgrowth',AD],
+ riftknight:['Conqueror','Triumph','LegendHaste','LastStand','BonePlating','Overgrowth',AD],
+ emberweaver:['DeathfireTouch','ManaflowBand','Transcendence','Scorch','PresenceOfMind','CutDown',AD],
+ akali:['Conqueror','Triumph','LegendHaste','LastStand','SecondWind','Overgrowth',AD],
+ zed:['Electrocute','SuddenImpact','GrislyMementos','TreasureHunter','Transcendence','Scorch',AD],
+ katarina:['Conqueror','Triumph','LegendHaste','LastStand','SecondWind','Overgrowth',AD],
+ talon:['Conqueror','Triumph','LegendHaste','CoupDeGrace','SuddenImpact','TreasureHunter',AD],
+ ekko:['Electrocute','SuddenImpact','GrislyMementos','TreasureHunter','PresenceOfMind','CoupDeGrace',AD],
+ fizz:['Electrocute','SuddenImpact','GrislyMementos','TreasureHunter','PresenceOfMind','LastStand',AD],
+ vayne:['PressTheAttack','Triumph','LegendAlacrity','CutDown','SecondWind','Overgrowth',AS],
+ jinx:['LethalTempo','Triumph','LegendAlacrity','CutDown','AbsoluteFocus','GatheringStorm',AS],
+ caitlyn:['FleetFootwork','PresenceOfMind','LegendAlacrity','CoupDeGrace','AbsoluteFocus','GatheringStorm',AS],
+ ezreal:['PressTheAttack','PresenceOfMind','LegendAlacrity','CutDown','CashBack','CosmicInsight',AS],
+ dmon:['GraspOfTheUndying','Demolish','SecondWind','Overgrowth','Triumph','LastStand',AS],
+ tracer:['PressTheAttack','Triumph','LegendAlacrity','CoupDeGrace','SuddenImpact','TreasureHunter',AS],
+ melee:['Conqueror','Triumph','LegendAlacrity','LastStand','SecondWind','Overgrowth',AS],
+ ranged:['LethalTempo','Triumph','LegendAlacrity','CutDown','AbsoluteFocus','GatheringStorm',AS]
+};
+const page=(name,[keystone,a,b,c,d,e,rows])=>{let tree=k=>String(catalog().get(key(k))?.tree||'').toUpperCase();return{name,primary:tree(keystone),secondary:tree(d),keystone,main:[a,b,c],minor:[d,e],shards:[...rows]}};
+const meleeHero=id=>(window.GAME_CONFIG?.heroes?.[id]?.stats?.range??500)<=250;
+const store=()=>{try{return window.localStorage}catch{return null}};/* 有些嵌入页面不许读本地存储，直接读会报错 */
+/* 存过的符文页如果有一格对不上现在的符文表（符文改名或下架），只把那一格换成同一栏的第一个，不整页丢掉 */
+function mend(raw){let v=validate(raw);if(v.valid)return v.page;try{let p=v.page,pick=(tree,row,want)=>{let list=all().filter(r=>String(r.tree).toUpperCase()===tree&&r.row===row).map(r=>key(r.key));return list.includes(want)?want:list[0]};
+ p.keystone=pick(p.primary,0,p.keystone);p.main=[1,2,3].map((row,i)=>pick(p.primary,row,p.main[i]));let rows=p.minor.map(k=>catalog().get(k)).filter(r=>r&&String(r.tree).toUpperCase()===p.secondary&&r.row>0).map(r=>[r.row,key(r.key)]).filter((r,i,a)=>a.findIndex(x=>x[0]===r[0])===i);
+ for(let row of [1,2,3])if(rows.length<2&&!rows.some(r=>r[0]===row))rows.push([row,pick(p.secondary,row)]);p.minor=rows.slice(0,2).map(r=>r[1]);p.shards=shards.map((row,i)=>row.includes(p.shards[i])?p.shards[i]:row[0]);let again=validate(p);return again.valid?again.page:null}catch{return null}}
 class RunePageManager{
- constructor(storage=window.localStorage){this.storage=storage;this.pages=[];this.defaults={};this.seq=0;try{let saved=JSON.parse(storage?.getItem('rift-runes-v8')||'null');if(saved){this.pages=(saved.pages||[]).filter(p=>validate(p).valid);this.defaults=saved.defaults||{};this.seq=saved.seq||0}}catch{} }
- saveStore(){try{this.storage?.setItem('rift-runes-v8',JSON.stringify({revision:1,pages:this.pages,defaults:this.defaults,seq:this.seq}))}catch{} }
+ constructor(storage=store()){this.storage=storage;this.savedAt=0;this.adopt(this.read())}
+ read(){try{return JSON.parse(this.storage?.getItem('rift-runes-v8')||'null')}catch{return null}}
+ /* 换成一份存档（本地或云端）；不合格的页先修再收 */
+ adopt(saved){let list=Array.isArray(saved?.pages)?saved.pages:[],ids=new Set;this.pages=list.map(p=>{let v=p&&typeof p==='object'?mend(p):null;if(!v||!p.id||ids.has(p.id))return null;ids.add(p.id);return v}).filter(Boolean);
+  this.defaults=Object.fromEntries(Object.entries(saved?.defaults||{}).filter(([,id])=>ids.has(id)));this.seq=Math.max(Number(saved?.seq)||0,...this.pages.map(p=>+(/^rune-page-(\d+)$/.exec(p.id)?.[1]||0)));this.savedAt=Number(saved?.savedAt)||0}
+ saveStore(){this.savedAt=Date.now();return this.writeStore()}
+ writeStore(){try{if(!this.storage)return false;this.storage.setItem('rift-runes-v8',JSON.stringify({revision:1,pages:this.pages,defaults:this.defaults,seq:this.seq,savedAt:this.savedAt}));return true}catch{return false}}
  list(){return clone(this.pages)}
  validate(p){return validate(p)}
  save(page){let result=validate(page);if(!result.valid)return{ok:false,errors:result.errors};let p=result.page;p.id=p.id||'rune-page-'+(++this.seq);p.name=String(p.name||'符文页').trim().slice(0,60)||'符文页';let i=this.pages.findIndex(v=>v.id===p.id);if(i<0)this.pages.push(p);else this.pages[i]=p;this.saveStore();return{ok:true,page:clone(p)}}
@@ -18,11 +75,15 @@ class RunePageManager{
  copy(id){let p=this.pages.find(v=>v.id===id);return p?this.create({...p,name:p.name+' 副本'}):{ok:false,errors:['符文页不存在']}}
  delete(id){let i=this.pages.findIndex(v=>v.id===id);if(i<0)return false;this.pages.splice(i,1);for(let h of Object.keys(this.defaults))if(this.defaults[h]===id)delete this.defaults[h];this.saveStore();return true}
  setDefault(hero,id){if(!this.pages.some(v=>v.id===id))return false;this.defaults[hero]=id;this.saveStore();return true}
- recommended(hero){let melee=['garen','yasuo','masteryi','khazix','sett','darius','illaoi','dio','longsword_hunter','xuefeng','anvil','great_sword'].includes(hero),primary=melee?'PRECISION':'SORCERY',secondary=melee?'RESOLVE':'PRECISION',find=(tree,row)=>all().filter(v=>String(v.tree).toUpperCase()===tree&&v.row===row).map(v=>key(v.key));return{name:hero+' 推荐',primary,secondary,keystone:find(primary,0)[melee?3:0]||find(primary,0)[0],main:[1,2,3].map(row=>find(primary,row)[0]),minor:[find(secondary,1)[1]||find(secondary,1)[0],find(secondary,2)[1]||find(secondary,2)[0]],shards:[melee?'attackSpeed':'adaptive','adaptive','scalingHealth']}}
+ /* 这个英雄改回推荐页（存过的页还在列表里） */
+ clearDefault(hero){if(!(hero in this.defaults))return false;delete this.defaults[hero];this.saveStore();return true}
+ recommended(hero){let name=(window.GAME_CONFIG?.heroes?.[hero]?.name||hero)+' 推荐',row=PRESETS[hero]||PRESETS[meleeHero(hero)?'melee':'ranged'];return canonical(page(name,row))}
  forHero(hero){let p=this.pages.find(v=>v.id===this.defaults[hero]);return clone(p||this.recommended(hero))}
+ /* 人机一律用推荐页，不拿玩家自己存的搭配 */
+ lockRecommended(hero){return freeze(clone(validate(this.recommended(hero)).page))}
  lockFor(hero,id){let p=id?this.pages.find(v=>v.id===id):this.forHero(hero),v=validate(p);if(!v.valid)throw Error(v.errors.join('；'));return freeze(clone(v.page))}
 }
-const has=(s,k)=>!!s?.selected?.includes(k),melee=u=>u.hero==='genji'?!!(u.genjiBladeUntil>u.runeState?.now||u.genjiDragonUntil>u.runeState?.now||u.genjiRUntil>u.runeState?.now||u.genjiBladeActive||u.genji?.bladeUntil>u.runeState?.now||u.genjiR?.until>u.runeState?.now||u.genjiState?.bladeUntil>u.runeState?.now):['garen','yasuo','masteryi','khazix','sett','darius','illaoi','dio','longsword_hunter','xuefeng','anvil','great_sword'].includes(u.hero);
+const has=(s,k)=>!!s?.selected?.includes(k),meleeNow=u=>u.hero==='genji'?!!(u.genjiBladeUntil>u.runeState?.now||u.genjiDragonUntil>u.runeState?.now||u.genjiRUntil>u.runeState?.now||u.genjiBladeActive||u.genji?.bladeUntil>u.runeState?.now||u.genjiR?.until>u.runeState?.now||u.genjiState?.bladeUntil>u.runeState?.now):meleeHero(u.hero);
 function resolveStats(out,id,effects={}){
  let s=effects.runeState,p=effects.runePage;if(!s||!p)return out;let level=effects.level||s.level||1,n=(a,b)=>a+(b-a)*(level-1)/17,adaptive=out.ap>Math.max(0,out.attack-(out.baseAttack||GAME_CONFIG.heroes[id]?.stats.attack||0))*1.6667?'ap':'attack',addAdapt=v=>{out[adaptive]=(out[adaptive]||0)+v*(adaptive==='ap'?1:.6)},addHP=v=>{out.hp+=v;out.bonusHp=(out.bonusHp||0)+v};
  for(let [i,shard] of p.shards.entries()){let configured=RUNE_DATA_V8.shards[i].find(v=>(v.key==='healthScaling'?'scalingHealth':v.key)===shard);if(!configured)throw Error('碎片配置缺失 '+i+'/'+shard);if(shard==='adaptive')out[adaptive]+=adaptive==='ap'?configured.ap:configured.ad;if(shard==='attackSpeed')out.bonusAS=(out.bonusAS||0)+configured.value;if(shard==='haste')out.abilityHaste=(out.abilityHaste||0)+configured.value;if(shard==='moveSpeed')out.speed*=1+configured.value;if(shard==='scalingHealth')addHP(n(...configured.value));if(shard==='health')addHP(configured.value);if(shard==='tenacity'){out.runeTenacity=configured.value;out.runeSlowResist=configured.slowResistance}}
@@ -40,7 +101,7 @@ function resolveStats(out,id,effects={}){
 }
 window.RuneStatsResolver={resolve:resolveStats};window.RunePageManager=RunePageManager;window.RunePages=new RunePageManager;window.RuneCatalog={all,validate,shards,key};
 window.createRuneEffects=function(env,m){
- const core=m.core,now=()=>env.now?.()??env.time?.()??0,units=()=>env.units?.()||[],lookup=id=>units().find(v=>v.id===id),alive=u=>!!u&&u.hp>0&&!u.dead&&!u.death,d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),champ=u=>u?.type==='hero',enemy=(u,t)=>champ(t)&&u.team!==t.team,wardList=[],pending=[],zones=[];let wardSeq=0;
+ const core=m.core,now=()=>env.now?.()??env.time?.()??0,units=()=>env.units?.()||[],lookup=id=>units().find(v=>v.id===id),alive=u=>!!u&&u.hp>0&&!u.dead&&!u.death,melee=u=>m.isMelee?m.isMelee(u):meleeNow(u),d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),champ=u=>u?.type==='hero',enemy=(u,t)=>champ(t)&&u.team!==t.team,wardList=[],pending=[],zones=[];let wardSeq=0;
  function state(u){return u?.runeState}
  function init(u,page){if(!page)return null;let v=validate(page);if(!v.valid)throw Error(v.errors.join('; '));u.runePage=freeze(clone(v.page));u.runeState={selected:[v.page.keystone,...v.page.main,...v.page.minor],now:now(),level:u.level||1,melee:melee(u),cooldowns:{},seen:{},hunters:[],targets:{},legend:0,legendPoints:0,consumables:[],tonicsGranted:[],biscuitGranted:0,wardReadyAt:0,spellbook:{readyAt:num('UnsealedSpellbook','firstSwapTime',360),unique:[],history:[],temporary:{}},energy:0,lastX:u.x,lastY:u.y};m.recalc?.(u);return u.runeState}
  function ready(u,k,seconds){let s=state(u);if(!s||!has(s,k)||(s.cooldowns[k]||0)>now())return false;s.cooldowns[k]=now()+seconds;return true}
