@@ -195,6 +195,7 @@ const B=window.SIGNATURE_BUFF_V21={
  DRAGON_EDGE:{stats:{attack:40,crit:.25,armorPenFlat:20},params:{},text:[]},
  SEISMIC_GAUNTLET:{stats:{attack:25,hp:600,armor:30,abilityHaste:10},params:{},text:[]},
  DEFENSE_MATRIX:{stats:{hp:525,armor:40,mr:45},params:{},text:[]},
+ BEAST_SABER:{stats:{attack:65,hp:500},params:{},text:[]},
  PEACEKEEPER:{stats:{attack:55,crit:.25,armorPenFlat:15},params:{},text:[]},
  CHRONO_PISTOLS:{stats:{attack:45,crit:.25,armorPenFlat:10,movePct:.08},params:{},text:[]},
  NANO_RIFLE:{stats:{ap:100,healShieldPower:.15,abilityHaste:25,magicPenFlat:15},params:{},text:[]},

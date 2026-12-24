@@ -3,14 +3,15 @@
 (()=>{
  const C=window.GAME_CONFIG,ids=['ashe','garen','lux','yasuo','masteryi','khazix'];
  if(!C||C.skillScaleV21)return;
- const factor=.65,scaled=x=>+(x*factor).toFixed(6),H=C.heroes,P=C.heroParams;
+ const factor=C.lolSkillScale??.65,scaled=x=>+(x*factor).toFixed(6),H=C.heroes,P=C.heroParams;
  C.skillScaleV21={factor,ids};
  for(const id of ids){
   let h=H[id];if(!h)continue;
   for(const s of h.skills){
    for(const k of ['range','radius','width','centerWidth','nearWidth','totalLength','tornadoRange',
     'visionRadius','bonusRange','projectileSpeed','flightSpeed','maxSpeed','acceleration','stunDistance']){
-    if(typeof s[k]==='number')s[k]=scaled(s[k]);
+    if(k==='bonusRange'&&typeof s[k]==='number')s[k]=+(s[k]*.65).toFixed(6); // 强化普攻加的是普攻射程，用地图比例
+    else if(typeof s[k]==='number')s[k]=scaled(s[k]);
     else if(Array.isArray(s[k]))s[k]=s[k].map(scaled);
    }
   }
