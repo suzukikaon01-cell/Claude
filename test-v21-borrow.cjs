@@ -143,14 +143,6 @@ hero('claude',({u,t,a,m,go,step})=>{
 });
 hero('cassidy',({t,a,u,go,step})=>{assert(go());step(.6);assert(u.cassidyState.dead.locks.length);assert(a.attack(u,t));step(.4);assert(t.hp<1e5)});
 hero('tracer',({t,u,go,step})=>{assert(go());step(.3);assert(u.tracerState.bomb);let hp=t.hp;t.x+=50;step(2);assert(t.hp<hp)});
-hero('riftknight',({u,t,go,step})=>{
- t.x=u.x+300;assert(go({x:t.x,y:t.y}));step(.3);assert.equal(t.hp,1e5,'0.4s windup before the leap');
- step(.6);assert(t.hp<1e5,'slam hits');assert(t.airborne>0,'knock-up');assert(Math.hypot(u.x-t.x,u.y-t.y)<150,'leapt to the point')
-});
-hero('emberweaver',({u,t,go,step})=>{
- t.x=u.x+400;t.stun=99;assert(go({x:t.x,y:t.y}));step(.6);let hp=t.hp;assert(hp<1e5,'zone ticks');assert(t.emberBurn?.[u.id]?.stacks>0,'burn stacks');
- step(2);assert(t.hp<hp,'keeps burning')
-});
 // V22 端游英雄与 D.Mon
 hero('akali',({u,t,m,go,step})=>{assert(go());step(.5);let hp=t.hp;assert(hp<1e5,'first dash');assert(!go(),'locked for 2.5s');step(2.6);assert(m.chainbreaker.panel(u,3).ready);assert(go());step(.4);assert(t.hp<hp,'second dash')});
 hero('zed',({u,t,go,step})=>{assert(go());step(.4);assert(u.untargetable>0);step(.9);assert(!(u.untargetable>0));let hp=t.hp;step(3.3);assert(t.hp<hp,'mark pops')});

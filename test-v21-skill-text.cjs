@@ -30,8 +30,8 @@ test('冷却显示当前技能急速下的实际值',()=>{const u=fresh('lux');u
 // 单次命中：施放一次，第一段伤害等于对应那一行
 const once=[['ashe',1,'伤害'],['ashe',3,'伤害'],['garen',3,'伤害'],['lux',0,'伤害'],['lux',3,'伤害'],['zero',0,'伤害'],['zero',1,'伤害'],['zero',3,'伤害'],['yasuo',0,'伤害'],['yasuo',2,'伤害'],['khazix',0,'对孤立目标'],['khazix',1,'伤害'],['khazix',2,'伤害'],
  ['sett',2,'伤害'],['sett',3,'落地伤害'],['genji',0,'伤害'],['genji',2,'伤害'],['darius',0,'斧柄'],['darius',3,'伤害'],['illaoi',0,'触手伤害'],['illaoi',3,'伤害'],['ana',1,'伤害'],['ana',2,'伤害'],['dva',0,'每枚直击'],['dva',2,'伤害'],['zarya',3,'命中'],['dio',0,'每拳'],['dio',1,'每把飞刀'],
- ['longsword_hunter',1,'突刺'],['longsword_hunter',2,'回砍'],['herrscher_of_the_void',0,'爆炸'],['anvil',2,'伤害'],['great_sword',2,'伤害'],['cassidy',0,'每发'],['cassidy',2,'伤害'],['riftknight',0,'伤害'],['riftknight',1,'震地'],['riftknight',2,'伤害'],['riftknight',3,'伤害'],
- ['emberweaver',0,'伤害'],['emberweaver',1,'每次吐火'],['emberweaver',2,'伤害'],['emberweaver',3,'每次'],['tracer',0,'伤害'],['tracer',3,'伤害'],['chainbreaker',0,'锁链'],['chainbreaker',1,'伤害']];
+ ['longsword_hunter',1,'突刺'],['longsword_hunter',2,'回砍'],['herrscher_of_the_void',0,'爆炸'],['anvil',2,'伤害'],['great_sword',2,'伤害'],['cassidy',0,'每发'],['cassidy',2,'伤害'],
+ ['tracer',0,'伤害'],['tracer',3,'伤害'],['chainbreaker',0,'锁链'],['chainbreaker',1,'伤害']];
 test('主动技能：说明里的当前数值等于实际伤害（'+once.length+' 个技能）',()=>{
  for(const [id,i,label] of once){const u=fresh(id),t=dummy(u,id==='chainbreaker'&&!i?200:id==='tracer'&&!i?60:110),find=()=>T.rows(u,i).find(r=>r.label===label);const first=find();assert(first,id+KEYS[i]+' 找不到 '+label);let row=null;m.core.on('DamageApplied',e=>{if(!row&&e.sourceId===u.id&&e.targetId===t.id&&e.abilityId===i&&!e.itemEffect)row=find()/* 命中那一刻的说明 */});
   const got=hits(u,t);assert(a.cast(u,i,{x:t.x,y:t.y,target:t}),id+KEYS[i]+' 放不出来');for(let k=0;k<300&&!got.some(e=>e.abilityId===i);k++)h.step(.0125,.0125);

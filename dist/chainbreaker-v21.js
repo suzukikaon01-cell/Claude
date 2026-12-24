@@ -101,7 +101,7 @@ window.installChainbreaker=function(m,env){
  const stateKeys={yasuo:'championState',masteryi:'championState',sett:'championState',khazix:'championState',
   darius:'v9State',illaoi:'v9State',ana:'v11State',dva:'v11State',zarya:'v11State',dio:'dioState',
   longsword_hunter:'longswordState',herrscher_of_the_void:'hovState',xuefeng:'xuefengState',
-  anvil:'anvilState',great_sword:'greatswordState',genji:'genjiState',tracer:'tracerState',riftknight:'riftState',emberweaver:'emberState',
+  anvil:'anvilState',great_sword:'greatswordState',genji:'genjiState',tracer:'tracerState',
   cassidy:'cassidyState',claude:'claudeState',...Object.fromEntries((C.heroesV22||[]).map(id=>[id,'v22State']))};
  // V22 英雄包共用一套状态（u.v22State），借用时按同一套规则推进
  const v22=u=>{const b=active(u);return b&&m.v22?.is(b.hero)?b:null};
@@ -304,8 +304,6 @@ window.installChainbreaker=function(m,env){
    case 'great_sword':return !!(u.greatswordState?.r||u.greatswordState?.swing);
    case 'cassidy':return !!(u.cassidyState?.dead||u.cassidyState?.volley);
    case 'tracer':return !!u.tracerState?.bomb;
-   case 'riftknight':return !!u.riftState?.leap;
-   case 'emberweaver':{let e=u.emberState;return !!(e&&(e.zones.length||e.shots.length||e.ignites.length||e.sprites.length))}
    // 无固定时长的形态切换：借用期内可多次换形，终结技打完或本体 R 转好后退出。
    case 'claude':return !!u.claudeState?.finisher||(!b.finishing&&u.cd[3]>0)||u.claudeState?.pending?.length>0;
    default:return !!m.v22?.is(b.hero)&&m.v22.ultActive(u,b.hero)
@@ -324,7 +322,7 @@ window.installChainbreaker=function(m,env){
    case 'dio':break; // 时停由独立结算系统推进，不能同时开启来源英雄的能量恢复、复活被动。
    case 'yasuo':case 'sett':case 'genji':case 'darius':case 'illaoi':case 'dva':
    case 'longsword_hunter':case 'herrscher_of_the_void':case 'xuefeng':case 'anvil':
-   case 'great_sword':case 'cassidy':case 'tracer':case 'claude':case 'riftknight':case 'emberweaver':
+   case 'great_sword':case 'cassidy':case 'tracer':case 'claude':
     delegate(u,'tick',dt);break;
    default:if(v22(u))delegate(u,'tick',dt)
   }

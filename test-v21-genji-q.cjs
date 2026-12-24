@@ -8,5 +8,5 @@ test('crits multiply the whole hit by 175%, and by 200% with Infinity Edge',()=>
 test('one roll per cast is shared by the three shurikens and follows the crit chance',()=>{const f=fx(.5);let crits=0,n=60;for(let i=0;i<n;i++){f.ev.length=0;f.cast();const c=f.ev.filter(e=>e.critical).length;assert(c===0||c===3,'mixed '+c);crits+=c===3}assert(crits>n*.2&&crits<n*.8,'about half: '+crits)});
 test('E does not crit',()=>{const f=fx(1);f.h.ready(f.u,2,5);assert(f.h.a.cast(f.u,2,f.t));f.h.step(.6,.01);assert(f.ev.length>0);assert(f.ev.every(e=>!e.critical))});
 test('skill text states the numbers and the crit',()=>{const s=fx().h.env.SkillText.describeStatic('genji',0);for(const x of ['25/30/40/50/60 + 60% 额外AD','可以暴击，三枚共用一次判定，暴击时伤害 175%'])assert(s.includes(x),s)});
-test('blade slash no longer thrusts the sword at the target',()=>{const r=fs.readFileSync('dist/renderer.js','utf8');assert(r.includes('!H||H.reach<=0||U.hero==="genji"'),'contact steering skipped for Genji');assert(!r.includes('sw?ot*(-1.9+se*3.8)'),'old pose removed')});
+test('blade slash no longer thrusts the sword at the target',()=>{const r=fs.readFileSync('dist/renderer.js','utf8');assert(r.includes('!v||v.reach<=0||u.hero==="genji"'),'contact steering skipped for Genji');assert(!r.includes('sw?ot*(-1.9+se*3.8)'),'old pose removed')});
 console.log(count+' Genji Q tests passed');

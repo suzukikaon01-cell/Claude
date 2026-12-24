@@ -32,7 +32,9 @@ export function createHost({hz=60,seed,now,onWindow,exact=false}={}){
  const stop0=g.stopAttack;g.stopAttack=()=>{const h=lastHuman;if(h&&h!==current&&humans.has(h.unitId))as(h,()=>stop0());else if(current||!h)stop0()};
 env.movingIntent=()=>!!lastHuman&&moving(lastHuman);
  env.movementAngle=u=>{const h=humans.get(u.id);if(!h)return;const j=(h.control===active?g:h.control).joystick;return j.x||j.y?Math.atan2(j.y,j.x):undefined};
- const zaryaAim=u=>{const h=humans.get(u.id);if(!h)return null;return as(h,()=>{const a=g.aim;if(a?.i===0&&a.charge==='zarya'&&a.dragged)return a.point;const p=g.autoAim(0);return p&&!p.auto?p:p?.target||null})};
+ const manual=(u,i)=>{const h=humans.get(u.id);if(!h)return null;return as(h,()=>g.aim?.i===i&&g.aim.dragged?g.aim.point:null)};
+ const zaryaAim=u=>manual(u,0),ultAim=u=>manual(u,3);
+ Object.defineProperty(g.mechanics,'manualUltAim',{configurable:true,get:()=>ultAim,set:noop});
  Object.defineProperty(g.mechanics,'zaryaAimPoint',{configurable:true,get:()=>zaryaAim,set:noop});
  const heroStep=g.updateHero;g.updateHero=(u,dt)=>{const h=humans.get(u.id);if(!h)return heroStep(u,dt);as(h,()=>{g.anvilChargeRetry();g.checkShopUndo();if(u.hero==='great_sword'&&g.alive(u))g.mechanics.greatsword?.steer?.(u,g.aim?g.aim.point:g.autoAim(0));heroStep(u,dt)})};
 

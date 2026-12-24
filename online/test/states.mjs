@@ -37,4 +37,24 @@ scene('vendetta',o=>{
  ok(foe.hp<hp,'联机长按斩仇普通攻击命中');
  ok(!o.match.clients.get('me').h.control.attackHeld,'松开停止连击');
 });
+for(const [id,i] of [['vendetta',3],['zarya',0]])scene(id,o=>{
+ const {me,foe}=o.by;
+ o.cast('me',i,{x:me.x+360,y:me.y});o.step(12);
+ const angle=()=>i===3?me.v22State?.big?.a:me.v11State?.laser?.angle;
+ ok(Math.abs(angle())<.02,id+' 手动方向不吸附附近英雄',angle());
+ o.match.input('me',['z',i,0,325]);o.step(5);
+ ok(Math.abs(angle()-Math.PI/2)<.02,id+' 拖动改变方向',angle());
+ if(i===0){o.match.input('me',['q']);o.step(3);ok(!me.v11State.laser,'松手停止激光')}
+});
+scene('anran',o=>{
+ const {me,foe}=o.by;o.cast('me',2,foe);o.step(10);
+ ok(o.mirror('foe',me)?.v22State?.dance&&o.mirror('foe',me)?.hp>0,'熠闪舞状态和生命同步到敌方');
+ o.step(42);o.cast('me',3,foe);o.step(35);const x=me.x;
+ o.match.input('me',['j',1,0]);o.step(15);o.match.input('me',['j',0,0]);
+ ok(me.x>x+10&&me.v22State.asc,'朱羽焚空中可移动');
+ o.match.input('me',['z',3,0,-200]);o.step(5);
+ ok(me.v22State.asc?.p.y<me.y-150,'空中预选落点');
+ const y=me.y;o.cast('me',3,{x:me.x,y:y-210});o.step(12);
+ ok(me.y<y-170&&!me.v22State.asc,'俯冲落点同步');
+});
 console.log(bad?bad+' 项失败':'全部通过');process.exit(bad?1:0);

@@ -4,7 +4,7 @@ const assert=require('assert/strict'),h=require('./test-harness.cjs')(),R=h.env.
 const test=(name,fn)=>{fn();n++;console.log('PASS resource bars: '+name)};
 const names=(id,edit)=>{const u=h.reset(id);h.step(.05);edit?.(u);return Array.from(R.rows(u,a.m,a.time),r=>r.name)};
 const want={ashe:['法力','专注'],garen:[],lux:['法力'],zero:['法力'],yasuo:['剑意','旋风'],masteryi:['法力','双重打击'],khazix:['法力'],sett:['豪意'],genji:['弹药'],darius:['法力'],illaoi:['法力'],ana:['法力','弹药'],
- dva:['矩阵'],zarya:['能量','弹药'],dio:['能量'],longsword_hunter:['气刃'],herrscher_of_the_void:['律者能量'],xuefeng:[],anvil:['能量'],great_sword:['法力'],claude:['能量'],cassidy:['弹药'],chainbreaker:['法力','强化普攻'],riftknight:[],emberweaver:['法力'],tracer:['弹药','闪现','时间能量'],
+ dva:['矩阵'],zarya:['能量','弹药'],dio:['能量'],longsword_hunter:['气刃'],herrscher_of_the_void:['律者能量'],xuefeng:[],anvil:['能量'],great_sword:['法力'],claude:['能量'],cassidy:['弹药'],chainbreaker:['法力','强化普攻'],tracer:['弹药','闪现','时间能量'],
  akali:['能量'],zed:['能量'],katarina:[],talon:['法力'],ekko:['法力'],fizz:['法力'],vayne:['法力'],jinx:['法力'],caitlyn:['法力','爆头'],ezreal:['法力','咒能'],dmon:[],vendetta:['越战越勇'],anran:['扇刃']};
 test('every hero shows its own resources',()=>{for(const id of Object.keys(C.heroes)){assert(want[id],id+' 没有登记资源');assert.deepEqual(names(id),want[id],id)}});
 test('values are finite and inside the bar',()=>{for(const id of Object.keys(C.heroes)){const u=h.reset(id);h.step(.05);for(const r of R.rows(u,a.m,a.time)){assert(Number.isFinite(r.value)&&r.max>0,id+' '+r.name);assert(r.value>=0&&r.value<=r.max+1e-6,`${id} ${r.name} ${r.value}/${r.max}`);assert(!/NaN|undefined/.test(R.text([r])),id+' '+R.text([r]))}}});

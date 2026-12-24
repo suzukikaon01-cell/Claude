@@ -67,8 +67,8 @@ function sendInputs(now){const u=g.player,k=g.keys;if(!u)return;
  let key='0,0',qx=0,qy=0;if(d>.05){const a=Math.round(Math.atan2(y,x)/Math.PI*32)*Math.PI/32,r=Math.max(.2,Math.round(Math.min(1,d)*5)/5);qx=Math.round(Math.cos(a)*r*1000)/1000;qy=Math.round(Math.sin(a)*r*1000)/1000;key=qx+','+qy}
  if(key!==S.joy&&(key==='0,0'||S.joy==='0,0'||now-S.joyAt>=80)){S.joy=key;S.joyAt=now;send('j',qx,qy)}
  S.joyOn=key!=='0,0';
- const a=g.aim,follow=a&&a.dragged&&!a.canceled&&(u.hero==='great_sword'?[0,1,3].includes(a.i):a.i===0&&a.charge==='zarya');// 蓄力时跟着手指转向的技能
- if(follow){const o=[a.i,...offset(a.point,u)].join();if(o!==S.laser&&now-(S.laserAt||0)>=80){S.laser=o;S.laserAt=now;send('z',...o.split(',').map(Number))}}else S.laser='';
+ const a=g.aim,follow=a&&a.dragged&&!a.canceled&&(u.hero==='great_sword'?[0,1,3].includes(a.i):a.i===0&&a.charge==='zarya'||a.i===3&&['vendetta','anran'].includes(u.skills[3]?.stolenFrom||u.hero)&&!!(u.v22State?.big||u.v22State?.asc));// 蓄力时跟着手指转向的技能
+ if(follow){const o=[a.i,...offset(a.offset&&u.hero!=='great_sword'?{x:u.x+a.offset.x,y:u.y+a.offset.y}:a.point,u)].join();if(o!==S.laser&&now-(S.laserAt||0)>=80){S.laser=o;S.laserAt=now;send('z',...o.split(',').map(Number))}}else S.laser='';
  if(u.manualTarget!==S.targets){S.targets=u.manualTarget;send('t',u.manualTarget?._net??null)}}
 
 /* ---------- 还原服务器消息 ---------- */

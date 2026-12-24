@@ -7,7 +7,7 @@
 (()=>{'use strict';
 const C=window.GAME_CONFIG;
 // 学技能：1～3 级每个小技能先点一级，之后按各英雄的主升顺序；大招能点就点。默认 Q→W→E
-const SKILL_ORDER={garen:[2,0,1],lux:[2,0,1],dio:[1,0,2],anvil:[2,0,1],riftknight:[2,0,1],sett:[2,0,1],genji:[2,0,1],darius:[0,2,1],masteryi:[0,2,1],yasuo:[0,2,1],illaoi:[0,2,1],claude:[0,2,1],cassidy:[0,2,1],...window.BOT_V22?.order};
+const SKILL_ORDER={garen:[2,0,1],lux:[2,0,1],dio:[1,0,2],anvil:[2,0,1],sett:[2,0,1],genji:[2,0,1],darius:[0,2,1],masteryi:[0,2,1],yasuo:[0,2,1],illaoi:[0,2,1],claude:[0,2,1],cassidy:[0,2,1],...window.BOT_V22?.order};
 window.botNextSkill=(u,can)=>{let o=SKILL_ORDER[u.hero]||[0,1,2],fresh=o.filter(i=>!(u.skillRanks[i]>0));return[3,...fresh,...o].find(i=>can(u,i))};
 window.createBotAI=function(m,env){
  const core=m.core,now=env.time,units=env.units,TAU=Math.PI*2,PR=id=>C.heroParams[id]||{};
@@ -65,7 +65,7 @@ window.createBotAI=function(m,env){
 
  // ---------- 威胁 ----------
  // 敌方正在前摇的技能：k 形状，len 距离，w 宽度，r 半径，big 需要用保命技能躲，cc 带控制
- const WIND={sett:{1:{k:'line',len:468,w:330,big:1},2:{k:'line',len:292,w:182,cc:1}},darius:{0:{k:'ring',r:299,inner:150},2:{k:'line',len:348,w:200,cc:1},3:{k:'unit',big:1}},garen:{3:{k:'unit',big:1}},illaoi:{0:{k:'line',len:522,w:130},2:{k:'line',len:617,w:65,v:1235,cc:1},3:{k:'self',r:325,big:1}},lux:{0:{k:'line',len:806,w:91,v:780,cc:1},2:{k:'spot',r:201},3:{k:'line',len:2210,w:130,big:1}},ana:{1:{k:'line',len:500,w:44,v:1000,cc:1}},ashe:{1:{k:'line',len:600,w:260,v:1300},3:{k:'line',len:1800,w:168,v:1100,big:1,cc:1}},zero:{3:{k:'self',r:675,big:1}},dio:{1:{k:'spot',r:150},3:{k:'spot',r:150,big:1,cc:1}},zarya:{3:{k:'spot',r:270,big:1,cc:1}},genji:{2:{k:'line',len:375,w:110}},yasuo:{0:{k:'line',len:292,w:60}},herrscher_of_the_void:{1:{k:'spot',r:165,cc:1},3:{k:'line',len:650,w:620,big:1}},emberweaver:{0:{k:'line',len:700,w:60,v:1300},2:{k:'spot',r:200},3:{k:'spot',r:300,big:1}},khazix:{1:{k:'line',len:666,w:91,v:1105}},great_sword:{}};
+ const WIND={sett:{1:{k:'line',len:468,w:330,big:1},2:{k:'line',len:292,w:182,cc:1}},darius:{0:{k:'ring',r:299,inner:150},2:{k:'line',len:348,w:200,cc:1},3:{k:'unit',big:1}},garen:{3:{k:'unit',big:1}},illaoi:{0:{k:'line',len:522,w:130},2:{k:'line',len:617,w:65,v:1235,cc:1},3:{k:'self',r:325,big:1}},lux:{0:{k:'line',len:806,w:91,v:780,cc:1},2:{k:'spot',r:201},3:{k:'line',len:2210,w:130,big:1}},ana:{1:{k:'line',len:500,w:44,v:1000,cc:1}},ashe:{1:{k:'line',len:600,w:260,v:1300},3:{k:'line',len:1800,w:168,v:1100,big:1,cc:1}},zero:{3:{k:'self',r:675,big:1}},dio:{1:{k:'spot',r:150},3:{k:'spot',r:150,big:1,cc:1}},zarya:{3:{k:'spot',r:270,big:1,cc:1}},genji:{2:{k:'line',len:375,w:110}},yasuo:{0:{k:'line',len:292,w:60}},herrscher_of_the_void:{1:{k:'spot',r:165,cc:1},3:{k:'line',len:650,w:620,big:1}},khazix:{1:{k:'line',len:666,w:91,v:1105}},great_sword:{}};
  // 联盟英雄的技能距离按 lolSkillScale 换算（表里写的是地图比例 ×0.65 的数值；艾希大招射程和弹速不变）
  const rg=v=>v*(C.lolSkillScale??.65)/.65;for(const id of ['ashe','garen','lux','yasuo','khazix','sett','darius','illaoi'])for(const i in WIND[id]){const w=WIND[id][i];for(const k of ['len','w','v','r','inner'])if(w[k]&&!(id==='ashe'&&+i===3&&k!=='w'))w[k]=rg(w[k])}
  if(window.BOT_V22)Object.assign(WIND,BOT_V22.wind);
@@ -79,13 +79,10 @@ window.createBotAI=function(m,env){
    if(w){let a=c.angle??v.angle??0,o={big:!!w.big,cc:!!w.cc,skill:true},key='c'+v.id+':'+(c.event?.castId??c.i),when=T+(c.remaining??v.castWindup??.2);if(w.k==='unit'){if(c.p?.target===u)add({key,idx:c.i,kind:'homing',src:v,x:v.x,y:v.y,t:when-T,...o})}else if(w.k==='spot')spot(key,v,c.p?.x??v.x,c.p?.y??v.y,w.r,when,o);else if(w.k==='self')spot(key,v,v.x,v.y,w.r,when,o);else if(w.k==='ring'){if(dist(u,v)<w.r+R+40)add({key,kind:'ring',src:v,x:v.x,y:v.y,r:w.r,inner:w.inner,t:when-T,...o})}else{let al=(u.x-v.x)*Math.cos(a)+(u.y-v.y)*Math.sin(a),side=Math.abs(-(u.x-v.x)*Math.sin(a)+(u.y-v.y)*Math.cos(a));if(al>-30&&al<w.len+R+40&&side<w.w/2+R+60)add({key,idx:c.i,kind:'line',src:v,x:v.x,y:v.y,dx:Math.cos(a),dy:Math.sin(a),len:w.len,w:w.w/2,t:when-T+(w.v?Math.max(0,al)/w.v:0),...o})}}
    for(let q of v.claudeState?.pending||[])spot('cl'+v.id+':'+q.at,v,q.x,q.y,q.radius,q.at,{cc:q.kind==='opus'});
    for(let q of v.cassidyState?.flash||[])spot('ca'+v.id+':'+q.land,v,q.x,q.y,PR('cassidy').E.radius,q.land);
-   for(let q of v.emberState?.ignites||[])spot('em'+v.id+':'+q.at,v,q.x,q.y,PR('emberweaver').E.radius,q.at);
-   for(let q of v.emberState?.zones||[])spot('ez'+v.id+':'+q.start,v,q.x,q.y,PR('emberweaver').R.radius,T,{field:1});
    for(let q of v.hovState?.areas||[])if(q.kind==='cage')spot('hc'+v.id+':'+q.id,v,q.x,q.y,q.radius,T,{field:1});
    let j=v.hovState?.judgement;if(j&&dist(u,j)<j.range+120)add({key:'hj'+v.id+':'+j.started,kind:'cone',src:v,x:j.x,y:j.y,a:j.angle,near:j.near/2,far:j.far/2,len:j.range,t:Math.max(0,(j.activeAt||T)-T),big:1,skill:true,blockable:true});
    if(v.v22State)for(let q of m.v22.dangers(v)){if(q.cone){if(dist(u,q)<q.len+120)add({key:q.key,kind:'cone',src:v,x:q.x,y:q.y,a:q.a,near:30,far:q.len*Math.tan(Math.min(1.2,q.cone/2)),half:q.cone>=2.8,len:q.len,t:0,big:1,skill:true})}
     else if(q.line){if(dist(u,q)<q.len+q.w+120)add({key:q.key,kind:'line',src:v,x:q.x-Math.cos(q.a)*q.w,y:q.y-Math.sin(q.a)*q.w,dx:Math.cos(q.a),dy:Math.sin(q.a),len:q.len+q.w,w:q.w,t:0,big:1,skill:true,field:1})}else spot('v22'+q.key,v,q.x,q.y,q.r,q.at,{cc:q.cc,big:q.big,field:q.field})}
-   let L=v.riftState?.leap;if(L)spot('rl'+v.id+':'+L.start,v,L.x,L.y,PR('riftknight').R.radius,L.land,{big:1,cc:1});
    let F=v.anvilState?.flight;/* 选好落点之前看不见他，也就无从躲起 */if(F?.descending)spot('af'+v.id+':'+F.start,v,F.x,F.y,300,F.land,{big:1,cc:1});
    let G=v.greatswordState?.r;if(G){let a=G.angle??v.angle;add({key:'gr'+v.id+':'+G.start,kind:'line',src:v,x:v.x,y:v.y,dx:Math.cos(a),dy:Math.sin(a),len:360,w:90,t:Math.max(0,(G.chargeEnd??T)-T),big:1,skill:true})}
    let B=v.tracerState?.bomb;if(B&&B.target!==u&&B.state!=='fly')spot('tb'+v.id,v,B.x,B.y,PR('tracer').R.radius,B.fuseAt||T+1,{big:1});
@@ -366,21 +363,6 @@ window.createBotAI=function(m,env){
    if(c.on(0)&&c.d<=rg(490)&&(c.lock>.35||c.good(0,{delay:.4,r:rg(80)},.6)))return c.cast(0,c.lock>.35?t:c.lead({delay:.4}));       // 眩晕期间甩链，爆炸点必中
    if(c.on(1)&&c.d<=u.skills[1].range+(t.radius||22)&&c.weave&&(c.mine<.45||c.go))return c.cast(1,t);return false},
   flee(c){return c.on(2)&&!(m.chainbreaker.state(c.u).eRecast>now())&&c.cast(2,c.away(rg(260)))}};
- H.riftknight={farm:{0:3},gap:.75,
-  combo(c){let{u,t}=c,s=m.riftknight.state(u);if(s.leap||s.charge)return true;
-   if(s.charged>now()&&c.inAA&&attackReady(u,t))return false;                                      // 剑气普攻优先
-   if(c.on(3)&&c.go&&c.d<=440&&(c.lock>.5||c.hp<.6&&c.good(3,{delay:.75,r:230},.6)||c.foes(250,t).length>1))return c.cast(3,c.lead({delay:.7}));
-   if(c.on(2)&&c.go&&c.d<=390&&blockers(u,t,60)===0&&c.safe(t)){let wall=wallBehind(t,ang(u,t),Math.max(0,400-c.d)+20);if(wall||c.d>c.range+60||c.hp<.4)return c.cast(2,c.lead({delay:.1}))}   // 身后有墙就撞墙眩晕
-   if(c.on(0)&&c.d<=255&&c.weave)return c.cast(0,t);
-   if(c.on(1)&&c.d<300&&(c.taken>.05||c.list?.length||t.pendingAttack?.target===u))return c.cast(1,u);return false},
-  def(c,h){return c.on(1)&&(h.big||c.taken>.05)&&c.cast(1,c.u)},
-  flee(c){return c.on(2)&&c.cast(2,c.away(400))}};
- H.emberweaver={farm:{0:3,2:3},gap:.95,
-  combo(c){let{u,t}=c,burn=t.emberBurn?.[u.id],n=burn&&burn.until>now()?burn.stacks:0;
-   if(c.on(3)&&c.d<=700&&c.go&&(c.foes(290,t).length>1||c.hp<.7)&&c.good(3,{delay:.3,r:280},.6))return c.cast(3,c.lead({delay:.35}));
-   if(c.on(1)&&c.d<=700&&(c.go||c.d<560))return c.cast(1,c.toward(Math.min(560,Math.max(60,c.d-90))));
-   if(c.on(0)&&c.d<=690&&blockers(u,t,30)===0&&c.good(0,{speed:1300,delay:.15,r:30},.58))return c.cast(0,c.lead({speed:1300,delay:.15}));
-   if(c.on(2)&&c.d<=700&&(n>=3||n>=2&&!c.on(0)||c.lethal([2])||c.d<220)&&c.good(2,{delay:.5,r:185},.6))return c.cast(2,c.lead({delay:.5}));return false}};     // 灼烧叠满再引燃
  H.tracer={gap:.8,want:c=>c.on(3)&&c.go&&c.hp<.75?220:0,
  
   combo(c){let{u,t}=c,s=m.tracer.state(u),n=m.tracer.charges(u);if(s.rewind)return true;
@@ -407,7 +389,7 @@ window.createBotAI=function(m,env){
   if(h.farmAct?.(c))return true;let big=t.type==='monster'&&t.maxHp>700;if(!big&&c.mana<.45)return false;if(big&&c.mana<.2)return false;
   if(t.type==='monster'||big||['longsword_hunter','great_sword','anvil','xuefeng','herrscher_of_the_void','dva','zarya','dio','claude'].includes(u.hero)&&c.mobs(260,t).length>2){
    if(u.hero==='great_sword'||u.hero==='longsword_hunter')return h.combo(c);
-   for(let i of [0,1,2]){if(!c.on(i)||h.noFarm?.includes(i))continue;let k=u.skills[i];if(!(dmg(u,i,t)>0)||['khazix:2','genji:2','cassidy:2','dva:2','anvil:0','riftknight:2','chainbreaker:2','chainbreaker:1','emberweaver:3','xuefeng:2','xuefeng:1','illaoi:2','ana:1','ana:2','herrscher_of_the_void:0','tracer:1','claude:2','yasuo:2'].includes(u.hero+':'+i))continue;
+   for(let i of [0,1,2]){if(!c.on(i)||h.noFarm?.includes(i))continue;let k=u.skills[i];if(!(dmg(u,i,t)>0)||['khazix:2','genji:2','cassidy:2','dva:2','anvil:0','chainbreaker:2','chainbreaker:1','xuefeng:2','xuefeng:1','illaoi:2','ana:1','ana:2','herrscher_of_the_void:0','tracer:1','claude:2','yasuo:2'].includes(u.hero+':'+i))continue;
     if(u.hero==='xuefeng'&&c.mine<.6||c.d>(k.range||k.radius||c.range)+(t.radius||15)*.5||!c.weave)continue;if(u.hero==='masteryi'&&i===1)continue;if(u.hero==='garen'&&i===1)continue;if(u.hero==='claude'&&u.claudeState?.form==='opus')continue;return c.cast(i,k.target==='self'?u:t)}
    return false}
   for(let i in h.farm||{}){i=+i;if(!c.on(i)||!c.weave)continue;let k=u.skills[i],r=k.radius||(k.width?k.width/2+30:120),line=k.target==='direction',count;

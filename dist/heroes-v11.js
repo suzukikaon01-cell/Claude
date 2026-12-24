@@ -70,7 +70,7 @@ let angle=Math.atan2(t.y-u.y,t.x-u.x),surface=Math.max(0,dist(u,t)-(t.radius||0)
  function tickShields(u,dt){for(let i of [1,2]){let c=shieldCharge(u,i),max=shieldMaximum(u,i);if(c.available<max){c.remaining-=dt;while(c.remaining<=1e-9&&c.available<max){c.available++;if(c.available<max)c.remaining+=m.abilityCooldown(u,i);else c.remaining=0;core.emit('AbilityChargeRestored',u,u,{abilityId:i,charges:c.available})}}u.cd[i]=c.available>0?0:Math.max(0,c.remaining)}}
  function barrier(u,t,i,e){let amount=rank(u,i,'shield')+rank(u,i,'ap_ratio')*u.ap+rank(u,i,'bonus_hp_ratio')*u.bonusHp;m.cleanse(t,'slow');m.shield(t,amount,rank(u,i,'shield_duration'),u,{event:e,zaryaOwner:u.id,energyGiven:0});t.zaryaBubble={start:now(),owner:u.id}}
  function zEnergyMult(u){return 1+P(u).P.damage_per_energy*state(u).energy}
- function startLaser(u,c,e){let z=state(u),q=P(u).Q;z.laser={event:e,until:q.laser_ammo_per_second?Infinity:now()+q.laser_duration,next:now(),ticks:0,aim:c.p?{x:c.p.x,y:c.p.y}:null,target:c.p?.target||null};core.emit('ZaryaLaserStarted',u,u,{castId:e.castId})}
+ function startLaser(u,c,e){let z=state(u),q=P(u).Q;z.laser={event:e,until:q.laser_ammo_per_second?Infinity:now()+q.laser_duration,next:now(),ticks:0,angle:c.angle??u.angle??0,aim:c.p?{x:c.p.x,y:c.p.y}:null,target:u.player?null:c.p?.target||null};core.emit('ZaryaLaserStarted',u,u,{castId:e.castId})}
  function stopLaser(u){let z=state(u);if(z.laser){z.laser=null;core.emit('ZaryaLaserEnded',u,u,{});let pp=P(u).P;if(P(u).Q.laser_ammo_per_second&&z.ammo<=1e-6)reload(u,pp.ammo_capacity,pp.reload_duration)}}
  // V20 激光终点：被地形/建筑/单位阻挡，无穿透。返回 {d:实际长度, target:第一个被命中的敌方单位}。
  function laserEnd(u,a,len,width){let cos=Math.cos(a),sin=Math.sin(a),d=len,M=GAME_CONFIG.map,target=null;
@@ -92,7 +92,7 @@ let angle=Math.atan2(t.y-u.y,t.x-u.x),surface=Math.max(0,dist(u,t)-(t.radius||0)
   return L.target=next
  }
  function laserTick(u){let z=state(u),L=z.laser,q=P(u).Q;if(!L)return;if(!live(u)||now()>=L.until||core.hardLocked?.(u)){stopLaser(u);return}
-  let aim=u.player?(m.zaryaAimPoint?.(u)||(live(L.target)?L.target:L.aim)):laserBotTarget(u,L,q.laser_length);
+  let aim=u.player?(m.zaryaAimPoint?.(u)||u):laserBotTarget(u,L,q.laser_length);
   if(!aim){stopLaser(u);return}
   let a=aim.x===u.x&&aim.y===u.y?(L.angle??u.angle??0):Math.atan2(aim.y-u.y,aim.x-u.x);u.angle=a;L.angle=a;{let ek=Math.min(1,z.energy/(P(u).P.energy_max||100)),w=q.laser_width_min!=null?q.laser_width_min+(q.laser_width_max-q.laser_width_min)*ek:q.laser_width;L.width=w;let e=laserEnd(u,a,q.laser_length,w);L.endDist=e.d;L.hitTarget=e.target}
   while(now()>=L.next&&(q.laser_ammo_per_second||L.ticks<Math.round(q.laser_duration/q.laser_tick))){if(q.laser_ammo_per_second){if(z.ammo<=1e-6||z.reloadUntil){stopLaser(u);return}z.ammo=Math.max(0,z.ammo-q.laser_ammo_per_second*q.laser_tick);z.lastAmmoUse=now()}let dmg=(rank(u,0,'laser_dps')+q.laser_maxhp_ratio*u.maxHp+q.laser_ap_ratio*u.ap)*zEnergyMult(u)*q.laser_tick;

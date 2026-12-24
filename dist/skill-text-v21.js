@@ -127,7 +127,7 @@ dva:{
  R:({s,p,P,u})=>({t:`机甲形态：抛出机甲并弹出，${n(p.delay)} 秒后爆炸，伤害从中心的 100% 降到边缘的 ${PC(p.edge_multiplier)}，对小兵和野怪造成 ${PC(p.nonhero_damage_multiplier)} 伤害。${n(p.core_radius)} 码以外的冲击波会被地形挡住。爆炸后立即充满呼叫机甲的充能。驾驶员形态：充能满后引导 ${n(P.P.call_duration)} 秒呼叫新机甲（被控制会打断），新机甲有 ${PC(P.P.call_hp_ratio)} 生命，落地时伤害 ${n(P.P.land_radius)} 码内的敌人。`,r:[D('自毁中心',{base:s.damage,bhp:p.bonus_hp_ratio,type:'true'}),D('机甲落地中心',{base:P.P.land_damage,bhp:P.P.land_bonus_hp_ratio,type:'magic'})],range:false,g:{radius:s.radius}})},
 zarya:{
  P:({p,P,u})=>({t:`屏障吸收伤害会转化为能量，每点能量使榴弹和激光的伤害提高 ${n(p.damage_per_energy*100)}%（最多 ${n(p.damage_per_energy*p.energy_max*100)}%），重力弹提高 ${n(P.R.damage_per_energy*100)}%（最多 ${n(P.R.damage_per_energy*p.energy_max*100)}%）。${n(p.decay_delay)} 秒没有吸收伤害后每秒衰减 ${n(p.decay_per_second)} 点。普攻固定每 ${n(p.aa_interval)} 秒射出一枚榴弹，消耗 ${p.aa_ammo_cost} 弹药，爆炸半径随能量从 ${p.aa_radius_min} 增加到 ${p.aa_radius_max} 码。弹匣 ${p.ammo_capacity}，换弹 ${n(p.reload_duration)} 秒。`,r:[D('榴弹',{lv:[p.aa_base_min,p.aa_base_max],ad:p.aa_ad_ratio,ap:p.aa_ap_ratio,hp:p.aa_maxhp_ratio,mult:zen(u,p.damage_per_energy),note:zenNote(u,p.damage_per_energy),type:'magic'})]}),
- Q:({s,p,P,u})=>({t:`按住持续发射激光，只命中第一个敌人，每 ${n(p.laser_tick)} 秒结算一次。松开、弹药耗尽或被控制时停止。`,r:[D('每秒',{base:p.laser_dps,ap:p.laser_ap_ratio,hp:p.laser_maxhp_ratio,mult:zen(u,P.P.damage_per_energy),note:zenNote(u,P.P.damage_per_energy),type:'magic'})],cd:'无冷却',cost:`每秒 ${n(p.laser_ammo_per_second)} 弹药`,range:p.laser_length,g:{width:p.laser_width_min+'～'+p.laser_width_max}}),
+ Q:({s,p,P,u})=>({t:`按住朝面向持续发射，拖动手动转向，不跟随目标。被地形挡住，只命中第一个敌人，每 ${n(p.laser_tick)} 秒结算一次。松开、弹药耗尽或被控制时停止。`,r:[D('每秒',{base:p.laser_dps,ap:p.laser_ap_ratio,hp:p.laser_maxhp_ratio,mult:zen(u,P.P.damage_per_energy),note:zenNote(u,P.P.damage_per_energy),type:'magic'})],cd:'无冷却',cost:`每秒 ${n(p.laser_ammo_per_second)} 弹药`,range:p.laser_length,g:{width:p.laser_width_min+'～'+p.laser_width_max}}),
  W:({p})=>zshield(p,'自己'),E:({p})=>zshield(p,'一名友方英雄'),
  R:({s,p,u})=>({t:`射出重力弹，落点形成引力场，${n(p.duration)} 秒内禁锢敌人并拉向中心，每 ${n(p.tick_interval)} 秒造成一次伤害。引力场的伤害不受能量影响。`,r:[D('命中',{base:p.base_damage,ap:p.ap_ratio,hp:p.maxhp_ratio,mult:zen(u,p.damage_per_energy),note:zenNote(u,p.damage_per_energy),type:'magic'}),D('引力场每次',{base:p.tick_damage,ap:p.tick_ap_ratio,hits:p.tick_count,type:'magic'})],g:{radius:p.radius,speed:p.projectile_speed}})},
 dio:{
@@ -200,18 +200,6 @@ chainbreaker:{
  W:({p})=>({t:`跃向一名敌人并造成伤害。命中英雄时回复生命（自身生命低于 ${PC(p.low_hp)} 时翻倍），并立即对其普攻一次。`,r:[D('伤害',{base:p.damage,ap:p.ap_ratio,type:'magic'}),D('回复',{base:p.heal,ap:p.heal_ap,type:'heal'})]}),
  E:({p})=>({t:`向前冲刺，${n(p.recast)} 秒内可再按一次甩出锁链。锁链命中的第一个敌人眩晕 ${n(p.stun)} 秒，随后缚链者冲到其身边将其击飞 ${n(p.knockup)} 秒；目标是英雄时立即对其普攻一次。`,r:[D('锁链',{base:p.damage,ap:p.ap_ratio,type:'magic'})],g:{width:p.width,extra:`锁链距离 ${n(p.range)} 码`,speed:p.speed}}),
  R:({p})=>({t:`夺取一名敌方英雄的大招，${n(p.hold)} 秒内可以施放一次，等级按自己的 R 计算，施放后才进入冷却。同一名英雄的大招有单独的夺取间隔：为其基础冷却的 ${PC(p.lockout_mult)}（受技能急速影响，至少 ${n(p.lockout_min)} 秒）。没有 AP 加成的大招会附带 AP 加成：每 100% 额外AD 附带 ${PC(p.ap_to_bonus_ad)} AP，每 100% AD 附带 ${PC(p.ap_to_total_ad)} AP。`})},
-riftknight:{
- P:({p})=>({t:`技能命中英雄后 ${n(p.window)} 秒内，下一次普攻挥出剑气，伤害前方 ${n(p.radius)} 码扇形内的敌人。`,r:[D('剑气',{ad:p.ad_ratio})]}),
- Q:({p})=>({t:`横挥重剑，使命中的英雄减速 ${PC(p.slow)}，持续 ${n(p.slow_duration)} 秒。`,r:[D('伤害',{base:p.damage,ad:p.ad_ratio})],g:{extra:`夹角 ${n(p.cone*180/Math.PI)}°`}}),
- W:({p})=>({t:`格挡 ${n(p.duration)} 秒，受到的伤害降低 ${PC(p.reduction)}（真实伤害除外）。结束时震地，并附加格挡期间承受伤害的 ${PC(p.absorb_ratio)}。`,r:[D('震地',{base:p.damage,bad:p.bonus_ad_ratio})],range:false,g:{radius:p.radius}}),
- E:({p})=>({t:`向前冲锋，带走路径上第一个敌人。撞上墙壁时将其眩晕 ${n(p.wall_stun)} 秒，否则减速 ${PC(p.slow)}，持续 ${n(p.slow_duration)} 秒。`,r:[D('伤害',{base:p.damage,bad:p.bonus_ad_ratio})],g:{width:p.width}}),
- R:({p})=>({t:`蓄力后跃向目标地点重劈，击飞敌人 ${n(p.knockup)} 秒。`,r:[D('伤害',{base:p.damage,bad:p.bonus_ad_ratio})],g:{radius:p.radius,windup:p.windup}})},
-emberweaver:{
- P:({p})=>({t:`技能和焰灵造成伤害时叠加一层灼烧，最多 ${p.max_stacks} 层，持续 ${n(p.duration)} 秒。`,r:[D('每层每秒',{base:p.dps,ap:p.ap_ratio,type:'magic'})]}),
- Q:({p})=>({t:'射出一枚火种，命中第一个敌人后爆开，并叠加一层灼烧。',r:[D('伤害',{base:p.damage,ap:p.ap_ratio,type:'magic'})],g:{width:p.width,radius:p.radius,speed:p.speed}}),
- W:({p})=>({t:`召唤一个焰灵，持续 ${n(p.duration)} 秒，每 ${n(p.interval)} 秒向 ${n(p.reach)} 码内的敌人吐火（优先英雄），并叠加一层灼烧。`,r:[D('每次吐火',{base:p.damage,ap:p.ap_ratio,type:'magic'})]}),
- E:({p})=>({t:`${n(p.delay)} 秒后引爆目标区域，并引爆敌人身上的灼烧，被引爆的敌人减速 ${PC(p.slow)}，持续 ${n(p.slow_duration)} 秒。`,r:[D('伤害',{base:p.damage,ap:p.ap_ratio,type:'magic'}),D('每层灼烧额外',{base:p.per_stack,ap:p.per_stack_ap,type:'magic'})],g:{radius:p.radius}}),
- R:({p})=>({t:`展开炎域 ${n(p.duration)} 秒，域内敌人减速 ${PC(p.slow)}，每 ${n(p.interval)} 秒受到一次伤害并叠加一层灼烧。`,r:[D('每次',{base:p.damage,ap:p.ap_ratio,hits:Math.round(p.duration/p.interval),type:'magic'})],g:{radius:p.radius}})},
 tracer:{
  P:({p,u})=>({t:`普攻为双枪连射，弹匣 ${p.magazine} 发，固定 ${n(p.empty_time)} 秒打完，不受攻速影响；每 1% 额外攻速转化为 ${n(p.as_to_ad)} 攻击力。每发按 ${PC(p.on_hit_scale)} 效果触发攻击特效。打空或 ${n(p.idle_reload_delay)} 秒没有开火时换弹 ${n(p.reload)} 秒。对英雄造成伤害积累时间能量，满 ${p.energy_max} 时多储存一次闪现。`,r:[D('每发',{pl:[p.bullet_base,p.bullet_per_level],bad:p.bullet_bonus_ad_ratio})]}),
  Q:({p,P})=>({t:`立即挥拳攻击前方最近的一名敌人，打完后换弹 ${n(P.P.reload)} 秒。可以打断普攻连射。`,r:[D('伤害',{base:p.damage,ad:p.ad_ratio})],cost:'无消耗'}),

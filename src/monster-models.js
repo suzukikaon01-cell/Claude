@@ -1,12 +1,33 @@
 /* Original reusable monster meshes and animation rig; no extracted game models. */
 import * as THREE from 'three';
-const textureCache=new Map,materialCache=new Map;
+import {adorn} from './beast-detail.js';
+const textureCache=new Map;
 export function createMonsterModel(d){
 const group=new THREE.Group(),rig={group,limbs:[],wings:[],heads:[],tail:[],baseScale:d.radius/45};
-let tex=textureCache.get(d.id);if(!tex){let data=new Uint8Array(16*16*4),c=new THREE.Color(d.color);for(let y=0;y<16;y++)for(let x=0;x<16;x++){let k=(y*16+x)*4,t=.65+.35*((x*7+y*11+d.id.length)%17)/16;data[k]=Math.round(c.r*255*t);data[k+1]=Math.round(c.g*255*t);data[k+2]=Math.round(c.b*255*t);data[k+3]=255}tex=new THREE.DataTexture(data,16,16);tex.colorSpace=THREE.SRGBColorSpace;tex.needsUpdate=true;tex.magFilter=THREE.NearestFilter;textureCache.set(d.id,tex)}
-function mat(color,glow=false){let key=d.id+color+glow;if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,map:color===d.color?tex:null,roughness:.88,flatShading:true,emissive:glow?color:'#000000',emissiveIntensity:glow?.6:0}));return materialCache.get(key)}
+// Neutral grain is modulated by the species colour only once. Hits are per instance.
+const materialCache=new Map;
+let tex=textureCache.get(d.id);
+if(!tex){
+ const N=64,data=new Uint8Array(N*N*4);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+   let a=x*Math.PI/32,b=y*Math.PI/32;
+   const l=218+13*Math.sin(5*a+2*Math.sin(4*b))+11*Math.cos(7*b+Math.sin(3*a))+10*Math.cos(24*a+17*b);
+   data.set([l,l,l,255],(y*N+x)*4);
+ }
+ tex=new THREE.DataTexture(data,N,N);tex.colorSpace=THREE.SRGBColorSpace;
+ tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;
+ textureCache.set(d.id,tex);
+}
+function mat(color,glow=false){
+ const key=color+glow;
+ if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({
+   color,map:color===d.color?tex:null,roughness:.79,flatShading:true,emissive:glow?color:'#000000',
+   emissiveIntensity:glow?.6:1
+ }));
+ return materialCache.get(key);
+}
 function mesh(geo,c,x,y,z,sx=1,sy=1,sz=1,glow=false){let a=new THREE.Mesh(geo,mat(c,glow));a.position.set(x,y,z);a.scale.set(sx,sy,sz);group.add(a);return a}
-function orb(c,x,y,z,r,sx=1,sy=1,sz=1){return mesh(new THREE.IcosahedronGeometry(r,1),c,x,y,z,sx,sy,sz)}
+function orb(c,x,y,z,r,sx=1,sy=1,sz=1,glow=false){return mesh(new THREE.IcosahedronGeometry(r,1),c,x,y,z,sx,sy,sz,glow)}
 function horn(c,x,y,z,r,h,rx=0,rz=0){let a=mesh(new THREE.ConeGeometry(r,h,6),c,x,y,z);a.rotation.set(rx,0,rz);return a}
 function limb(x,y,z,c=d.color,r=7,h=25,sign=1){let p=new THREE.Group();p.position.set(x,y,z);let a=new THREE.Mesh(new THREE.CapsuleGeometry(r,h,3,6),mat(c));a.position.y=-h*.25;p.add(a);group.add(p);rig.limbs.push({object:p,sign});return p}
 function eyes(y,z,space=9,color='#e0f9ff'){for(let sign of [-1,1])orb(color,sign*space,y,z,3,1,1,1,true)}
@@ -23,7 +44,17 @@ else if(d.shape==='baron'){for(let i=0;i<7;i++){let v=orb(d.color,Math.sin(i*.6)
 // V18 原创史诗野怪「渊核巨像」：岩质巨躯 + 悬浮核心 + 环绕晶刺；「渊核碎晶」为二阶段召唤物。
 else if(d.shape==='colossus'){orb(d.color,0,48,0,34,1.25,1.3,1.05);orb('#2c2a3c',0,30,4,30,1.3,.7,1.1);let core=orb('#7ef2e2',0,56,-26,12,1,1,1);core.material=mat('#7ef2e2',true);rig.heads.push(orb('#4a4660',0,92,-6,19,1.2,.9,1));eyes(96,-22,10,'#9ffcf0');for(let s of [-1,1]){limb(s*44,62,0,'#504b66',15,42,s);orb('#5d577a',s*48,22,-6,18,1,1.2,1);limb(s*20,20,0,'#3b3850',13,18,s);for(let i=0;i<3;i++)horn('#9ad8e8',s*(26+i*9),78+i*6,10-i*6,6,34-i*5,-.2,s*(.5+i*.15))}for(let i=0;i<6;i++){let a=i*Math.PI/3,c=horn('#7ef2e2',Math.cos(a)*58,40,Math.sin(a)*58,5,24,0,0);c.material=mat('#7ef2e2',true);rig.wings.push(c)}}
 else if(d.shape==='shard'){let body=horn(d.color,0,30,0,16,52,0,0);body.material=mat(d.color,true);for(let s of [-1,1])horn('#3b3850',s*12,14,0,8,24,0,s*.5);eyes(40,-10,6,'#ffffff');}
-else{let elder=d.shape==='elder';orb(d.color,0,32,0,25,1.1,1.1,1.7);for(let s of [-1,1]){limb(s*16,15,14,'#6a6876',6,20,s);limb(s*15,16,-16,d.color,5,20,-s);let wing=new THREE.Group();wing.position.set(s*17,45,2);let verts=new Float32Array([0,0,0,s*55,28,5,s*70,-13,28,s*15,-10,30]),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(verts,3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();let w=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:elder?'#cbc8e5':d.color,side:THREE.DoubleSide,roughness:.8}));wing.add(w);group.add(wing);rig.wings.push(wing);horn(elder?'#dad3bd':'#c0b18e',s*10,76,-30,4,elder?35:23,.4,s*.3)}orb(d.color,0,52,-28,14,1,1.4,1);orb('#c1c1b1',0,48,-43,11,1,.5,1.3);eyes(62,-38,8,elder?'#c5e8ff':'#ffe9a5');let tail=horn(d.color,0,27,43,11,55,1.2);rig.tail.push(tail);if(d.id==='HEXTECH_DRAKE')for(let s of [-1,1])orb('#70d5ff',s*20,37,-7,7);if(d.id==='CHEMTECH_DRAKE')for(let i=0;i<4;i++)orb('#c5e85d',Math.cos(i*1.8)*19,48,Math.sin(i*1.8)*16,5);if(d.id==='MOUNTAIN_DRAKE')for(let i=0;i<5;i++)horn('#bba57a',0,53,i*10-9,7,19);}
-if(d.id==='OCEAN_DRAKE')for(let i=0;i<5;i++)horn('#8ed0b0',0,48+i*2,i*12-20,7,20,0,.2);if(d.id==='CLOUD_DRAKE')for(let sign of [-1,1])for(let i=0;i<4;i++)horn('#e2edf1',sign*(28+i*8),49-i*2,18,4,28,0,sign*.9);if(d.id==='INFERNAL_DRAKE')for(let i=0;i<4;i++)horn('#e8b066',0,54,i*11-14,5,26);if(d.id==='ELDER_DRAGON'){for(let sign of [-1,1])horn('#d7e4f3',sign*30,70,-10,5,42,0,sign*.6)}group.scale.setScalar(rig.baseScale);return rig;
+else{let elder=d.shape==='elder';orb(d.color,0,32,0,25,1.1,1.1,1.7);for(let s of [-1,1]){limb(s*16,15,14,'#6a6876',6,20,s);limb(s*15,16,-16,d.color,5,20,-s);horn(elder?'#dad3bd':'#c0b18e',s*10,76,-30,4,elder?35:23,.4,s*.3)}orb(d.color,0,52,-28,14,1,1.4,1);orb('#c1c1b1',0,48,-43,11,1,.5,1.3);eyes(62,-38,8,elder?'#c5e8ff':'#ffe9a5');let tail=horn(d.color,0,27,43,11,55,1.2);rig.tail.push(tail);if(d.id==='HEXTECH_DRAKE')for(let s of [-1,1])orb('#70d5ff',s*20,37,-7,7);if(d.id==='CHEMTECH_DRAKE')for(let i=0;i<4;i++)orb('#c5e85d',Math.cos(i*1.8)*19,48,Math.sin(i*1.8)*16,5);if(d.id==='MOUNTAIN_DRAKE')for(let i=0;i<5;i++)horn('#bba57a',0,53,i*10-9,7,19);}
+if(d.id==='OCEAN_DRAKE')for(let i=0;i<5;i++)horn('#8ed0b0',0,48+i*2,i*12-20,7,20,0,.2);if(d.id==='CLOUD_DRAKE')for(let sign of [-1,1])for(let i=0;i<4;i++)horn('#e2edf1',sign*(28+i*8),49-i*2,18,4,28,0,sign*.9);if(d.id==='INFERNAL_DRAKE')for(let i=0;i<4;i++)horn('#e8b066',0,54,i*11-14,5,26);if(d.id==='ELDER_DRAGON'){for(let sign of [-1,1])horn('#d7e4f3',sign*30,70,-10,5,42,0,sign*.6)}const details=adorn(rig,d);
+rig.dispose=()=>{details.dispose();for(const m of materialCache.values())m.dispose()};
+group.scale.setScalar(rig.baseScale);
+rig.flashMaterials=[...materialCache.values()].filter(m=>m.emissive.getHex()===0);
+return rig;
 }
-export function animateMonster(rig,u,time){let moving=u.monsterAnimation==='move'||Math.hypot(u.x-(u.renderPreviousX??u.x),u.y-(u.renderPreviousY??u.y))>.1,atk=u.attackTimeline,phase=atk?Math.max(0,Math.min(1,(time-atk.started)/Math.max(.01,atk.windup||.2))):0;rig.group.rotation.y=-(u.angle||0)-Math.PI/2;rig.group.position.y=Math.sin(time*2+u.id)*1.3+(moving?Math.abs(Math.sin(time*8))*2:0);for(let {object,sign}of rig.limbs)object.rotation.x=(moving?Math.sin(time*9)*.35*sign:0)+(u.pendingAttack?phase*.6:0);for(let [i,w]of rig.wings.entries())w.rotation.z=Math.sin(time*3)*.18*(i%2?1:-1);for(let [i,t]of rig.tail.entries())t.rotation.z=Math.sin(time*2+i*.4)*.07;if(u.monsterDeathAt!=null){let p=Math.max(0,Math.min(1,(time-u.monsterDeathAt)/.85));rig.group.rotation.z=p*Math.PI*.45;rig.group.position.y=-p*20;rig.group.scale.setScalar(rig.baseScale*(1-p*.5))}else rig.group.scale.setScalar(rig.baseScale);let flash=u.lastHit>time-.12;if(rig.flash!==flash){rig.flash=flash;if(!rig.meshes){rig.meshes=[];rig.group.traverse(o=>{if(o.isMesh&&o.material?.emissive&&!(o.material.emissiveIntensity>0))rig.meshes.push(o)})}for(let o of rig.meshes)o.material.emissive.set(flash?'#9a634a':'#000000')}}
+export function animateMonster(rig,u,time){let moving=u.monsterAnimation==='move'||Math.hypot(u.x-(u.renderPreviousX??u.x),u.y-(u.renderPreviousY??u.y))>.1,atk=u.attackTimeline,phase=atk?Math.max(0,Math.min(1,(time-atk.started)/Math.max(.01,atk.windup||.2))):0;rig.group.rotation.z=0;rig.group.rotation.y=-(u.angle||0)-Math.PI/2;rig.group.position.y=Math.sin(time*2+u.id)*1.3+(moving?Math.abs(Math.sin(time*8))*2:0);for(let {object,sign}of rig.limbs)object.rotation.x=(moving?Math.sin(time*9)*.35*sign:0)+(u.pendingAttack?phase*.6:0);for(let [i,w]of rig.wings.entries())w.rotation.z=Math.sin(time*3)*.18*(i%2?1:-1)+(u.pendingAttack?phase*.48*(i%2?-1:1):0);for(let [i,t]of rig.tail.entries())t.rotation.z=Math.sin(time*2+i*.4)*.07;if(u.monsterDeathAt!=null){let p=Math.max(0,Math.min(1,(time-u.monsterDeathAt)/.85));rig.group.rotation.z=p*Math.PI*.45;rig.group.position.y=-p*20;rig.group.scale.setScalar(rig.baseScale*(1-p*.5))}else rig.group.scale.setScalar(rig.baseScale);
+ const flash=u.lastHit!=null&&u.lastHit>time-.12;
+ if(rig.flash!==flash){
+   rig.flash=flash;
+   for(const m of rig.flashMaterials)m.emissive.set(flash?'#9a634a':'#000000');
+ }
+}

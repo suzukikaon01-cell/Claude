@@ -29,8 +29,6 @@ test('二段、蓄力、落地和爆炸：没有出手事件的瞬间也有声�
  o=live('dva');o.cast(3);o.run(4);assert(o.heard('blast'),'自毁 '+o.log);
  o=live('tracer');o.cast(3);o.run(3);assert(o.heard('blast'),'脉冲炸弹 '+o.log);
  o=live('anvil');o.cast(3);o.run(3);assert(o.heard('drop')&&o.heard('land'),'砧岳落地 '+o.log);
- o=live('riftknight');o.cast(1);o.run(2.2);assert(o.heard('quake'),'架剑震地 '+o.log);
- o=live('emberweaver');o.cast(1);o.run(3);assert(o.log.filter(k=>k==='emberweaver/puff').length>=2,'吐火 '+o.log);
  o=live('chainbreaker');o.cast(2);o.run(.5);o.cast(2);o.run(.2);assert(o.heard('r2'),'锁链拉拽 '+o.log);
  o=live('xuefeng');o.cast(2);o.run(.5);assert(o.heard('loop'));o.cast(2);o.run(.2);assert(o.heard('r2'),'结束疾跑 '+o.log);
  o=live('genji');o.cast(3);o.run(1);o.log.length=0;o.h.a.attack(o.u,o.t);o.run(.5);assert(o.heard('a2'),'龙刃挥砍 '+o.log);
