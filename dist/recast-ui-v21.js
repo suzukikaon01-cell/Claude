@@ -13,7 +13,9 @@
   return {icon,title,stage,fraction:clamp(fraction),label,locked}
  }
  function read(u,i,t,m,shots){
-  if(!u||!(u.hp>0)||u.death>0)return null;
+  if(!u)return null;
+  // 阵亡后只有个别英雄还有能按的键（安燃的朱魂返）
+  if(!(u.hp>0)||u.death>0){for(const pack of window.HERO_UI_V22||[])if(pack.dead?.[u.hero])return pack.dead[u.hero]({u,i,t,p:window.GAME_CONFIG.heroParams[u.hero],s:u.v22State,m,timed,mode,fmt});return null}
   const loan=u.hero==='chainbreaker'?u.chainState?.borrow:null;
   const id=loan&&(i===3||loan.hero==='claude'||i===0&&loan.hero==='zero')?loan.hero:u.hero;
   const C=window.GAME_CONFIG,p=C.heroParams[id],z=u.championState,v=u.v11State;
