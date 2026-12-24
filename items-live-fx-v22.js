@@ -226,7 +226,7 @@ window.createItemEffects=function(env,m){
    else if(id==='LOCKET_OF_THE_IRON_SOLARI')go=d<900&&allies(u,u,p.radius).some(v=>v.hp/v.maxHp<.55&&T-(v.lastHit??-99)<1.5);
    else if(id==='RAVENOUS_HYDRA'||type==='profane'||id==='C_3077'||type==='stride')go=d<=(p.active_radius||p.radius||350)*.9;
    else if(id==='HEXTECH_ROCKETBELT')go=d>150&&d<650&&r>.45&&e.hp/e.maxHp<.6;
-   else if(type==='titanic')go=d<=m.attackRange(u)+(e.radius||20)&&u.attackCd>.15&&!u.pendingAttack;
+   else if(type==='titanic')go=!!e&&d<=m.attackRange(u)+(e.radius||20)&&u.attackCd>.15&&!u.pendingAttack;
    else if(type==='randuin')go=d<=p.active_radius*.85&&(enemies.length>1||r<.5||d>150);
    else if(type==='gunblade')go=d<=p.range&&(e.hp/e.maxHp<.6||r<.6);
    else if(type==='youmuu'||type==='shurelya')go=d<900&&(d>m.attackRange(u)+60&&r>.4||r<.3);
@@ -265,16 +265,16 @@ window.createItemEffects=function(env,m){
    sync(u)}}
 
  function draw(ctx){base.draw?.(ctx);const T=now(),vis=env.visible||(()=>true);
-  for(const b of blessings){const k=Math.min(1,(T-b.start)/(b.at-b.start));ctx.save();ctx.globalAlpha=.25+.35*k;ctx.fillStyle='#ffe9a8';ctx.beginPath();ctx.arc(b.x,b.y,b.p.radius*k,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.9;ctx.strokeStyle='#ffd866';ctx.lineWidth=5;ctx.beginPath();ctx.arc(b.x,b.y,b.p.radius,0,Math.PI*2);ctx.stroke();ctx.restore()}
-  for(const b of bolts){ctx.save();ctx.globalAlpha=Math.max(0,(b.until-T)/.22);ctx.strokeStyle='#bfe9ff';ctx.shadowColor='#59c1f0';ctx.shadowBlur=14;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(b.x0,b.y0);for(let i=1;i<5;i++){const k=i/5,j=Math.sin(i*7.3+b.x1)*14,a=Math.atan2(b.y1-b.y0,b.x1-b.x0)+Math.PI/2;ctx.lineTo(b.x0+(b.x1-b.x0)*k+Math.cos(a)*j,b.y0+(b.y1-b.y0)*k+Math.sin(a)*j)}ctx.lineTo(b.x1,b.y1);ctx.stroke();ctx.restore()}
-  for(const t of burns)if(t.black22&&live(t)&&vis(t)){ctx.save();ctx.globalAlpha=.45+.2*Math.sin(T*11);ctx.strokeStyle='#7b5cff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(t.x,t.y,(t.radius||24)+9,0,Math.PI*2);ctx.stroke();ctx.restore()}
+  for(const b of blessings){const k=Math.min(1,(T-b.start)/(b.at-b.start));ctx.save();ctx.globalAlpha=.12+.18*k;ctx.fillStyle='#ffe9a8';ctx.beginPath();ctx.arc(b.x,b.y,b.p.radius*k,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.5;ctx.strokeStyle='#ffd866';ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y,b.p.radius,0,Math.PI*2);ctx.stroke();ctx.restore()}
+  for(const b of bolts){ctx.save();ctx.globalAlpha=.45*Math.max(0,(b.until-T)/.22);ctx.strokeStyle='#bfe9ff';ctx.shadowColor='#59c1f0';ctx.shadowBlur=5;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x0,b.y0);for(let i=1;i<5;i++){const k=i/5,j=Math.sin(i*7.3+b.x1)*14,a=Math.atan2(b.y1-b.y0,b.x1-b.x0)+Math.PI/2;ctx.lineTo(b.x0+(b.x1-b.x0)*k+Math.cos(a)*j,b.y0+(b.y1-b.y0)*k+Math.sin(a)*j)}ctx.lineTo(b.x1,b.y1);ctx.stroke();ctx.restore()}
+  for(const t of burns)if(t.black22&&live(t)&&vis(t)){ctx.save();ctx.globalAlpha=.22+.08*Math.sin(T*6);ctx.strokeStyle='#7b5cff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(t.x,t.y,(t.radius||24)+9,0,Math.PI*2);ctx.stroke();ctx.restore()}
   for(const u of units()){const s=u.type==='hero'?u.itemState?.v22:null;if(!s||!live(u)||!vis(u))continue;const r=(u.radius||28);
-   if(s.charge>=100){ctx.save();ctx.strokeStyle='#8fd4ff';ctx.lineWidth=3;ctx.globalAlpha=.8;for(let i=0;i<3;i++){const a=T*4+i*2.094;ctx.beginPath();ctx.arc(u.x,u.y,r+8,a,a+.7);ctx.stroke()}ctx.restore()}
+   if(s.charge>=100){ctx.save();ctx.strokeStyle='#8fd4ff';ctx.lineWidth=2;ctx.globalAlpha=.4;for(let i=0;i<3;i++){const a=T*4+i*2.094;ctx.beginPath();ctx.arc(u.x,u.y,r+8,a,a+.7);ctx.stroke()}ctx.restore()}
    if(s.anchor){ctx.save();ctx.globalAlpha=.6;ctx.strokeStyle='#77c7b0';ctx.lineWidth=4;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(s.anchor.x,s.anchor.y,r+6,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(s.anchor.x,s.anchor.y);ctx.lineTo(u.x,u.y);ctx.stroke();ctx.restore()}
    if(s.actUntil>T||s.protoUntil>T||s.titanUntil>T){ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle=s.actUntil>T?'#5b86ff':s.protoUntil>T?'#6fbf8f':'#d07a35';ctx.lineWidth=5;ctx.beginPath();ctx.arc(u.x,u.y,r+12+3*Math.sin(T*9),0,Math.PI*2);ctx.stroke();ctx.restore()}
    if(u.mandate22?.until>T){ctx.save();ctx.globalAlpha=.8;ctx.strokeStyle='#d2a24a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(u.x-10,u.y-r-16);ctx.lineTo(u.x,u.y-r-6);ctx.lineTo(u.x+10,u.y-r-16);ctx.stroke();ctx.restore()}}}
  const resetWorld=()=>{base.resetWorld?.();burns.clear();marked.clear();blessings.length=0;bolts.length=0};
- const itemApi={...base,basicHit,extraOnHit:(u,t,a={})=>{if(live(u)&&live(t)&&!structure(t)&&(I.state(u).v22||hasNew(u)))onhit(u,t,a,true)},afterDamage,modifyOutgoing,modifyIncoming,afterShield,healAmount,shieldAmount,abilityCast,onTakedown,additionalHaste,deriveStats,activate,activeCooldown,passiveCooldown22,botUse,tick,draw,resetWorld,sync22:sync,state22:X};
+ const itemApi={...base,netFx:{burns,blessings,bolts},basicHit,extraOnHit:(u,t,a={})=>{if(live(u)&&live(t)&&!structure(t)&&(I.state(u).v22||hasNew(u)))onhit(u,t,a,true)},afterDamage,modifyOutgoing,modifyIncoming,afterShield,healAmount,shieldAmount,abilityCast,onTakedown,additionalHaste,deriveStats,activate,activeCooldown,passiveCooldown22,botUse,tick,draw,resetWorld,sync22:sync,state22:X};
  return itemApi};
 window.createItemEffects.live22=true;
 })();

@@ -192,13 +192,13 @@ if(typeof document!=='undefined'&&document.head&&!document.getElementById('ipV20
 // 属性金币价值×0.9 + 被动价值（实测伤害折算，护盾/重伤/移速按估值）≈ 价格。被动比普通装备强，所以纯属性低于同价位装备。
 (()=>{'use strict';const C=window.GAME_CONFIG;if(!C?.items)return;
 const B=window.SIGNATURE_BUFF_V21={
- DRAGON_EDGE:{stats:{attack:40,crit:.25,armorPenFlat:20},params:{},text:[]},
+ DRAGON_EDGE:{stats:{attack:80,crit:.25,armorPenFlat:0},params:{bleed_min:50,bleed_max:100,bleed_bonus_ad:.5},text:[['25～50（随等级）+25%额外AD','50～100（随等级）+50%额外AD']]},
  SEISMIC_GAUNTLET:{stats:{attack:25,hp:600,armor:30,abilityHaste:10},params:{},text:[]},
- DEFENSE_MATRIX:{stats:{hp:525,armor:40,mr:45},params:{},text:[]},
- BEAST_SABER:{stats:{attack:65,hp:500},params:{},text:[]},
- PEACEKEEPER:{stats:{attack:55,crit:.25,armorPenFlat:15},params:{},text:[]},
+ DEFENSE_MATRIX:{stats:{hp:450,armor:40,mr:45},params:{eject_shield_pct:.15},text:[['获得 25%最大生命 的护盾','获得 15%最大生命 的护盾']]},
+ BEAST_SABER:{stats:{attack:60,hp:500},params:{beast_base:10,beast_hp_pct:.01,beast_icd:1,strike_cap_pct:.05},text:[['20+0.8%最大生命','10+1%最大生命'],['每0.5秒最多触发一次','每1秒最多触发一次'],['最多10%最大生命','最多5%最大生命']]},
+ PEACEKEEPER:{stats:{attack:65,crit:.25,armorPenFlat:20},params:{roll_heal_base:100,roll_heal_bonus_ad:.4},text:[['60+30%额外AD','100+40%额外AD']]},
  CHRONO_PISTOLS:{stats:{attack:45,crit:.25,armorPenFlat:10,movePct:.08},params:{},text:[]},
- NANO_RIFLE:{stats:{ap:100,healShieldPower:.15,abilityHaste:25,magicPenFlat:15},params:{},text:[]},
+ NANO_RIFLE:{stats:{ap:120,healShieldPower:.15,abilityHaste:25,magicPenFlat:15},params:{},text:[]},
  MULTIMODAL_PRISM:{stats:{attack:0,ap:90,abilityHaste:20,magicPenFlat:10},params:{damage_per_stack:.06,resonance_base:100,resonance_ap:.25,resonance_bonus_ad:0},text:[['每层技能伤害+4%','每层技能伤害+6%'],['60+15%AP+25%额外AD','100+25%AP']]}};
 const ORDER=[['attack','攻击力',0],['ap','法术强度',0],['hp','生命',0],['armor','护甲',0],['mr','魔抗',0],['bonusAS','攻速',1],['crit','暴击',1],['armorPenFlat','穿甲',0],['magicPenFlat','法术穿透',0],['abilityHaste','技能急速',0],['healShieldPower','治疗与护盾强度',1],['movePct','移速',1]];
 const fmt=st=>ORDER.filter(([k])=>st[k]).map(([k,l,pct])=>`${l} +${pct?Math.round(st[k]*100)+'%':st[k]}`).join(' · ');
@@ -207,5 +207,20 @@ for(const[id,b]of Object.entries(B)){const it=C.items.find(i=>i.id===id);if(!it|
  Object.assign(it.stats,b.stats);Object.assign(it,b.stats);const P=C.itemParams?.[id];for(const p of new Set([P,it.params]))if(p)Object.assign(p,b.params);
  const tx=v=>{if(typeof v!=='string')return v;for(const[a,c]of b.text)v=v.split(a).join(c);return v};
  it.passive=tx(it.passive);it.statText=fmt(it.stats);it.desc=it.statText+'；'+it.passive;for(const p of new Set([P,it.params]))if(p?.__description)p.__description=tx(p.__description);
+ if(NAMED?.[id])NAMED[id]=NAMED[id].map(e=>Array.isArray(e)?e.map(tx):e)}
+})();
+/* V22 装备的范围伤害：技能的距离和范围是「端游数值 ×0.55」（C.lolSkillScale），装备却一直写着端游原始数值，看起来比技能大一圈。
+ * 这里按同一比例缩小、取整到 5。绕着自己身上烧的几件至少留到 200 码，不然够得着普攻的人反而烧不到。
+ * 只管会对敌人造成伤害（或随伤害落下）的范围；光环、治疗、护盾的范围和卢安娜找副目标的距离不变。 */
+(()=>{'use strict';const C=window.GAME_CONFIG;if(!C?.items||C.itemAreaV22)return;
+const S=C.lolSkillScale??.55,fit=(v,min=0)=>Math.max(min,Math.round(v*S/5)*5),SELF=200;
+const LIST={sunfire:{radius:SELF},C_6660:{radius:SELF},HOLLOW_RADIANCE:{radius:SELF,explosion_radius:0,champion_explosion_radius:0},ZEKES_CONVERGENCE:{radius:SELF},UNENDING_DESPAIR:{radius:SELF},
+ RAVENOUS_HYDRA:{radius:0,active_radius:SELF},C_3077:{cleave_radius:0,active_radius:SELF},PROFANE_HYDRA:{radius:0,active_radius:SELF},STRIDEBREAKER:{radius:0,active_radius:SELF},TITANIC_HYDRA:{radius:0},
+ BLAZE_REPEATER:{splash_radius:0},SEISMIC_GAUNTLET:{quake_radius:0},STORM_EDGE:{radius:0},STATIKK_SHIV:{range:0},luden:{radius:0},STORMSURGE:{radius:0},MALIGNANCE:{radius:0},ICEBORN_GAUNTLET:{radius:0}};
+const table=C.itemAreaV22={},NAMED=window.ItemPassivesV20?.NAMED,DEF=window.ItemSystem?.defaults||{};
+for(const [id,keys] of Object.entries(LIST)){const it=C.items.find(i=>i.id===id),swaps=[];
+ for(const [k,min] of Object.entries(keys)){const homes=[...new Set([C.itemParams?.[id],it?.params,DEF[id]])].filter(p=>Number.isFinite(p?.[k]));if(!homes.length)continue;const old=homes[0][k],now=fit(old,min);for(const p of homes)p[k]=now;(table[id]??={})[k]=[old,now];swaps.push([old,now])}
+ if(!it||!swaps.length)continue;const tx=v=>typeof v!=='string'?v:v.replace(/(\d+)(\s*码)/g,(all,n,unit)=>{const hit=swaps.find(([old])=>old===+n);return hit?hit[1]+unit:all});
+ it.passive=tx(it.passive);it.desc=tx(it.desc);for(const p of new Set([C.itemParams?.[id],it.params]))if(p?.__description)p.__description=tx(p.__description);
  if(NAMED?.[id])NAMED[id]=NAMED[id].map(e=>Array.isArray(e)?e.map(tx):e)}
 })();

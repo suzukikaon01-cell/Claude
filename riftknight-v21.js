@@ -51,6 +51,7 @@ window.installRiftknight=function(m,env){
  function stepCharge(u){let s=S(u),c=s.charge;if(!c)return;let T=now(),k=Math.min(1,(T-c.start)/P.E.dash_time);
   if(!c.victim){let best=null,bd=Infinity;for(let t of units()){if(!foe(u,t)||t.type==='minion'&&false)continue;let along=(t.x-c.x0)*Math.cos(c.a)+(t.y-c.y0)*Math.sin(c.a),side=Math.abs(-(t.x-c.x0)*Math.sin(c.a)+(t.y-c.y0)*Math.cos(c.a));if(along>=0&&along<=P.E.range*k+30&&side<=P.E.width/2+(t.radius||20)&&along<bd){bd=along;best=t}}
    if(best){c.victim=best;if(phys(u,best,at(P.E.damage,u,2)+P.E.bonus_ad_ratio*bonusAD(u),c.event,2,'e')){core.emit('AbilityHit',u,best,{castId:c.event?.castId,abilityId:2});heroHit(u,best)}}}
+  if(c.victim?.untargetable>0)c.victim=null;/* 被推着走的人变成不可选定就脱手 */
   if(c.victim&&alive(c.victim)&&!ccImmune(c.victim)&&c.victim.type!=='tower'){let v=c.victim,gap=(u.radius||22)+(v.radius||22),nx=u.x+Math.cos(c.a)*gap,ny=u.y+Math.sin(c.a)*gap;if(!env.blocked?.(nx,ny,v.radius||22)){v.x=nx;v.y=ny;core.spatial?.update?.(v)}else c.wall=true}
   if(k>=1||!u.displacement){s.charge=null;let v=c.victim;if(v&&alive(v)&&!ccImmune(v)){let ahead={x:v.x+Math.cos(c.a)*((v.radius||22)+18),y:v.y+Math.sin(c.a)*((v.radius||22)+18)};let wall=c.wall||!!env.blocked?.(ahead.x,ahead.y,v.radius||22);
     if(wall){m.control(v,'stun',P.E.wall_stun,u,{abilityId:2});fx(u,{kind:'impact',x:v.x,y:v.y,life:.5,wall:true})}else{m.slow(v,P.E.slow,P.E.slow_duration,u);fx(u,{kind:'impact',x:v.x,y:v.y,life:.35})}}}}

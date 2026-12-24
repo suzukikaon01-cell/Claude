@@ -1,6 +1,6 @@
 /* Recipe graph and inventory transactions. Data is supplied by the equipment worksheet. */
 (()=>{'use strict';const C=GAME_CONFIG,I=ItemSystem,own=I.own,get=I.get,P=id=>C.itemParams[id]||{},isBoot=id=>get(id)?.boots;
-for(let it of C.items){it.components=it.recipe||[];it.buildsInto=[]}for(let it of C.items)for(let p of it.components)get(p)?.buildsInto.push(it.id);
+for(let it of C.items){it.components=it.recipe||[];it.buildsInto=[]}for(let it of C.items)if(!it.shopHidden)for(let p of it.components)get(p)?.buildsInto.push(it.id);
 I.catalog.splice(0,I.catalog.length,...C.items.filter(x=>!x.shopHidden));
 function quote(u,id){let it=get(id),used=[],discount=0;if(!it)return{used,discount,cost:Infinity};const take=part=>{let n=u.items.findIndex((x,i)=>!used.includes(i)&&(x===part||part==='boots'&&x==='B_2422'));if(n>=0){used.push(n);discount+=get(u.items[n]).cost;return}for(let p of get(part)?.components||[])take(p)};for(let p of it.components)take(p);if(it.boots&&it.tier==='BOOTS_T2'&&u.runeState?.boots&&!u.items.some(isBoot))discount+=get('boots').cost;discount=Math.min(it.cost,discount);return{used,discount,cost:Math.max(0,it.cost-discount)}}
 I.quote=quote;I.slotCap=(u,list=u.items||[])=>6+(u.questExtraSlots||0)+(u.questBootSlot&&list.some(isBoot)?1:0);I.bootsEligibility=(u)=>C.gameModeId==='TRAINING'||C.gameModeId!=='ARAM'&&u.midQuestCompleted===true;

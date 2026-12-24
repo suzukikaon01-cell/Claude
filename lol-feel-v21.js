@@ -1,7 +1,7 @@
 /* V21 端游手感（在 skill-scale-v21.js、yasuo-feel-v21.js 之后加载）：艾希、盖伦、拉克丝、易大师、卡兹克、瑟提、德莱厄斯、俄洛伊，以及亚索的普攻。
  * 时间直接用端游秒数；技能的距离、宽度、弹速按联盟技能比例 lolSkillScale（见 config-v9.js）；
  * 普攻距离、普攻弹速、强化普攻加的射程和艾希 R 的弹速用地图比例 ×0.65。伤害、冷却秒数、蓝耗不变。
- * 普攻距离：端游从双方身体边缘算起，本作从自己的中心算到目标边缘，所以再加上自己的身体半径 22。
+ * 普攻距离：端游从双方身体边缘算起，本作从自己的中心算到目标边缘，所以再加上自己的身体半径 22；近战按 config-v9.js 的 meleeReach，把端游更大的身体也算进去。
  * 普攻前摇 = 端游前摇占比 ÷ 基础攻速，随攻速同比缩短；盖伦、诺手只缩短一半（端游规则）。
  * 端游没有公布、按感觉取的值：腕豪 R 冲向目标的时间 0.3 秒、扛起跳跃 0.93 秒、落地后滑行 0.27 秒（总时长 1.5 秒与 1.23 秒落地是端游值），
  *   拉克丝 W 的减速曲线，卡兹克 E 的飞行时间 0.5 秒（沿用原值），俄洛伊 W 跃向目标的时间（等于普攻前摇）。 */
@@ -16,8 +16,10 @@ const ATTACK={...C.lolAttackV22,ashe:[600,.2193,2500],garen:[175,.18,0,.5],lux:[
 L.rapid=.35;L.windupPct={zero:.18,genji:.18,ana:.2,dva:.2,zarya:.2,dio:.2,longsword_hunter:.2,herrscher_of_the_void:.18,xuefeng:.2,anvil:.2,great_sword:.24,claude:.18,cassidy:.2,chainbreaker:.18,riftknight:.2,emberweaver:.2,tracer:.2,...C.windupPctV22};
 const both=(id,slot,values)=>{for(const p of new Set([P[id],H[id]?.params]))if(p)Object.assign(p[slot]??={},values)};
 for(const [id,[range,pct,missile,modifier]] of Object.entries(ATTACK)){const h=H[id];if(!h)continue;
- h.stats.range=g(range)+BODY;both(id,'BASE',{attack_range:h.stats.range});
+ h.stats.range=missile||!C.meleeReach?g(range)+BODY:C.meleeReach(range);both(id,'BASE',{attack_range:h.stats.range});
  L.attack[id]={windup:+(pct/(h.stats.baseAS||.625)).toFixed(4),modifier:modifier??1,projectileSpeed:missile?g(missile):undefined}}
+// 原创近战按最像的端游英雄换算：砧岳=奥恩、缚链者=塞拉斯、大剑侠=亚托克斯、裂穹=锐雯；太刀侠、雪峰（菲奥娜 150→165）、迪奥、D.Mon 本来就够长，不动
+if(C.meleeReach)for(const [id,range] of Object.entries({anvil:175,chainbreaker:175,great_sword:175,riftknight:125}))if(H[id]){H[id].stats.range=C.meleeReach(range);both(id,'BASE',{attack_range:H[id].stats.range})}
 const S=(id,i,values)=>H[id]&&Object.assign(H[id].skills[i],values);
 const none={windup:0,recovery:0},rad=v=>v*Math.PI/180;
 // 艾希

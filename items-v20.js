@@ -72,8 +72,8 @@ window.createItemEffects=function(env,m){
    if(own(u,'EMBER_LANTERN')){let n=0;for(let t of dots)if(t.emberBurn?.source===u&&(champ(t)||epic(t)))n++;if(n!==(u.emberCount||0)){u.emberCount=n;m.recalc(u)}}else if(u.emberCount){u.emberCount=0}}}
 
  function draw(ctx){base.draw?.(ctx);let T=now(),vis=env.visible||(()=>true);
-  for(let t of dots){if(!vis(t))continue;if(t.emberBurn){ctx.save();ctx.globalAlpha=.5+.2*Math.sin(T*12);ctx.strokeStyle='#a26bff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(t.x,t.y,(t.radius||24)+10,0,Math.PI*2);ctx.stroke();ctx.restore()}}
-  for(let u of units()){let f=u.v20Fx;if(!f||f.until<=T||!vis(u))continue;let col={thunder:'#7fc8ff',hydra:'#9be15d',surge:'#5aa9ff',recoil:'#cfe0f0',blaze:'#ff6a3d',font:'#c38bff',shade:'#6c5ce7'}[f.kind]||'#fff';ctx.save();ctx.globalAlpha=Math.max(0,(f.until-T)/.35);ctx.strokeStyle=col;ctx.lineWidth=5;ctx.beginPath();ctx.arc(f.x,f.y,f.kind==='hydra'?P('HERETIC_HYDRA').cleave_radius:f.kind==='blaze'?P('BLAZE_REPEATER').splash_radius:50,0,Math.PI*2);ctx.stroke();ctx.restore()}}
+  for(let t of dots){if(!vis(t))continue;if(t.emberBurn){ctx.save();ctx.globalAlpha=.24+.08*Math.sin(T*6);ctx.strokeStyle='#a26bff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(t.x,t.y,(t.radius||24)+10,0,Math.PI*2);ctx.stroke();ctx.restore()}}
+  for(let u of units()){let f=u.v20Fx;if(!f||f.until<=T||!vis(u))continue;let col={thunder:'#7fc8ff',hydra:'#9be15d',surge:'#5aa9ff',recoil:'#cfe0f0',blaze:'#ff6a3d',font:'#c38bff',shade:'#6c5ce7'}[f.kind]||'#fff';ctx.save();ctx.globalAlpha=.38*Math.max(0,(f.until-T)/.35);ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(f.x,f.y,f.kind==='hydra'?P('HERETIC_HYDRA').cleave_radius:f.kind==='blaze'?P('BLAZE_REPEATER').splash_radius:50,0,Math.PI*2);ctx.stroke();ctx.restore()}}
 
  return {...base,deriveStats,basicHit,afterDamage,onTakedown,modifyOutgoing,tick,draw,v20Dots:dots};
 };

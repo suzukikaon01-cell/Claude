@@ -58,7 +58,7 @@ window.createItemEffects=function(env,m){
 };
 })();
 // 推荐出装：肉装战士用新装备替换一件纯生命装。
-(()=>{const I=window.ItemSystem;if(!I?.recommended)return;const rec=I.recommended,swap={garen:['warmog','GIANT_MAW'],sett:['warmog','FORGED_HEART'],darius:['warmog','GIANT_MAW']};
+(()=>{const I=window.ItemSystem;if(!I?.recommended)return;const rec=I.recommended,swap={garen:['warmog','TITANIC_HYDRA'],sett:['warmog','OVERLORDS_BLOODMAIL'],darius:['warmog','TITANIC_HYDRA']};
 I.recommended=hero=>{let l=[...(rec(hero)||[])],s=swap[hero];if(s&&I.get(s[1])){let i=l.indexOf(s[0]);if(i>=0)l[i]=s[1]}return l}})();
 
 // 复活类装备（守护天使、石像鬼面具、斩罪武具次元刀）只能持有其中一件。

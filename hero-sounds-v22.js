@@ -107,7 +107,16 @@ const R={
   'fx:surge':()=>mix(S.fire(0,.35,.8),S.swish(0,.25,900,.9),S.beam(.03,.25,170,.4)),2:()=>mix(S.fire(0,.5,.8),[T(0,.4,.35,110,340,{w:'saw',b:1,c:.5})]),r2:()=>[N(0,.3,.9,1100,350,{m:'lo'})],
   c3:()=>mix(S.servo(0,.4,120,.4),S.charge(0,1.6,85,980,.6),S.beam(.1,1.5,110,.35)),3:()=>[],'fx:limit':()=>mix(S.swish(0,.35,620,1),S.beam(0,.8,130,.6),S.boom(.05,1.4,1),S.blade(0,.5,.6)),
   MechEjected:()=>mix(S.boom(0,1.1,.95),S.wind(.05,.6,1000,.5),S.click(0,900,.5)),'fx:call':()=>mix(T(0,.12,.3,880,880,{s:2}),T(.16,.12,.3,1320,1320,{s:2}),S.wind(.5,.75,500,.7)),MechCalled:()=>mix(S.boom(0,1.4,1),S.servo(.15,.5,150,.5),S.clang(0,240,.8,.35)),
-  pilot:()=>mix(S.gun(0,.42,.4),S.click(0,2300,.15)),loop:()=>mix([N(0,1.2,.9,520,520,{m:'lo',s:0,a:.05})],[T(0,1.2,.16,150,150,{w:'saw',s:0,v:.03,vr:21,a:.05})])}
+  pilot:()=>mix(S.gun(0,.42,.4),S.click(0,2300,.15)),loop:()=>mix([N(0,1.2,.9,520,520,{m:'lo',s:0,a:.05})],[T(0,1.2,.16,150,150,{w:'saw',s:0,v:.03,vr:21,a:.05})])},
+ vendetta:{a:()=>mix(S.swish(0,.24,760,.95),S.blade(.02,.62,.4)),a2:()=>mix(S.swish(0,.34,430,1.1),S.blade(.03,.5,.5),S.thud(.09,62,.4,.9),S.clang(.1,520,.45,.18)),
+  0:()=>mix(S.swish(0,.4,620,.9),S.wind(0,.45,520,.5)),'fx:whirl':()=>mix(S.swish(0,.42,560,1.1),S.blade(.04,.55,.6),S.thud(.02,80,.25,.7)),1:()=>mix(S.clang(0,640,.35,.22),S.swish(0,.14,900,.4)),r1:()=>mix(S.swish(0,.16,700,.45),S.click(.05,900,.25)),
+  'fx:guardUp':()=>mix(S.clang(0,880,.4,.24),S.chime(.01,1180,.12,.5)),'fx:guardHit':()=>mix(S.clang(0,1050,.3,.36),S.thud(0,140,.1,.5)),'fx:guardBreak':()=>mix(S.clang(0,420,.7,.4),S.thud(0,70,.35,.8)),edge:()=>mix(S.swish(0,.36,1250,.9),S.beam(.02,.3,190,.3),S.blade(0,.9,.4)),
+  2:()=>mix(S.swish(0,.3,1500,.8),{k:'m',t:0,d:.5,g:.16,f0:980,f1:940,p:METAL,s:3,am:21}),'fx:plunge':()=>mix(S.wind(0,.35,620,.6),S.swish(.05,.3,480,.7)),
+  3:()=>mix(S.clang(0,330,.9,.3),S.charge(0,1.6,62,330,.5),S.rumble(.1,1.6,.35)),r3:()=>mix(S.swish(0,.22,360,1.1),S.boom(.05,1.7,1),S.clang(.06,260,1.1,.4),S.rumble(.12,1.1,.6)),big1:()=>mix(S.bell(0,220,.28,.8),S.charge(0,.3,180,420,.25)),big2:()=>mix(S.bell(0,330,.36,1.1),S.clang(0,660,.6,.24))},
+ anran:{a:()=>mix(S.paper(0,3,.3),S.swish(0,.13,2500,.5),[N(.02,.12,.7,1900,3600,{b:1,q:2})]),0:()=>mix(S.paper(0,6,.32),S.wind(0,.34,880,.7),S.fire(.03,.4,.55)),1:()=>mix(S.fire(0,1.1,.75),S.wind(0,1.1,640,.6),S.chime(0,1320,.14,.6)),
+  2:()=>mix([0,.16,.32,.48].flatMap((t,i)=>S.chime(t,1050+i*190,.2,.4)),S.wind(0,.8,1000,.45),S.paper(.02,5,.25)),'fx:kiss':()=>mix(S.swish(0,.14,2100,.6),S.chime(.01,1580,.16,.35)),'fx:ignite':()=>mix(S.fire(0,.45,.7),[T(0,.2,.3,260,520,{b:1})]),
+  3:()=>mix(S.fire(0,1.2,.6),S.charge(0,1.05,196,620,.35),S.holy(0,1.1,294,.16)),r3:()=>mix(S.wind(0,.6,1100,.8),S.fire(0,.7,.8),S.swish(0,.35,800,.7)),'fx:bloom':()=>mix(S.boom(0,1.3,1),S.fire(.04,1.1,.9),S.bell(.02,392,.22,1.2)),
+  soul:()=>mix(S.holy(0,2.4,220,.24),S.fire(0,2.4,.6),S.charge(0,2.5,110,440,.35)),'fx:puffout':()=>[N(0,.4,.9,1300,300,{m:'lo'})]}
 };
 for(const id in VO.VOICES)Object.assign(R[id]??={},VO.recipes(id));
 // 所有英雄共用的事件声
@@ -135,6 +144,8 @@ const WATCH={
  katarina:[{k:'whirl',loop:1,g:.8,get:u=>u.v22State?.lotus}],
  xuefeng:[{k:'loop',loop:1,g:.3,get:u=>u.xuefengState?.eActive}],
  dmon:[{k:'loop',loop:1,g:.35,get:u=>u.v22State?.boost}],
+ // 斩仇大招每升一段响一声
+ vendetta:[{k:n=>n>1?'big2':'big1',g:.8,get:u=>{const b=u.v22State?.big,n=b?Math.min(2,Math.floor(b.held||0)):0;return n||null}}],
  zarya:[{k:'loop',loop:1,g:.35,get:u=>u.v11State?.laser}]};
 const BY_STATE={great_sword:0,longsword_hunter:0};// 这两个 Q 由上面的状态触发，不再听出手事件
 
@@ -172,7 +183,7 @@ window.createHeroAudio=function({enabled,listener,units,time,seen,say}){
   // 再按一次的技能很多没有出手事件（结束旋转、拉拽、取消瞄准……）：按下成功又没有事件时放 r 配方
   let events=0;const cast=m.requestCast;if(cast)m.requestCast=function(u,i,...rest){const before=events,ok=cast.call(this,u,i,...rest);if(ok===true&&events===before&&!u.pendingCast&&has(u.hero,'r'+i))start(u.hero+'/r'+i,u,{gap:.2});return ok};
   core.on('AttackStarted',e=>{const u=find(e.sourceId);if(!u)return;if(!isHero(u)){if(u.type==='tower')start('*/towerShot',u,{gain:.5,delay:e.windup||0,gap:.3});return}
-   const s=u.v22State,melee=m.isMelee(u),second=u.hero==='jinx'&&s?.fish||u.hero==='genji'&&melee||u.hero==='caitlyn'&&(s?.shots||0)>=(window.GAME_CONFIG.heroParams.caitlyn?.P.every||9),k=has(u.hero,'pilot')&&(s?.form||u.v11State?.form)==='pilot'?'pilot':second?'a2':'a',delay=Math.max(0,(e.windup||0)-(melee?.07:0));
+   const s=u.v22State,melee=m.isMelee(u),second=u.hero==='vendetta'&&s?.swing?.n===2||u.hero==='jinx'&&s?.fish||u.hero==='genji'&&melee||u.hero==='caitlyn'&&(s?.shots||0)>=(window.GAME_CONFIG.heroParams.caitlyn?.P.every||9),k=has(u.hero,'pilot')&&(s?.form||u.v11State?.form)==='pilot'?'pilot':second?'a2':'a',delay=Math.max(0,(e.windup||0)-(melee?.07:0));
    pending.set(u.id,play(u,k,{delay,gain:e.interval<.3?.55:.8,gap:.03}));if(!(e.interval<.3))speak(u,'a',{chance:onlySelf(u)?.4:.25,gap:1.8,delay:Math.max(0,delay-.05),gain:.6})});
   core.on('AttackCancelled',e=>{const n=pending.get(e.sourceId);if(n){stop(n,.02);pending.delete(e.sourceId)}});
   core.on('AbilityCastStarted',e=>{events++;const u=find(e.sourceId);if(u&&Number.isInteger(e.abilityId)){const id=voice(u,e.abilityId);if(has(id,'c'+e.abilityId))pending.set('c'+u.id,start(id+'/c'+e.abilityId,u,{gain:.9}))}});

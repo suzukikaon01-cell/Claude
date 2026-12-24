@@ -10,15 +10,19 @@
   acquire(values){let o=this.free.pop();if(o)this.reused++;else{o={};this.created++}Object.assign(o,values);return o}
   release(o){for(let k of Object.keys(o))delete o[k];if(this.free.length<this.limit)this.free.push(o)}
  }
+ // 格子用整数编号、反复使用同一批列表：每步都要重排一次，用字符串编号会产生大量临时数据
+ const NO_UNITS=[];
  class SpatialIndex {
-  constructor(size=400){this.size=size;this.cells=new Map;this.locations=new WeakMap;this.freeCells=[];this.visited=0}
-  rebuild(units){for(let list of this.cells.values()){list.length=0;this.freeCells.push(list)}this.cells.clear();for(let u of units){if(!(u.hp>0)||u.death>0){this.locations.delete(u);continue;}let key=Math.floor(u.x/this.size)+','+Math.floor(u.y/this.size);let list=this.cells.get(key);if(!list)this.cells.set(key,list=this.freeCells.pop()||[]);list.push(u);this.locations.set(u,key)}}
-  update(u){let old=this.locations.get(u),key=Math.floor(u.x/this.size)+','+Math.floor(u.y/this.size);if(old===key)return;if(old){let list=this.cells.get(old),i=list?.indexOf(u);if(i>=0)list.splice(i,1)}if(!(u.hp>0)||u.death>0){this.locations.delete(u);return}let list=this.cells.get(key);if(!list)this.cells.set(key,list=[]);list.push(u);this.locations.set(u,key)}
-  nearest(p,r,predicate=()=>true){let found=null,best=r*r;for(let x=Math.floor((p.x-r)/this.size);x<=Math.floor((p.x+r)/this.size);x++)for(let y=Math.floor((p.y-r)/this.size);y<=Math.floor((p.y+r)/this.size);y++)for(let u of this.cells.get(x+','+y)||[]){this.visited++;let dx=u.x-p.x,dy=u.y-p.y,d=dx*dx+dy*dy;if(d<best&&predicate(u)){found=u;best=d}}return found}
-  circle(p,r,predicate=()=>true){let result=[];if(!Number.isFinite(r)||r<0)return result;for(let x=Math.floor((p.x-r)/this.size);x<=Math.floor((p.x+r)/this.size);x++)for(let y=Math.floor((p.y-r)/this.size);y<=Math.floor((p.y+r)/this.size);y++)for(let u of this.cells.get(x+','+y)||[]){this.visited++;if((u.x-p.x)*(u.x-p.x)+(u.y-p.y)*(u.y-p.y)<=r*r&&predicate(u))result.push(u)}return result}
+  constructor(size=400){this.size=size;this.cells=new Map;this.locations=new WeakMap;this.used=[];this.visited=0}
+  key(x,y){return Math.floor(x/this.size)*65536+Math.floor(y/this.size)}
+  put(u,key){let list=this.cells.get(key);if(!list)this.cells.set(key,list=[]);if(!list.length)this.used.push(list);list.push(u);if(this.locations.get(u)!==key)this.locations.set(u,key)}
+  rebuild(units){for(let list of this.used)list.length=0;this.used.length=0;for(let u of units){if(!(u.hp>0)||u.death>0){this.locations.delete(u);continue;}this.put(u,this.key(u.x,u.y))}}
+  update(u){let old=this.locations.get(u),key=this.key(u.x,u.y);if(old===key)return;if(old!==undefined){let list=this.cells.get(old),i=list?list.indexOf(u):-1;if(i>=0)list.splice(i,1)}if(!(u.hp>0)||u.death>0){this.locations.delete(u);return}this.put(u,key)}
+  nearest(p,r,predicate=()=>true){let found=null,best=r*r,x1=Math.floor((p.x+r)/this.size),y0=Math.floor((p.y-r)/this.size),y1=Math.floor((p.y+r)/this.size);for(let x=Math.floor((p.x-r)/this.size);x<=x1;x++)for(let y=y0;y<=y1;y++){let list=this.cells.get(x*65536+y)||NO_UNITS;for(let i=0;i<list.length;i++){let u=list[i];this.visited++;let dx=u.x-p.x,dy=u.y-p.y,d=dx*dx+dy*dy;if(d<best&&predicate(u)){found=u;best=d}}}return found}
+  circle(p,r,predicate=()=>true){let result=[];if(!Number.isFinite(r)||r<0)return result;let x1=Math.floor((p.x+r)/this.size),y0=Math.floor((p.y-r)/this.size),y1=Math.floor((p.y+r)/this.size);for(let x=Math.floor((p.x-r)/this.size);x<=x1;x++)for(let y=y0;y<=y1;y++){let list=this.cells.get(x*65536+y)||NO_UNITS;for(let i=0;i<list.length;i++){let u=list[i];this.visited++;if((u.x-p.x)*(u.x-p.x)+(u.y-p.y)*(u.y-p.y)<=r*r&&predicate(u))result.push(u)}}return result}
  }
  const fields={SLEEP:'sleep',STUN:'stun',ROOT:'root',SILENCE:'silence',AIRBORNE:'airborne',SUPPRESSION:'suppression',STEALTH:'invisible',UNTARGETABLE:'untargetable',DAMAGE_IMMUNITY:'invulnerable',CC_IMMUNITY:'ccImmune',SLOW:'slow',HEAL_REDUCTION:'healReduction',MOVE_SPEED_BUFF:'boost',ATTACK_SPEED_BUFF:'asBuff'};
- const typeName=t=>Object.keys(fields).find(k=>fields[k]===t)||t.toUpperCase();
+ const typeNames=new Map,typeName=t=>{let n=typeNames.get(t);if(!n)typeNames.set(t,n=Object.keys(fields).find(k=>fields[k]===t)||t.toUpperCase());return n};
  // V19 结算节奏：逐帧的持续效果先累计，按固定间隔一次结算（持续伤害0.25秒，持续治疗0.1秒）。
  window.settleOverTime=function(u,key,amount,time,interval,apply){if(!u)return;let s=(u._settle??={})[key]??={acc:0,next:time+interval};if(time<s.next-interval-1e-9)s.next=time+interval;s.acc+=amount>0?amount:0;if(time+1e-9>=s.next){s.next=time+interval;let v=s.acc;s.acc=0;if(v>0)apply(v)}};
  window.CombatClock=CombatClock;window.CombatObjectPool=ObjectPool;window.CombatSpatialIndex=SpatialIndex;
@@ -30,12 +34,15 @@
   function on(type,fn){if(!listeners.has(type))listeners.set(type,new Set);listeners.get(type).add(fn);return()=>listeners.get(type)?.delete(fn)}
   function instance(source,index){return{id:++cast,castId:cast,source,index,time:now(),entropy:new Set,damageHits:new Set,hitKeys:new Set}}
   function claim(e,target,hitIndex=0){if(!e)return true;e.hitKeys??=new Set;let key=target.id+':'+hitIndex;if(e.hitKeys.has(key))return false;e.hitKeys.add(key);return true}
+  const dodged=(u,source)=>u.untargetable>0&&!!source&&source!==u&&source.team!==u.team;
   function collection(u){return u.statuses??=new Map}
   function sync(u){let managed=u.managedStatusFields??=new Set;for(let k of managed)u[k]=0;let slows=[],buffs=[];for(let s of collection(u).values()){if(s.endTime<=now())continue;let k=fields[s.type];if(k){managed.add(k);u[k]=Math.max(u[k]||0,s.endTime-now())}if(s.type==='SLOW')slows.push(s);if(s.type==='MOVE_SPEED_BUFF')buffs.push(s)}u.slowAmount=slows.reduce((n,s)=>Math.max(n,s.decay?s.amount+(s.decay.to-s.amount)*Math.min(1,(now()-s.startTime)/s.decay.duration):s.amount||0),0);if(buffs.length)u.boostAmount=Math.max(...buffs.map(s=>s.decay?s.amount+(s.decay.to-s.amount)*Math.min(1,(now()-s.startTime)/s.decay.duration):s.amount||0));let z=[...collection(u).values()].filter(s=>s.tag==='ZERO_W_ROOT'&&s.endTime>now()).sort((a,b)=>b.endTime-a.endTime)[0];u.zeroRoot=z?{type:z.tag,source:z.source,until:z.endTime}:null}
   function remove(u,predicate,reason='expired'){for(let [key,s] of collection(u)){if(predicate(s)){collection(u).delete(key);emit('StatusExpired',s.source,u,{abilityId:s.sourceAbilityId,castId:s.castId,effectId:s.uniqueEffectId,status:s.type,reason})}}sync(u)}
-  function statuses(u,type){return [...collection(u).values()].filter(s=>s.endTime>now()&&(!type||s.type===typeName(type)))}
+  function statuses(u,type){const out=[],all=collection(u);if(!all.size)return out;const t=now(),want=type&&typeName(type);for(const s of all.values())if(s.endTime>t&&(!type||s.type===want))out.push(s);return out}
   function apply(u,type,duration,source=null,options={}){
-   if(!live(u)||!Number.isFinite(duration)||duration<=0)return null;type=typeName(type);if(source&&source!==u&&source.team!==u.team&&['SLEEP','STUN','ROOT','SILENCE','SLOW','AIRBORNE','SUPPRESSION','HEAL_REDUCTION'].includes(type)&&env.blockAbility?.(source,u,{event:source.activeCastEvent,abilityId:options.abilityId??source.activeCastEvent?.index}))return null;
+   if(!live(u)||!Number.isFinite(duration)||duration<=0)return null;type=typeName(type);
+   // 不可选定的英雄吃不到新的控制和减速；之前已经中的照常计时
+   if(dodged(u,source)&&['SLEEP','STUN','ROOT','SILENCE','SLOW','AIRBORNE','SUPPRESSION'].includes(type))return null;if(source&&source!==u&&source.team!==u.team&&['SLEEP','STUN','ROOT','SILENCE','SLOW','AIRBORNE','SUPPRESSION','HEAL_REDUCTION'].includes(type)&&env.blockAbility?.(source,u,{event:source.activeCastEvent,abilityId:options.abilityId??source.activeCastEvent?.index}))return null;
    if(env.beforeControl?.(u,type,duration,source,options))return null;if(['SLEEP','STUN','ROOT','SILENCE','SLOW','AIRBORNE','SUPPRESSION'].includes(type)&&statuses(u,'CC_IMMUNITY').length)return null;
    if(['SLEEP','STUN','ROOT','SILENCE','SLOW'].includes(type)&&statuses(u,'CLEANSE_IMMUNITY').length)return null;
    if(type==='SLOW'&&u.hero==='masteryi'&&u.championState?.highlanderUntil>now())return null;
@@ -65,16 +72,24 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
   function crossThrough(from,end,radius){let dx=end.x-from.x,dy=end.y-from.y,len=Math.hypot(dx,dy);if(len<1)return null;let ux=dx/len,uy=dy/len,step=6,entry=null;
    for(let d=0;d<=len;d+=step){if(env.blocked(from.x+ux*d,from.y+uy*d,radius)){entry=d;break}}if(entry===null)return null;
    for(let d=len;d<=len+1600;d+=step){let x=from.x+ux*d,y=from.y+uy*d;if(x<radius||y<radius||x>GAME_CONFIG.world-radius||y>GAME_CONFIG.world-radius)return null;if(!env.blocked(x,y,radius)){let thickness=d-entry;return len-entry>=thickness*2/3?{x,y}:null}}return null}
-  function safePoint(from,to,radius=22,{crossWalls=false}={}){if(!to||!Number.isFinite(to.x)||!Number.isFinite(to.y))return{x:from.x,y:from.y};let end={x:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.x)),y:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.y))},length=Math.hypot(end.x-from.x,end.y-from.y),steps=Math.max(1,Math.ceil(length/8)),last={x:from.x,y:from.y};if(crossWalls){if(!env.blocked(end.x,end.y,radius))return end;let through=crossThrough(from,end,radius);if(through)return through}for(let i=1;i<=steps;i++){let p={x:from.x+(end.x-from.x)*i/steps,y:from.y+(end.y-from.y)*i/steps};if(env.blocked(p.x,p.y,radius))break;last=p}return last}
+  // ── 站得住的位置 ── 英雄的体型：机甲 35，其余 22。位移落点和走路用同一个半径，否则会停在自己走不出来的地方。
+  const bodyRadius=u=>u.radius||22,isHero=u=>u?.type==='hero';
+  // 机甲体型大，有的小角落站得下却走不出来：从这里能走到的 20 码格子不到 150 个就不算能站
+  function roomy(p,r){let seen=new Set(['0,0']),open=[[0,0]];while(open.length&&seen.size<150){let[i,j]=open.pop();for(let[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){let x=i+a,y=j+b,k=x+','+y;if(seen.has(k)||env.blocked(p.x+x*20,p.y+y*20,r))continue;seen.add(k);open.push([x,y])}}return seen.size>=150}
+  const standable=(p,r)=>!env.blocked(p.x,p.y,r)&&(r<=22||roomy(p,r));
+  function nearestStand(p,r,max=900){if(standable(p,r))return{x:p.x,y:p.y};for(let d=4;d<=max;d+=d<64?4:16)for(let i=0;i<32;i++){let a=i*Math.PI/16,q={x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d};if(standable(q,r))return q}return null}
+  // 把英雄挪到离脚下最近的、自己体型站得住的位置；本来就站得住则不动
+  function settle(u,fallback=null){if(!isHero(u))return false;let q=nearestStand(u,bodyRadius(u))||fallback;if(!q||q.x===u.x&&q.y===u.y)return false;u.x=q.x;u.y=q.y;u.navKey=null;u.navPath=null;spatial.update(u);return true}
+  function safePoint(from,to,radius=22,{crossWalls=false}={}){if(!to||!Number.isFinite(to.x)||!Number.isFinite(to.y))return{x:from.x,y:from.y};if(isHero(from)&&radius>=20){radius=Math.max(radius,bodyRadius(from));if(env.blocked(from.x,from.y,radius))from=nearestStand(from,radius)||from/* 起点已经在墙里：先算到墙外再走 */}let end={x:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.x)),y:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.y))},length=Math.hypot(end.x-from.x,end.y-from.y),steps=Math.max(1,Math.ceil(length/8)),last={x:from.x,y:from.y};if(crossWalls){if(!env.blocked(end.x,end.y,radius))return end;/* 机甲：普通体型能落的地方，挪到旁边机甲站得下的位置，不因为体型大就翻不过去 */if(isHero(from)&&radius>22){let slim=env.blocked(end.x,end.y,22)?crossThrough(from,end,22):end,q=slim&&nearestStand(slim,radius,80);if(q)return q}let through=crossThrough(from,end,radius);if(through)return through}for(let i=1;i<=steps;i++){let p={x:from.x+(end.x-from.x)*i/steps,y:from.y+(end.y-from.y)*i/steps};if(env.blocked(p.x,p.y,radius))break;last=p}return last}
   function wallOffset(w,at=now()){let t=w.travel,age=Math.max(0,Math.min(t.duration,t.duration-(w.until-at)));return age<t.fast?t.far*age/t.fast:t.far+t.drift*(age-t.fast)/Math.max(.001,t.duration-t.fast)}
    // 会移动的拦截墙（亚索W）：碰撞和绘制都用这里算出的位置
    function placeWall(w){if(!w.travel)return w;let t=w.travel,o=wallOffset(w),x=t.ox+Math.cos(t.angle)*o,y=t.oy+Math.sin(t.angle)*o,dx=-Math.sin(t.angle)*t.half,dy=Math.cos(t.angle)*t.half;w.a={x:x-dx,y:y-dy};w.b={x:x+dx,y:y+dy};return w}
    function intercept(projectile,from,b){if(projectile.blockable===false)return false;for(let [key,w] of interceptors){if(w.until<=now()){interceptors.delete(key);continue}if(w.team===projectile.source?.team)continue;let a=from;if(w.travel){placeWall(w);/* 以墙为参照：补上这一步里墙自己的位移，迎面相遇也不会漏判 */let step=Math.min(.1,Math.hypot(b.x-from.x,b.y-from.y)/(projectile.speed>0?projectile.speed:1200)),shift=wallOffset(w)-wallOffset(w,now()-step);a={x:from.x+Math.cos(w.travel.angle)*shift,y:from.y+Math.sin(w.travel.angle)*shift}}let cross=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);if(cross(a,b,w.a)*cross(a,b,w.b)<=0&&cross(w.a,w.b,a)*cross(w.a,w.b,b)<=0&&Math.max(Math.min(a.x,b.x),Math.min(w.a.x,w.b.x))<=Math.min(Math.max(a.x,b.x),Math.max(w.a.x,w.b.x))&&Math.max(Math.min(a.y,b.y),Math.min(w.a.y,w.b.y))<=Math.min(Math.max(a.y,b.y),Math.max(w.a.y,w.b.y)))return true}return false}
   function startDisplacement(u,to,{type='DASH',duration=.2,source=u,abilityId=null}={}){
    if(!live(u)||u.committedDash||!['DASH','BLINK','LEAP','KNOCKBACK','PULL','FORCED_MOVEMENT'].includes(type))return false;
-   let voluntary=['DASH','BLINK','LEAP'].includes(type);if(!voluntary&&(u.hero==='longsword_hunter'||source!==u&&source?.team!==u.team)&&(statuses(u,'CC_IMMUNITY').length||u.ccImmune>0))return false;if(!voluntary&&source!==u&&source?.team!==u.team&&env.blockAbility?.(source,u,{event:source.activeCastEvent,abilityId}))return false;if(voluntary&&(chainCasting(u)||u.hovState?.judgement||hardLocked(u)||u.root>0&&!(type==='BLINK'&&onlyGravityRoot(u))))return false;if(voluntary&&(u.groundedUntil||0)>now())return false;/* V21：被闪光弹命中后禁止一切主动位移（技能、闪现、传送、雪球、装备/符文位移） */
+   let voluntary=['DASH','BLINK','LEAP'].includes(type);if(!voluntary&&dodged(u,source))return false;if(!voluntary&&(u.hero==='longsword_hunter'||source!==u&&source?.team!==u.team)&&(statuses(u,'CC_IMMUNITY').length||u.ccImmune>0))return false;if(!voluntary&&source!==u&&source?.team!==u.team&&env.blockAbility?.(source,u,{event:source.activeCastEvent,abilityId}))return false;if(voluntary&&(chainCasting(u)||u.hovState?.judgement||hardLocked(u)||u.root>0&&!(type==='BLINK'&&onlyGravityRoot(u))))return false;if(voluntary&&(u.groundedUntil||0)>now())return false;/* V21：被闪光弹命中后禁止一切主动位移（技能、闪现、传送、雪球、装备/符文位移） */
    let end=safePoint(u,to,22,{crossWalls:type==='BLINK'||type==='LEAP'});
-   if(type==='BLINK'||duration<=0){u.x=end.x;u.y=end.y;spatial.update(u);return true}
+   if(type==='BLINK'||duration<=0){u.x=end.x;u.y=end.y;spatial.update(u);settle(u);return true}
    u.displacement={type,sourceId:source?.id,abilityId,startTime:now(),endTime:now()+duration,from:{x:u.x,y:u.y},to:end};return true;
   }
   // 已命中的牵引单独保存。普通位移可能被其他技能清空，但牵引必须走完，控制状态照常计时。
@@ -88,17 +103,20 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
   }
   function tickDisplacement(u){
    if(u._temporalStopId)return;
-   const locked=u.committedDash,m=locked||u.displacement;if(!m)return;
+   const locked=u.committedDash,m=locked||u.displacement;
+   // 位移刚结束或被任何技能清掉、体型变化（驾驶员上机甲）时，确认脚下站得住
+   if(!m){if(isHero(u)&&live(u)&&(u.offGround||(u.stoodRadius??=bodyRadius(u))!==bodyRadius(u))){settle(u,u.offGround?.from);u.offGround=null;u.stoodRadius=bodyRadius(u)}return}
+   if(isHero(u))u.offGround=m;
    if(!live(u)||(!locked&&['DASH','LEAP'].includes(m.type)&&(hardLocked(u)||u.root>0))){
-    u.committedDash=null;u.displacement=null;return
+    u.committedDash=null;u.displacement=null;if(live(u)){settle(u,m.from);u.offGround=null}return
    }
    if(locked)u.displacement=locked;
    const f=Math.min(1,(now()-m.startTime)/(m.endTime-m.startTime));
    const p={x:m.from.x+(m.to.x-m.from.x)*f,y:m.from.y+(m.to.y-m.from.y)*f};
    const safe=m.type==='LEAP'?p:safePoint(u,p);u.x=safe.x;u.y=safe.y;spatial.update(u);
-   if(f>=1){u.committedDash=null;u.displacement=null;return m}
+   if(f>=1){u.committedDash=null;u.displacement=null;settle(u,m.from);u.offGround=null;return m}
   }
-  function stats(){return{events:history.length,queuedEvents:queue.length-head,observerErrors:errors,bufferedInputs:inputs.size,spatialCells:spatial.cells.size,spatialVisited:spatial.visited,pooledProjectiles:pool.free.length,projectilesCreated:pool.created,projectilesReused:pool.reused}}
-  return{exportState:()=>({eventId:id,castSequence:cast,effectSequence:effect}),restoreState(saved){id=saved.eventId||0;cast=saved.castSequence||0;effect=saved.effectSequence||0;inputs.clear();queue=[];head=0;history=[]},emit,flush,on,instance,claim,apply,remove,statuses,sync,tickStatuses,cleanse,has,hardLocked,canMove,chainCasting,buffer,cancelInput,drain,safePoint,startDisplacement,commitDash,onlyGravityRoot,tickDisplacement,intercept,placeWall,interceptors,spatial,pool,stats,history:()=>history.slice(),reset(){id=cast=effect=0;queue=[];history=[];head=0;errors=0;inputs.clear();interceptors.clear();spatial.cells.clear()},clear(u){remove(u,()=>true,'unit-reset');inputs.delete(u.id);u.committedDash=null;u.displacement=null;u.statuses=new Map;u.managedStatusFields=new Set}};
+  function stats(){return{events:history.length,queuedEvents:queue.length-head,observerErrors:errors,bufferedInputs:inputs.size,spatialCells:spatial.used.length,spatialVisited:spatial.visited,pooledProjectiles:pool.free.length,projectilesCreated:pool.created,projectilesReused:pool.reused}}
+  return{exportState:()=>({eventId:id,castSequence:cast,effectSequence:effect}),restoreState(saved){id=saved.eventId||0;cast=saved.castSequence||0;effect=saved.effectSequence||0;inputs.clear();queue=[];head=0;history=[]},emit,flush,on,instance,claim,apply,remove,statuses,sync,tickStatuses,cleanse,has,hardLocked,canMove,chainCasting,buffer,cancelInput,drain,safePoint,settle,startDisplacement,commitDash,onlyGravityRoot,tickDisplacement,intercept,placeWall,interceptors,spatial,pool,stats,history:()=>history.slice(),happened:fn=>history.some(fn),reset(){id=cast=effect=0;queue=[];history=[];head=0;errors=0;inputs.clear();interceptors.clear();spatial.cells.clear();spatial.used.length=0},clear(u){remove(u,()=>true,'unit-reset');inputs.delete(u.id);u.committedDash=null;u.displacement=null;u.offGround=null;u.statuses=new Map;u.managedStatusFields=new Set}};
  };
 })();

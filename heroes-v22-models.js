@@ -42,6 +42,8 @@ const ACT={
  leap(p,q){p.dy=30*bell(q);p.lean=-.3*bell(q);p.ra=.9;p.la=1.2;p.cape=1.2*bell(q)},
  mortar(p,q){const u=q<.35?eo(q/.35):1-eo((q-.6)/.4);p.tilt=.75*u;const k=q>.35?bell((q-.35)/.4):0;p.dz=5*k;p.dy=-3*k;p.lean=.12*k;p.fire=q>.33?1-c01((q-.33)/.35):0},
  aim(p,q){p.ra=1.54;p.la=1.52;p.rz=-.12;p.lz=.5;p.wr=.02;p.lean=-.07;p.dy=-6*eo(q/.15);p.aim=1},
+ // 菲兹 E：双手撑着三叉戟倒立
+ handstand(p){p.ra=p.la=Math.PI;p.rz=.12;p.lz=-.12;p.wr=p.wl=0;p.tail=.4},
  recoil(p,q){p.dy=22*bell(q);p.lean=.35*bell(q);p.dz=4*bell(q);p.fire=1-c01(q/.4);p.ra=2;p.la=1.6}
 };
 // 普攻动作：k<1 前摇，1～2 后摇
@@ -69,7 +71,8 @@ function apply(b,U,I){const H=U.hero,A=b.arms||[],body=b.body;if(!body||!A[1])re
  else if(U.castWindup>0&&U.pendingCast&&(st==='bow'||st==='cannon')){p.la=1.55;p.wl=0;p.yaw=st==='bow'?.25:0;if(st==='bow'){p.ra=1.5;p.rz=-.3;p.draw=1}else p.tilt=U.pendingCast.i===2?0:.6}
  else if(U.castWindup>0&&U.pendingCast){p.ra=1.9;p.rz=.3;p.lean=.06}
  else if(at>=0&&at<aw+ar){if(P.key!==tl.started){P.key=tl.started;P.flip=!P.flip}strikePose(p,st,at<aw?at/aw:1+(at-aw)/ar,P.flip)}
- body.rotation.x=p.lean;body.rotation.z=0;body.rotation.y=fy+p.yaw;body.position.set(0,body.position.y+.7*br+p.dy,p.dz);
+ const flip=own.flip?.(H,S,I)||0;/* 倒立：0 正着，1 头朝下，整个人抬高到手里的武器正好点地 */
+ body.rotation.x=p.lean*(1-flip);body.rotation.z=Math.PI*flip;body.rotation.y=fy+p.yaw;body.position.set(0,body.position.y+.7*br+p.dy*(1-flip)+(P.flipLift||80)*flip,p.dz);
  A[1].rotation.set(p.ra,0,p.rz);A[0].rotation.set(p.la,0,p.lz);
  if(W[1])W[1].rotation.set(p.wr,0,0);if(W[0])W[0].rotation.set(p.wl,0,0);
  // 随身部件
@@ -121,10 +124,10 @@ window.createHeroesV22Fx=function(m,env,DEF){
   fan(ctx,f,k,c,u){ctx.translate(u.x,u.y);ctx.rotate(f.a);ctx.globalAlpha=1-k;if(f.big){ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,f.r*eo(k*2.4),-f.cone/2,f.cone/2);ctx.closePath();ctx.fillStyle='rgba(255,160,70,.55)';ctx.fill()}ctx.lineCap='round';for(let j=0;j<(f.big?11:5);j++){const a=(Math.sin((f.seed||0)*5.1+j*2.7))*f.cone/2,r0=f.r*(.15+.7*c01(k*1.2)),r1=r0+f.r*.22;ctx.strokeStyle=j%2?'#fff1d0':'#ff8f3a';ctx.lineWidth=4*(1-k)+1;ctx.beginPath();ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.stroke()}}
  };
 
- return function draw(ctx,viewer){const T=now();for(const u of units()){const s=u.v22State;if(!s)continue;const id=DEF[u.hero]?u.hero:u.chainState?.borrow?.hero,c=(DEF[id]||DEF[u.hero])?.color||'#ffffff',ally=!viewer||u.team===viewer.team,seen=ally||env.visibleTo?.(viewer,u)!==false,near=p=>ally||Math.hypot(p.x-viewer.x,p.y-viewer.y)<1100;
+ return function draw(ctx,viewer){const T=now();for(const u of units()){const s=u.v22State;if(!s)continue;const id=DEF[u.hero]?u.hero:u.chainState?.borrow?.hero,c=(DEF[id]||DEF[u.hero])?.color||'#ffffff',ally=!viewer||u.team===viewer.team,seen=ally||!!m.blurred?.(u)/* 人消失了，留下的特效还看得到 */||env.visibleTo?.(viewer,u)!==false,near=p=>ally||Math.hypot(p.x-viewer.x,p.y-viewer.y)<1100;
   s.fx=s.fx.filter(f=>T-f.start<f.life);
   for(const z of s.zones){if(!near(z)||(z.kind==='mine'||z.kind==='trap')&&!ally&&Math.hypot(z.x-viewer.x,z.y-viewer.y)>420)continue;ctx.save();((OWNER[id]||OWNER[u.hero])?.zone?.[z.kind]||ZONE[z.kind])?.(ctx,z,T,c,ally,u);ctx.restore()}
-  if(seen)for(const f of s.fx){const draw=(FXX[id]||FXX[u.hero])?.[f.kind]||FX[f.kind];if(!draw)continue;ctx.save();draw(ctx,f,(T-f.start)/f.life,c,u,FX);ctx.restore()}
+  if(seen||!alive(u))for(const f of s.fx){if(!seen&&!near(f.x===undefined?u:f))continue;const draw=(FXX[id]||FXX[u.hero])?.[f.kind]||FX[f.kind];if(!draw)continue;ctx.save();draw(ctx,f,(T-f.start)/f.life,c,u,FX);ctx.restore()}
   if(alive(u))(OWNER[id]||OWNER[u.hero])?.over?.(ctx,u,s,T,{id,near,seen,ally,alive,viewer,c,units})}
   // 目标身上的层数和标记
   for(const t of units()){if(!alive(t)||viewer&&t.team!==viewer.team&&env.visibleTo?.(viewer,t)===false)continue;for(const p of PACKS)p.marks?.(ctx,t,T,viewer,m)}}};

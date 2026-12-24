@@ -5,7 +5,7 @@
 const C=window.GAME_CONFIG;if(!C?.items)return;
 const ITEM='DRAGON_EDGE';
 if(!C.items.some(i=>i.id===ITEM)){C.itemParams??={};
- let d={id:ITEM,name:'神龙之刃',category:'physical',stats:{attack:40,crit:.25,armorPenFlat:20},recipe:['C_6670','C_3134']/* 配件属性不超过成品 */,icon:'龙',color:'#5fe0a0',
+ let d={id:ITEM,name:'神龙之刃',category:'physical',stats:{attack:40,crit:.25,armorPenFlat:20},recipe:['C_6670','C_1038']/* 配件属性不超过成品 */,icon:'龙',color:'#5fe0a0',
   passive:'拔刀疾斩：施放位移技能（不足80码的小步移动不算）后4秒内，第一次普攻或技能伤害会使当前生命值低于50%的敌方单位流血，在1.5秒内共造成25～50（随等级）+25%额外AD物理伤害。龙神之剑：终极技能造成的暴击，以及终极技能持续期间造成的暴击，获得30%生命偷取，并将其中15%转换为真实伤害。',
   params:{window:4,hp_threshold:.5,bleed_min:25,bleed_max:50,bleed_bonus_ad:.25,bleed_duration:1.5,bleed_ticks:3,awaken_lifesteal:.3,awaken_true_ratio:.15}};
  let statText='攻击力 +40 · 暴击 +25% · 穿甲 +20';
