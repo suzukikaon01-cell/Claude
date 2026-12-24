@@ -20,8 +20,4 @@
  tune('riftknight',{P:{ad_ratio:[.6,.8]},Q:{ad_ratio:[1,1.2],cooldown:[[8,7.5,7,6.5,6],[7.5,7,6.5,6,5.5]]},W:{bonus_ad_ratio:[.6,.8]},E:{damage:[[70,110,150,190,230],[80,125,170,215,260]]}},{0:{adRatio:[1,1.2],cd:[[8,7.5,7,6.5,6],[7.5,7,6.5,6,5.5]]},2:{damage:[[70,110,150,190,230],[80,125,170,215,260]]}});
  // 攻速上限 2.5；带致命节奏时为 3（runes-v8.js）
  if(C.maxAttackSpeed===3)C.maxAttackSpeed=2.5;C.lethalTempoMaxAttackSpeed??=3;
- // 攻速收益系数：装备、符文、技能写的攻速百分比，乘基础攻速（含成长）后再乘它（公式在 rules.js）。
- C.attackSpeedGain??=.5;
- // 猎空射速固定，额外攻速转攻击力的比例同步下调
- for(const p of new Set([C.heroParams?.tracer,C.heroes?.tracer?.params]))if(p?.P?.as_to_ad===.5)p.P.as_to_ad=.35;
 })();

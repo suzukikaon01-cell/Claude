@@ -96,7 +96,7 @@ window.createItemEffects=function(env,m){
  function titanic(u,t,a){const p=P('TITANIC_HYDRA'),s=X(u),k=(isMelee(u,a)?1:p.ranged)*u.maxHp,hot=s.titanUntil>now();if(hot)s.titanUntil=0;m.deal(t,k*(hot?p.active_hit_hp:p.hit_hp),u,'physical',item('TITANIC_HYDRA',{event:a.event,hitIndex:'titan',attackOnHit:true}));
   const ang=Math.atan2(t.y-u.y,t.x-u.x);for(const v of foes(u,t,p.radius)){if(v===t)continue;let da=Math.atan2(v.y-t.y,v.x-t.x)-ang;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>Math.PI/4&&dist(v,t)>(v.radius||20))continue;m.deal(v,k*(hot?p.active_splash_hp:p.splash_hp),u,'physical',item('TITANIC_HYDRA',{event:a.event,hitIndex:'titan:'+v.id,attackOnHit:true}))}
   u.giantMawVisual={x:t.x,y:t.y,angle:ang,until:now()+.25}}
- function spellblade(u,t,a){const id=['ESSENCE_REAVER','DUSK_AND_DAWN'].find(k=>own(u,k)),st=I.state(u);if(!id||!(st.spellbladeUntil>now())||(st.cooldowns.spellblade||0)>now())return;const p=P(id),half=structure(t)?I.defaults.spellblade.buildingMultiplier:1;st.spellbladeUntil=0;st.cooldowns.spellblade=now()+1.5/haste(u);
+ function spellblade(u,t,a){const id=['ESSENCE_REAVER','DUSK_AND_DAWN'].find(k=>own(u,k)),st=I.state(u);if(!id||a.sideShot||!(st.spellbladeUntil>now())||(st.cooldowns.spellblade||0)>now())return;const p=P(id),half=structure(t)?I.defaults.spellblade.buildingMultiplier:1;st.spellbladeUntil=0;st.cooldowns.spellblade=now()+1.5/haste(u);
   if(id==='ESSENCE_REAVER'){const v=p.base_ad*u.baseAttack+p.crit_scale*Math.min(1,u.crit||0);m.deal(t,v*half,u,'physical',item(id,{event:a.event,hitIndex:'blade'}));if(u.maxMana>0)u.mp=Math.min(u.maxMana,u.mp+v*p.mana_ratio)}
   else{m.deal(t,(p.base_ad*u.baseAttack+p.ap*(u.ap||0))*half,u,'magic',item(id,{event:a.event,hitIndex:'blade'}));m.heal(u,p.heal_ap*(u.ap||0)+p.heal_hp*(u.bonusHp||0),u,{itemId:id});if(!structure(t)&&live(t))base.onHitAgain?.(u,t,a,'dusk')}
   fx(id,u,t)}
@@ -108,11 +108,11 @@ window.createItemEffects=function(env,m){
   if(structure(t)||t.tentacle)return;
   onhit(u,t,a,false);
   for(const id of ['STRIDEBREAKER','PROFANE_HYDRA'])if(own(u,id))cleave(u,t,a,id);
-  if(ENERGY.some(id=>has(u,id))){if(s.charge>=100&&live(t))discharge(u,t,a);else s.charge=Math.min(100,s.charge+(6+(own(u,'STATIKK_SHIV')?P('STATIKK_SHIV').bonus_stacks:0))*k)}
+  if(ENERGY.some(id=>has(u,id))){if(s.charge>=100&&live(t)){if(!a.sideShot)discharge(u,t,a)}else s.charge=Math.min(100,s.charge+(6+(own(u,'STATIKK_SHIV')?P('STATIKK_SHIV').bonus_stacks:0))*k)}
   if(own(u,'YUN_TAL_WILDARROWS')){const p=P('YUN_TAL_WILDARROWS'),old=s.yuntal;s.yuntal=Math.min(p.crit_max,old+p.crit_stack*(isMelee(u,a)?1:p.ranged)*k);if(s.cd.yuntal>T)s.cd.yuntal-=(a.critical?2:1)*k;if(champ(t)&&ready(u,'yuntal')){start(u,'yuntal',p.cooldown);s.yunUntil=T+p.as_duration}if(Math.floor(old*100)!==Math.floor(s.yuntal*100))m.recalc(u)}
   if(champ(t)){
    if(own(u,'TERMINUS')){const p=P('TERMINUS'),side=(s.termN=(s.termN||0)+k)%2<1?'light':'dark',step=k<1?Math.min(1,s.termAcc=(s.termAcc||0)+k):1;if(step>=1-1e-9){s.termAcc=0;s[side]=Math.min(p.max_stacks,(s[side+'Until']>T?s[side]||0:0)+1)}if(s[side])s[side+'Until']=T+p.duration}
-   if(own(u,'UMBRAL_GLAIVE')&&s.umbralUntil>T){const p=P('UMBRAL_GLAIVE');s.umbralUntil=0;s.unseenAt=null;m.deal(t,p.damage+p.leth_ratio*(u.armorPenFlat||0),u,'true',item('UMBRAL_GLAIVE',{event:a.event,hitIndex:'umbral'}));fx('UMBRAL_GLAIVE',u,t)}
+   if(own(u,'UMBRAL_GLAIVE')&&!a.sideShot&&s.umbralUntil>T){const p=P('UMBRAL_GLAIVE');s.umbralUntil=0;s.unseenAt=null;m.deal(t,p.damage+p.leth_ratio*(u.armorPenFlat||0),u,'true',item('UMBRAL_GLAIVE',{event:a.event,hitIndex:'umbral'}));fx('UMBRAL_GLAIVE',u,t)}
   }
   if(has(u,'CULL')&&live(u))m.heal(u,P('CULL').heal*k,u,{itemId:'CULL',regeneration:true});
   manaflow(u,t,'hit:'+(a.event?.castId??T),false);sync(u)}
@@ -226,7 +226,7 @@ window.createItemEffects=function(env,m){
    else if(id==='LOCKET_OF_THE_IRON_SOLARI')go=d<900&&allies(u,u,p.radius).some(v=>v.hp/v.maxHp<.55&&T-(v.lastHit??-99)<1.5);
    else if(id==='RAVENOUS_HYDRA'||type==='profane'||id==='C_3077'||type==='stride')go=d<=(p.active_radius||p.radius||350)*.9;
    else if(id==='HEXTECH_ROCKETBELT')go=d>150&&d<650&&r>.45&&e.hp/e.maxHp<.6;
-   else if(type==='titanic')go=d<=m.attackRange(u)+(e.radius||20)&&u.attackCd>.15&&!u.pendingAttack;
+   else if(type==='titanic')go=!!e&&d<=m.attackRange(u)+(e.radius||20)&&u.attackCd>.15&&!u.pendingAttack;
    else if(type==='randuin')go=d<=p.active_radius*.85&&(enemies.length>1||r<.5||d>150);
    else if(type==='gunblade')go=d<=p.range&&(e.hp/e.maxHp<.6||r<.6);
    else if(type==='youmuu'||type==='shurelya')go=d<900&&(d>m.attackRange(u)+60&&r>.4||r<.3);

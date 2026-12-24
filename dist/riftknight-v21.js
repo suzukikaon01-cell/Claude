@@ -64,6 +64,7 @@ window.installRiftknight=function(m,env){
  },{attackTiming:{windup:.25,recovery:.2}});
 
  m.heroHooks[ID]={
+  isMelee:()=>true,
   validate(u,i){let s=S(u);if(s.leap)return false;if(s.charge&&i!==3)return false},
   reduceDamage(t,value,source,type){let s=S(t);if(type!=='true'&&s.guard&&s.guard.until>now()){s.guard.absorbed+=value*P.W.reduction;return value*(1-P.W.reduction)}return value},
   attackHit(u,t,p){let s=S(u);if(s.charged>now()&&t&&t.team!==u.team&&alive(t)){s.charged=0;anim(u,'cleave');let a=Math.atan2(t.y-u.y,t.x-u.x);fx(u,{kind:'arc',a,r:P.P.radius,cone:P.P.cone,life:.25,small:true});for(let v of units())if(foe(u,v)&&inCone(u,v,a,P.P.radius,P.P.cone))m.deal(v,P.P.ad_ratio*(u.attack||0),u,'physical',{event:p?.event,once:true,hitIndex:'rift-p',abilityId:'passive'})}},

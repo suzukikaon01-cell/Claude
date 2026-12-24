@@ -63,7 +63,7 @@ fizz:{name:'菲兹',title:'潮汐海灵',role:'近战法刺',kind:'ASSASSIN',res
  skills:[['淘气打击','淘','unit',{range:'range'}],['海石三叉戟','戟','self',{}],['古灵精怪','灵','area',{range:'range',radius:'radius'}],['巨鲨强袭','鲨','area',{range:'range',radius:k(450),windup:.25}]],dashes:[0,2]},
 // ───────────────────────── 射手 ─────────────────────────
 vayne:{name:'薇恩',title:'暗夜猎手',role:'远程射手',kind:'MARKSMAN',res:'MANA',color:'#b04a6a',tag:'三环真实伤害 · 翻滚 · 撞墙眩晕',ranged:true,hit:'arrow',
- stats:[580,98,232,35,60,2.35,23,4.6,33,1.1,.658,.028,5.5,.4,7,.4,214.5,0],attack:[550,.17544,2000],
+ stats:[580,98,232,35,60,2.35,23,4.6,33,1.1,.658,.028,5.5,.4,7,.4,214.5,0],asRatio:.67,attack:[550,.17544,2000],
  P:{sight:k(2000),speed:g(30),speed_ult:g(90)},
  Q:{cooldown:[6,5,4,3,2],mana:30,range:k(300),speed_base:k(500),window:3,ad_ratio:[.85,.95,1.05,1.15,1.25],ap_ratio:.5},
  W:{cooldown:[0,0,0,0,0],hits:3,window:3.5,percent:[.04,.055,.07,.085,.1],min:[40,55,70,85,100],cap:[140,155,170,185,200]},
@@ -337,7 +337,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
   bolt(u,t){const s=S(u),w=Pr(u).W,T=now();if(!learned(u,1)||!foe(u,t))return;const b=s.bolts;if(!b||b.id!==t.id||b.until<=T)s.bolts={id:t.id,n:1,until:T+w.window};else{b.n++;b.until=T+w.window;if(b.n>=w.hits){s.bolts=null;m.sfx?.(u,'silver');let v=Math.max(at(w.min,u,1),at(w.percent,u,1)*t.maxHp);if(t.type==='monster')v=Math.min(v,at(w.cap,u,1));fx(u,{kind:'ring',x:t.x,y:t.y,r:44,life:.35,big:1});extra(u,t,v,'true','bolts')}}},
   attackStart(u){reveal(u)},attackBlocked:u=>u.displacement?.abilityId===0,
   attackPacket(u,t,p){const s=S(u);if(s.tumble){p.v22Tumble=s.tumble.event;s.tumble=null}},
-  attackHit(u,t,p){const q=Pr(u).Q;if(p?.v22Tumble)extra(u,t,at(q.ad_ratio,u,0)*(u.attack||0)+q.ap_ratio*ap(u),'physical','tumble',p.v22Tumble);this.bolt(u,t)},
+  attackHit(u,t,p){const q=Pr(u).Q;if(p?.sideShot)return;/* 翻滚加成和圣银弩箭只算主目标，否则飓风的小子弹会打断叠层 */if(p?.v22Tumble)extra(u,t,at(q.ad_ratio,u,0)*(u.attack||0)+q.ap_ratio*ap(u),'physical','tumble',p.v22Tumble);this.bolt(u,t)},
   derive(u,s){const z=S(u),p=C.heroParams.vayne;if(z.final){const v=at(p.R.attack,u,3);u.attack+=v;s.attack=(s.attack||0)+v}if(z.hunt&&u.hero==='vayne'){u.speed+=z.hunt;s.speed=(s.speed||0)+z.hunt}},
   ultTakedown(u,t){const s=S(u),r=C.heroParams.vayne.R,T=now();if(!s.final||T-(t.attackers?.[u.id]??-99)>r.window)return;s.final.until=Math.min(T+s.final.full,s.final.until+r.extend)},
   tick(u){const s=S(u),T=now(),p=Pr(u);if(s.tumble&&s.tumble.until<=T)s.tumble=null;if(s.bolts&&s.bolts.until<=T)s.bolts=null;if(s.final&&s.final.until<=T){s.final=null;m.recalc(u)}
