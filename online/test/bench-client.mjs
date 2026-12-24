@@ -4,7 +4,7 @@
 const [BASE,key,what='burn',mode='SR',secs='240',players='4',rooms='1']=process.argv.slice(2),S=+secs,N=+players;
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>performance.now(),rnd=n=>Math.random()*n,mean=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length),q=(a,k)=>{const b=[...a].sort((x,y)=>x-y);return Math.round(b[Math.min(b.length-1,Math.floor(b.length*k))]??0)},stats=a=>'中位 '+q(a,.5)+'，95% '+q(a,.95)+'，99% '+q(a,.99)+'，99.9% '+q(a,.999)+'，最长 '+q(a,1);
 const say=(p,o)=>p.ws.readyState===1&&p.ws.send(JSON.stringify(o)),until=async(f,ms=20000)=>{for(const t=now();now()-t<ms;){const v=f();if(v)return v;await wait(20)}};
-const steps=[100,150,200,250],tally=a=>steps.map((x,i)=>x+(steps[i+1]?'～'+steps[i+1]:' 以上')+' 毫秒 '+a.filter(v=>v>x&&(!steps[i+1]||v<=steps[i+1])).length+' 次').join('，');
+const steps=[100,150,200,250],tally=a=>steps.map((x,i)=>x+(steps[i+1]?'～'+steps[i+1]+' 毫秒 ':' 毫秒以上 ')+a.filter(v=>v>x&&(!steps[i+1]||v<=steps[i+1])).length+' 次').join('，');
 // 测速电脑自己卡住的时段
 const lags=[];{let last=now();setInterval(()=>{const t=now();if(t-last>60)lags.push([last,t]);last=t},10)}
 async function join(code,i,try_=0){const id='bench'+Math.random().toString(16).slice(2)+Date.now().toString(16),u=new URL(BASE+'/play');u.search=new URLSearchParams({id,name:'P'+i,v:'',p:'1',key,...(code?{code}:{})});const ws=new WebSocket(u),p={i,ws,at:[],T:[],rtt:[],bytes:0,room:null,got:{},log:[],burnt:[]};
