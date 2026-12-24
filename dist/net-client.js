@@ -134,10 +134,15 @@ function flush(until,skip=false){while(S.queue.length&&S.queue[0].at<=until){con
 /* ---------- 每帧播放 ---------- */
 const lerpAngle=(a,b,k)=>{let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*k};
 /** 按时间 t 求位置：沿当前这段匀速走，快到下一段起点时平滑接上去；瞬移则直接跳 */
-function place(o,t){const seg=o._seg;while(seg.length>1&&seg[1].t<=t)seg.shift();const a=seg[0];if(!a)return;const dt=Math.max(0,Math.min(t,S.lastT+.15)-a.t);// 收不到新消息时最多再往前推 0.15 秒
+function place(o,t){const seg=o._seg;while(seg.length>1&&seg[1].t<=t)seg.shift();const a=seg[0];if(!a)return;const dt=Math.max(0,Math.min(t,S.lastT+.25)-a.t);// 收不到新消息时最多再往前推 0.25 秒
  let x=a.x+a.vx*dt,y=a.y+a.vy*dt,an=a.a;const b=seg[1];
  if(b){const span=Math.min(b.t-a.t,.07),left=b.t-t;if(left<span&&span>0){const ex=a.x+a.vx*(b.t-a.t),ey=a.y+a.vy*(b.t-a.t),dx=b.x-ex,dy=b.y-ey,k=1-left/span;if(dx*dx+dy*dy<300*300){x+=dx*k;y+=dy*k}an=lerpAngle(a.a,b.a,k)}}
  o.x=x;o.y=y;if(o.angle!==undefined||a.a)o.angle=an}
+/* 停顿时单位先按原方向推算着走；新消息到了，推算和实际有出入就用约 0.15 秒滑过去，不要一下子跳过去。
+ * 差得很远的是闪现、传送一类，直接到位。 */
+function settle(u,ox,oy,caught,dt){if(u._jump){u._jump=false;u._ex=u._ey=0;return}
+ if(caught){const ex=ox-u.x,ey=oy-u.y,d=Math.hypot(ex,ey);u._ex=d>3&&d<220?ex:0;u._ey=d>3&&d<220?ey:0}
+ if(!u._ex&&!u._ey)return;const k=Math.exp(-dt*16);u._ex*=k;u._ey*=k;if(Math.abs(u._ex)+Math.abs(u._ey)<.5){u._ex=u._ey=0;return}u.x+=u._ex;u.y+=u._ey}
 /* 自己的英雄先走一步：推摇杆立刻动，不等服务器来回。
  * 位置 = 服务器最新确认的位置 + 还在路上的那段操作走出的距离；有出入时慢慢靠拢，看不出跳动。
  * 能不能走、走多快、撞不撞墙都用游戏本身的 move()，在一个影子上算，不改动英雄状态。 */
@@ -158,9 +163,10 @@ function tick(dt){if(!S?.started)return;const now=performance.now()/1000;
  S.time+=step;sendInputs(performance.now());play(S.time,step,dt);
  if(S.ended&&!S.shownEnd&&!S.queue.length){S.shownEnd=true;finish()}}
 function play(t,step,dt){g.time=t;for(const f of g.fx)f.life-=step;for(const f of g.floating)f.life-=step;flush(t);
- const my=g.player,list=[];for(const u of S.all){
+ const my=g.player,list=[],caught=S.guess&&S.lastT!==S.guessT;S.guess=t>S.lastT+.02;S.guessT=S.lastT;// 刚才在推算、现在收到了新消息
+ for(const u of S.all){
   for(const k in u._until){const e=u._until[k];u[k]=e===-1?Infinity:Math.max(0,e-t)}if(u._cd){const c=u.cd?.length===u._cd.length?u.cd:u.cd=u._cd.slice();for(let i=0;i<c.length;i++)c[i]=Math.max(0,u._cd[i]-t)}
-  if(u.team===my?.team||u._shown||STRUCTURE.has(u.type)){u._team=u.team===my?.team;const ox=u.x,oy=u.y;place(u,t);if(u===S.me)predict(u,dt);u.renderPreviousX=u.x;u.renderPreviousY=u.y;if(u.pendingAttack&&u.pendingAttack.remaining===undefined)u.pendingAttack.remaining=u.attackAnim||0;if(u.pendingCast)u.pendingCast.remaining=u.castWindup||0;list.push(u)}else if(u.type==='hero'){u.x=u.y=-99999;list.push(u)}}
+  if(u.team===my?.team||u._shown||STRUCTURE.has(u.type)){u._team=u.team===my?.team;const ox=u.x,oy=u.y;place(u,t);if(u===S.me)predict(u,dt);else settle(u,ox,oy,caught,dt);u.renderPreviousX=u.x;u.renderPreviousY=u.y;if(u.pendingAttack&&u.pendingAttack.remaining===undefined)u.pendingAttack.remaining=u.attackAnim||0;if(u.pendingCast)u.pendingCast.remaining=u.castWindup||0;list.push(u)}else if(u.type==='hero'){u.x=u.y=-99999;list.push(u)}}
  g.units=list;const shots=[];for(const p of S.shots.values()){place(p,t);if(p._seg.length)shots.push(p)}g.shots=shots;
  g.fx=g.fx.filter(f=>f.life>0);g.floating=g.floating.filter(f=>f.life>0);g.feed=g.feed.filter(f=>t-f.t<5).slice(-4);
  {const burns=g.itemEffects?.netFx?.burns,dots=g.itemEffects?.v20Dots;if(burns){burns.clear();for(const u of list)if(u.black22)burns.add(u)}if(dots?.clear){dots.clear();for(const u of list)if(u.emberBurn)dots.add(u)}}

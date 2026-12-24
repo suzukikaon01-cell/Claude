@@ -7,7 +7,7 @@
 - `build.mjs`：按 `dist/index.html` 的脚本顺序打包，新英雄和新装备会自动带上。
 - `match.mjs`：一局的流程：收操作、推进对局、给每人发消息。
 - `worker.mjs`、`wrangler.jsonc`：正式服务 `rift-online`。每个房间一个 Durable Object（`Room`），另有一个计量对象（`Meter`）限制每天的用量。
-- `wrangler.bench.jsonc`、`../test/bench-worker.mjs`：测速用的独立小服务 `rift-online-bench`，和正式版同一套代码，另外能从后期开局、能全速连算；测完就删。
+- `wrangler.bench.jsonc`、`../test/bench-worker.mjs`：测速用的独立小服务 `rift-online-bench`，和正式版同一套代码，另外能从后期开局、能全速连算，还有一只秒表；测完就删。
 
 网页这边是 `dist/net-config.js`（服务器地址，只有这一处）、`dist/net-client.js`（还原画面和发送操作）、`dist/net-lobby.js`（房间界面）。地址留空时不显示“联机对战”，单机不受影响。
 
@@ -42,19 +42,17 @@
     cd online/server
     wrangler deploy -c wrangler.bench.jsonc --var BENCH_KEY:<随机字符串>
 
-测速客户端要 Node 22 以上，不用装包。从后期满装团战开局，用客户端自己的钟来量：Cloudflare 的时钟在计算期间不走，服务器自己量出来永远是 0。
+测速客户端要 Node 22 以上，不用装包。从后期满装团战开局。Cloudflare 的时钟在计算期间不走，房间自己量不出快慢，所以旁边放一只“秒表”：同机房、另一个进程里的小对象，房间每算完一帧就给它发一个记号，由它记下时刻。
 
     B=wss://<地址>; K=<口令>
-    node online/test/bench-client.mjs $B $K burn SR 240 4      # 峡谷 4 名真人，全速算 240 秒对局
+    node online/test/bench-client.mjs $B $K burn SR 240 4       # 峡谷 4 名真人，全速算 240 秒对局
     node online/test/bench-client.mjs $B $K burn ARAM 240 10    # 大乱斗 10 名真人
-    node online/test/bench-client.mjs $B $K live SR 300 4       # 模拟真人一直操作 5 分钟
+    node online/test/bench-client.mjs $B $K live SR 180 4       # 模拟真人一直操作 3 分钟
     node online/test/bench-client.mjs $B $K live ARAM 180 10
-    node online/test/bench-client.mjs $B $K live SR 180 4 2     # 两局同时开
 
-- burn（计算量）：让服务器一段接一段地全速算，手上始终有排队的活，所以回信的间隔就是计算时间，和线路远近无关。合格线：最重的 30 秒里，每秒对局平均不超过 500 毫秒，95% 不超过 800，不断线。
-- live（实时）：另开一个不打架的房间走同样的线路做对照，把每次超过 0.1 秒的停顿分成服务器、线路、测速电脑三类。合格线：不断线，对局和现实相差不到 1 秒，来自服务器的停顿没有超过 0.25 秒的，超过 0.1 秒的平均每分钟不到 1 次。
-- 每条最后一行直接写“合格”或“不合格”。五条共约 14 分钟，占每天免费时长和免费请求各约 2%。
-- 本机试跑时两个房间总在同一个进程里，分不开服务器和线路；在另一个端口再起一个测速服务，用 `REF=ws://localhost:<端口>` 指过去就能分。
+- burn（计算量）：先空转 30 秒，看平台自己准不准时；再一帧接一帧全速算，得到每一帧真正花的时间，和线路无关。合格线：最重的 30 秒里，每秒对局平均不超过 500 毫秒，95% 不超过 800，不断线。
+- live（实时）：玩家每停一次，就看秒表上同一段对局有没有停。秒表也停是服务器，没停是线路。找不到同机房的秒表时标成“分不清”，不判合格。合格线：不断线，对局和现实相差不到 1 秒，来自服务器的停顿没有超过 0.25 秒的，超过 0.1 秒的平均每分钟不到 1 次。
+- 本机试跑时所有对象在同一个进程里，秒表会跟着房间一起停：在另一个端口再起一个测速服务，用 `--var STOPWATCH_URL:http://localhost:<端口>/stopwatch?key=<口令>` 指过去。
 
 跑完删掉：`wrangler delete -c wrangler.bench.jsonc`。
 
@@ -64,6 +62,8 @@
     RIFT_FULL=1 node online/server/build.mjs ../test/play.mjs     # 多人带延迟随机操作
     RIFT_FULL=1 node online/server/build.mjs ../test/soak.mjs     # 打完整局，核对状态、胜负和内存
     node online/server/build.mjs ../test/profile.mjs              # 本机计算量，LATE=1 从后期开局
+    node online/server/build.mjs ../test/spikes.mjs               # 本机逐帧耗时，找最慢的帧；PROF=20 看慢在哪些函数
+    RIFT_FULL=1 node online/server/build.mjs ../test/stall.mjs    # 模拟停顿，逐帧比较玩家看到的画面差多少
     python3 online/test/versions.py . origin/gh-pages             # 发布前：改过的脚本有没有换 ?v=
     node online/server/build.mjs ../test/hash.mjs                 # 改了共用代码后，和改之前逐步比对结果是否完全一样
     node online/test/rooms.mjs ws://localhost:8791 http://localhost:8092   # 房间流程

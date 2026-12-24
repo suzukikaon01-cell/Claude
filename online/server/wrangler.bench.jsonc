@@ -8,8 +8,9 @@
   "observability": {"enabled": true, "logs": {"enabled": true, "invocation_logs": false}, "redact_query_string": true},
   "durable_objects": {"bindings": [
     {"name": "ROOM", "class_name": "Room"},
-    {"name": "METER", "class_name": "Meter"}
+    {"name": "METER", "class_name": "Meter"},
+    {"name": "STOPWATCH", "class_name": "Stopwatch"}
   ]},
-  "migrations": [{"tag": "v1", "new_sqlite_classes": ["Room", "Meter"]}],
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["Room", "Meter", "Stopwatch"]}],
   "vars": {"ALLOW_ORIGINS": "", "LOCATION_HINT": "apac-ne", "DAILY_SECONDS": "7200", "DAILY_MESSAGES": "200000", "MAX_ROOMS": "4"}
 }
