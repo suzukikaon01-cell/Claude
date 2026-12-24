@@ -57,10 +57,9 @@ export class Room extends DurableObject{
    this.match=createMatch({mode:r.mode,difficulty:r.difficulty,roster,seed:crypto.getRandomValues(new Uint32Array(1))[0]});r.phase='playing';this.messages=0;await this.save();this.share();for(const s of roster)this.begin(s.human);this.loop()}
   catch(e){console.error('开局失败',e.stack);this.match=null;r.phase='lobby';await this.save();this.send(ws,{k:'error',text:'开局失败，请再试一次'})}finally{this.starting=false}}
  meter(){return this.env.METER.getByName('global')}
- async loop(){const match=this.match,step=1000/SNAP;let last=Date.now(),next=last+step,seen=last,billed=last,over=0;const perf=this.perf={steps:0,late:0,longest:0};// 记下卡顿：收局时写进日志，方便以后查
+ async loop(){const match=this.match,step=1000/SNAP;let last=Date.now(),next=last+step,seen=last,billed=last,over=0;const perf=this.perf={steps:0,late:0,longest:0};// 收局时写进日志。Cloudflare 的时钟在计算期间不走，late 和 longest 在那里看不出卡顿，只有本机可信
   while(this.match===match){await wait(Math.max(1,next-Date.now()));const now=Date.now(),gap=now-last,dt=Math.min(.25,gap/1000);last=now;perf.steps++;if(gap>70)perf.late++;if(gap>perf.longest)perf.longest=gap;next=Math.max(next+step,now+step*.5);
    for(const [id,text]of match.advance(dt)){const ws=this.sockets.get(id);if(ws)this.send(ws,text)}
-   if(this.probe)await this.probe(now,gap);// 只有测速版才有
    if(match.humansOnline)seen=now;if(now-billed>=60000){const s=Math.round((now-billed)/1000),n=this.messages;billed=now;this.messages=0;this.ctx.waitUntil(this.meter().add(this.room.code,s,n).catch(()=>{}))}
    if(match.ended&&!over)over=now+4000;const everyoneLeft=Object.values(this.room.players).every(p=>p.left);if(everyoneLeft||over&&now>=over||now-seen>GONE_AFTER*1000||match.time>MAX_MATCH)break}
   console.log('对局结束',JSON.stringify({mode:this.room.mode,seconds:Math.round(match.time),...perf}));
