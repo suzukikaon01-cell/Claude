@@ -80,7 +80,9 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
    if(s.guard){if(s.guard.slash)return true;if(this.energy(u)>=VP().W.slash_cost)return this.slash(u,nearest(u,u,VP().W.range+60,true)||nearest(u,u,VP().W.range));this.lower(u);return false}
    if(mode!=='attack'||env.targetFor(u,m.attackRange(u),mode))return false;
    if(s.air){this.plunge(u,null);return true}return this.whiff(u,facing(u))||true},
-  attackRequest(u,t){if(!this.own(u))return;const s=S(u);if(s.plunge)return;if(s.big)return s.big.bot?false:this.unleash(u,t);if(s.whirl||s.whiff)return false;if(this.flying(u)){s.queue={t,at:now()};return true}
+  // 一直按着普攻、范围内没有目标：接着空挥
+  hold(u,mode){const s=S(u);if(mode!=='attack'||!this.own(u)||s.big||s.guard||s.whirl||s.air||this.flying(u))return;this.whiff(u,facing(u))},
+  attackRequest(u,t){if(!this.own(u))return;const s=S(u);if(s.plunge)return;if(s.big||s.whirl||s.whiff)return false;/* 蓄力时一直按着普攻不算，要重新按一下才劈下 */if(this.flying(u)){s.queue={t,at:now()};return true}
    if(s.guard){if(structure(t)||this.energy(u)<VP().W.slash_cost&&!s.guard.slash){this.lower(u);return}return!s.guard.slash&&foe(u,t)&&dist(u,t)<=VP().W.range+(t.radius||20)?this.slash(u,t):false}
    if(s.air&&foe(u,t))return this.plunge(u,t)},
   beforeAttack(u){const s=S(u);if(s.guard?.slash||s.whiff)return false},
@@ -103,7 +105,8 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
    // 两个斩仇冲刺相撞，双方都倒地
    if(hero(hit)&&hit.hero==='vendetta'&&hit.v22State?.whirl){m.control(hit,'stun',q.clash,u,{abilityId:0});m.control(u,'stun',q.clash,hit,{abilityId:0})}
    this.tally(u,got);u.attackCd=Math.max(u.attackCd||0,q.recovery);anim(u,'whirl',.4);fx(u,{kind:'whirl',x:u.x,y:u.y,r:q.radius,core:q.core,life:.42});core.emit('WhirlwindReleased',u,hit||null,{castId:w.event?.castId})},
-  swept(u,t,w){if(w.i!==0||!S(u).whirl||t.type==='minion')return;u.displacement=null;this.spin(u,t)},
+  // 贴在身后的敌人不挡路
+  swept(u,t,w){if(w.i!==0||!S(u).whirl||t.type==='minion'||hero(t)&&Math.cos(ang(u,t)-S(u).whirl.a)<0)return;u.displacement=null;this.spin(u,t)},
   // ───── 飞空斩击 ─────
   projectile(u,p,t){if(p.v22==='edge'&&strike(u,t,p.value,1,p.event,'edge')||p.v22==='blade'&&strike(u,t,p.value,2,p.event,'blade')){if(hero(t)||!p.tallied){p.tallied=true;this.gain(u,1)}}},
   land(u){const s=S(u);s.soar=null;s.air={until:now()+VP().E.air};fx(u,{kind:'dust',x:u.x,y:u.y,r:60,life:.3});if(s.queue){const q=s.queue;s.queue=null;this.plunge(u,alive(q.t)&&env.canTarget(u,q.t)?q.t:nearest(u,u,VP().P.heavy_range+VP().P.lunge))}},

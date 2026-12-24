@@ -22,7 +22,7 @@ addBotsV22({
     // 够不着时举剑放剑气
     if(c.isHero&&c.d>c.range+30&&c.d<p.W.range-40&&V.energy(u)>=55&&c.stance!=='flee'&&(c.lethal([1],0)||c.stance==='poke'||V.energy(u)>=90)){if(s.guard){s.guard.keep=T;return V.slash(u,t)}if(c.on(1)&&c.cast(1,t)){S(u).guard.keep=T;return true}}
     return false},
-   tick(c,list){const{u,t}=c,s=S(u),T=now(),w=vp().W;if(s.big)s.big.bot=true;if(V.flying(u)&&!s.queue&&c.d<=vp().E.range+100)m.attack(u,t);if(s.big||V.flying(u)||s.whirl)return;const need=list.some(h=>(h.big||h.cc||h.skill)&&h.t<.4&&!h.field),soak=c.taken>.07&&c.mine<.6&&!c.inAA&&c.isHero,rest=c.isHero&&c.taken>.03&&c.d<420&&!u.pendingAttack&&V.stage(u)===0&&u.attackCd>(s.guard?.06:.3);// 劈完第三下，用招架取消后摇
+   tick(c,list){const{u,t}=c,s=S(u),T=now(),w=vp().W;if(V.flying(u)&&!s.queue&&c.d<=vp().E.range+100)m.attack(u,t);if(s.big||V.flying(u)||s.whirl)return;const need=list.some(h=>(h.big||h.cc||h.skill)&&h.t<.4&&!h.field),soak=c.taken>.07&&c.mine<.6&&!c.inAA&&c.isHero,rest=c.isHero&&c.taken>.03&&c.d<420&&!u.pendingAttack&&V.stage(u)===0&&u.attackCd>(s.guard?.06:.3);// 劈完第三下，用招架取消后摇
     if(s.guard){if(s.guard.slash)return;if(need||soak||rest)s.guard.keep=T;else if(T-s.guard.start>w.minimum+.05&&T-(s.guard.keep??-9)>(u.attackCd>.06||!c.inAA?.3:0))V.lower(u)}
     else if((need&&(!u.pendingAttack||c.mine<.5)||rest||soak&&!u.pendingAttack)&&V.energy(u)>=w.raise+8&&c.on(1)&&!(u.castWindup>0)&&env.cast(u,1,t)&&s.guard)s.guard.keep=T},
    def(c,h){const s=S(c.u);if(s.big||s.guard||V.energy(c.u)<vp().W.raise)return false;const ok=c.on(1)&&c.cast(1,h.src||c.t);if(ok&&s.guard)s.guard.keep=now();return ok},
