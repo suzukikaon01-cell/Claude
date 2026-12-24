@@ -48,10 +48,12 @@
  for(const p of [...blueWoods,...emberWoods]){let q=bevel(p);block(q);block(mirror(q))}
  const clip=([x,y])=>[Math.max(-20,Math.min(2420,x)),Math.max(-20,Math.min(2420,y))],FAR=420;
  function boundary(path){let n=[];for(let i=1;i<path.length;i++){let [ax,ay]=path[i-1],[bx,by]=path[i],dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,mx=(ax+bx)/2-1200,my=(ay+by)/2-1200;if(nx*mx+ny*my<0){nx=-nx;ny=-ny}n.push([nx,ny,dx/l,dy/l]);
-   let q=[[ax+nx*LW,ay+ny*LW],[(ax+bx)/2+nx*LW,(ay+by)/2+ny*LW],[bx+nx*LW,by+ny*LW],[bx+nx*FAR,by+ny*FAR],[(ax+bx)/2+nx*FAR,(ay+by)/2+ny*FAR],[ax+nx*FAR,ay+ny*FAR]].map(clip);block(q,'boundary')}
+   // 基地两角单独打开泉台空间，半条线后收回原来的边界。
+   const wa=i===1?192:LW,wb=i===path.length-1?192:LW;
+   let q=[[ax+nx*wa,ay+ny*wa],[(ax+bx)/2+nx*LW,(ay+by)/2+ny*LW],[bx+nx*wb,by+ny*wb],[bx+nx*FAR,by+ny*FAR],[(ax+bx)/2+nx*FAR,(ay+by)/2+ny*FAR],[ax+nx*FAR,ay+ny*FAR]].map(clip);block(q,'boundary')}
   for(let i=1;i<n.length;i++){let [x,y]=path[i],[n1x,n1y]=n[i-1],[n2x,n2y]=n[i],mx=(n1x+n2x)/2,my=(n1y+n2y)/2,ml=Math.hypot(mx,my)||1;mx/=ml;my/=ml;
    block([[x+n1x*LW,y+n1y*LW],[x+mx*LW,y+my*LW],[x+n2x*LW,y+n2y*LW],[x+n2x*FAR,y+n2y*FAR],[x+mx*FAR,y+my*FAR],[x+n1x*FAR,y+n1y*FAR]].map(clip),'boundary')}
-  for(let [k,sign] of [[0,-1],[n.length-1,1]]){let [x,y]=path[k===0?0:path.length-1],[nx,ny,dx,dy]=n[k];dx*=sign;dy*=sign;
+  for(let [k,sign] of [[0,-1],[n.length-1,1]]){let [x,y]=path[k===0?0:path.length-1],[nx,ny,dx,dy]=n[k];dx*=sign;dy*=sign;const LW=192;
    block([[x+nx*LW,y+ny*LW],[x+nx*LW+dx*FAR*.5,y+ny*LW+dy*FAR*.5],[x+nx*LW+dx*FAR,y+ny*LW+dy*FAR],[x+nx*FAR+dx*FAR,y+ny*FAR+dy*FAR],[x+nx*FAR+dx*FAR*.5,y+ny*FAR+dy*FAR*.5],[x+nx*FAR,y+ny*FAR]].map(clip),'boundary')}}
  boundary(top);boundary(bottom);
  // 左上/右下地图角落：车道拐角外侧剩余的空地也封为边界墙（顶点保持在车道外缘之外）。
