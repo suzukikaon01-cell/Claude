@@ -12,7 +12,7 @@ window.createTemporalStateSystem=function(m,env){
  function contains(s,p){return s.phase==='ACTIVE'&&Number.isFinite(p?.x)&&dist(s,p)<=s.radius+1e-7}
  function activeFor(u){return stops.find(s=>contains(s,u)&&(s.caster!==u||!P(s.caster).caster_immune)&&(u.team===s.caster.team?P(s.caster).freeze_allies:P(s.caster).freeze_enemies))}
  function stopOf(u){return stops.find(s=>s.id===u?._temporalStopId&&s.phase==='ACTIVE')}
- function isFrozen(u){if(!u)return false;if(stopOf(u))return true;if(u._temporalStopId){delete u._temporalStopId;delete u._temporalFrozenAt;delete u._temporalShiftAt;}let s=live(u)&&activeFor(u);if(s){bind(u,s);return true}return false}
+ function isFrozen(u){if(!u||!stops.length&&!u._temporalStopId)return false;if(stopOf(u))return true;if(u._temporalStopId){delete u._temporalStopId;delete u._temporalFrozenAt;delete u._temporalShiftAt;}let s=live(u)&&activeFor(u);if(s){bind(u,s);return true}return false}
  function bind(u,s){if(u.type==='hero'&&!u.spiritOwner&&u.team!==s.caster.team)m.dio?.mark(u,s);(s.frozenUnits??=new Set).add(u);u._temporalStopId=s.id;u._temporalFrozenAt=now();m.core.emit('TemporalFrozen',s.caster,u,{timeStopId:s.id});}
  function ledger(u){let s=stopOf(u);if(!s)return null;if(!Number.isFinite(u.hp)||!Number.isFinite(u.maxHp)||!(u.maxHp>0)){report('INVALID_LEDGER_TARGET',{target:u.id,hp:u.hp,maxHp:u.maxHp});return null}let l=s.ledgers.get(u.id);if(!l){l=new TemporalDamageLedger(u,s);s.ledgers.set(u.id,l)}return l}
  function scan(){for(let u of units()){if(!live(u))continue;let s=activeFor(u);if(s&&!isFrozen(u))bind(u,s);}}

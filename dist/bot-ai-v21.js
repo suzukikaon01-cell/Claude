@@ -110,22 +110,30 @@ window.createBotAI=function(m,env){
   if(next==='flee'&&env.aram()&&!s.foes.some(v=>dist(v,u)<650))next='poke';b.kill=kill;return b.stance=next}
 
  // ---------- 上下文 ----------
- function context(u,t,dt){let b=brain(u),k=level(u),d=dist(u,t),T=now(),c={u,t,b,k,d,dt,T,mine:u.hp/Math.max(1,u.maxHp),hp:t.hp/Math.max(1,t.maxHp),mana:u.maxMana?(u.mp||0)/u.maxMana:1,isHero:hero(t),taken:taken(u)};
+ // 每个人机每步都要一份“当前局面”。方法放在类上共用，不为每一份重新生成一遍函数
+ class Context{
+  constructor(u,t,dt){this.u=u;this.t=t;this.b=brain(u);this.k=level(u);this.d=dist(u,t);this.dt=dt;this.T=now();this.mine=u.hp/Math.max(1,u.maxHp);this.hp=t.hp/Math.max(1,t.maxHp);this.mana=u.maxMana?(u.mp||0)/u.maxMana:1;this.isHero=hero(t);this.taken=taken(u)}
+  on(i){let u=this.u;return u.skillRanks[i]>0&&cdOf(u,i)<=1e-6&&canPay(u,i)}
+  rangeOf(i){return this.u.skills[i].range}
+  cast(i,p){let{u,t,b,T}=this;if(T<b.next&&!this.free)return false;if(!env.cast(u,i,p??t))return false;b.next=T+this.k.gap;b.last[i]=T;b.castAt=T;b.hold[i]=0;return true}
+  lead(o){return lead(this.u,this.t,o)}
+  sure(o){return sure(this.u,this.t,o)}
+  // 技能把握不够时先等机会（对方普攻、放技能、被控），等得越久要求越低
+  good(i,o,want=.62){let{b,T,k}=this,s=this.sure(o);if(!b.hold[i])b.hold[i]=T;let need=Math.max(.24,want-(T-b.hold[i])*.13)*(k.r>=4?1:.5);return s>=need}
+  dmg(i){return dmg(this.u,i,this.t)}
+  lethal(list,extra=0){let n=0;for(let i of list)n+=this.on(i)?dmg(this.u,i,this.t):0;return n+extra>=ehp(this.t)}
+  foes(r,p=this.u){return near(p,r,this.u.team)}
+  pals(r,p=this.u){return mates(p,r,this.u.team)}
+  mobs(r,p=this.u){return mobs(p,r,this.u.team)}
+  away(r=260){let{u,t}=this,base=env.base(u),a=this.isHero?ang(t,u):ang(u,base),h=ang(u,base);a=Math.abs(wrap(a-h))>2?h:a+wrap(h-a)*.35;return{x:u.x+Math.cos(a)*r,y:u.y+Math.sin(a)*r}}
+  toward(r,p=this.t){let u=this.u,a=ang(u,p);return{x:u.x+Math.cos(a)*r,y:u.y+Math.sin(a)*r,target:p}}
+  safe(p){return !env.towerAt(this.u,p)||!!this.u.aiDive}
+ }
+ function context(u,t,dt){let c=new Context(u,t,dt),{b,d,T}=c;
   c.range=m.attackRange(u)+(t.radius||15);c.inAA=d<=c.range;c.melee=m.isMelee(u);c.tMelee=c.isHero&&m.isMelee(t);
   c.after=T-b.aaAt<.32&&u.attackCd>.1;/* 刚打出一次普攻：接重置普攻或取消后摇的技能 */
   c.weave=!c.inAA||u.attackCd>.12||!attackReady(u,t);/* 普攻好了就先普攻 */
   c.lock=locked(t);
-  c.on=i=>u.skillRanks[i]>0&&cdOf(u,i)<=1e-6&&canPay(u,i);
-  c.rangeOf=i=>u.skills[i].range+(u.skills[i].target==='unit'?0:0);
-  c.cast=(i,p)=>{if(T<b.next&&!c.free)return false;if(!env.cast(u,i,p??t))return false;b.next=T+k.gap;b.last[i]=T;b.castAt=T;b.hold[i]=0;return true};
-  c.lead=o=>lead(u,t,o);c.sure=o=>sure(u,t,o);
-  // 技能把握不够时先等机会（对方普攻、放技能、被控），等得越久要求越低
-  c.good=(i,o,want=.62)=>{let s=c.sure(o);if(!b.hold[i])b.hold[i]=T;let need=Math.max(.24,want-(T-b.hold[i])*.13)*(k.r>=4?1:.5);return s>=need};
-  c.dmg=i=>dmg(u,i,t);c.lethal=(list,extra=0)=>list.reduce((n,i)=>n+(c.on(i)?dmg(u,i,t):0),0)+extra>=ehp(t);
-  c.foes=(r,p=u)=>near(p,r,u.team);c.pals=(r,p=u)=>mates(p,r,u.team);c.mobs=(r,p=u)=>mobs(p,r,u.team);
-  c.away=(r=260)=>{let base=env.base(u),a=c.isHero?ang(t,u):ang(u,base),h=ang(u,base);a=Math.abs(wrap(a-h))>2?h:a+wrap(h-a)*.35;return{x:u.x+Math.cos(a)*r,y:u.y+Math.sin(a)*r}};
-  c.toward=(r,p=t)=>{let a=ang(u,p);return{x:u.x+Math.cos(a)*r,y:u.y+Math.sin(a)*r,target:p}};
-  c.safe=p=>!env.towerAt(u,p)||!!u.aiDive;
   c.stance=c.isHero?stance(c):'fight';c.go=c.stance==='fight'||c.stance==='kill';return c}
  function attackReady(u,t){if(u.pendingAttack||u.castWindup>0||u.castRecovery>0||u.spin>0)return false;let z=u.v11State;if(u.hero==='zarya'&&(z?.reloadUntil||(z?.ammo??99)<(PR('zarya').P.aa_ammo_cost||0)||z?.laser))return false;if(u.hero==='ana'&&(z?.reloadUntil||z?.ammo<=0))return false;if(u.hero==='genji'&&u.genjiState&&!m.genji?.blade?.(u)&&(u.genjiState.reloadUntil>now()||u.genjiState.ammo<3))return false;if(u.hero==='cassidy'&&(u.cassidyState?.reloadUntil||u.cassidyState?.dead||u.cassidyState?.fan))return false;if(u.hero==='tracer'&&u.tracerState?.reloadUntil)return false;return u.attackCd<=.02}
 

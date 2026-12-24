@@ -117,3 +117,18 @@ require('./test-v19-dva.cjs');
 require('./test-v19-ai.cjs');
 require('./test-v19-items.cjs');
 require('./test-v21-lol-items.cjs');
+
+// V22 新英雄、平衡和视野验证
+require('./test-v22-attack-speed.cjs');
+require('./test-v22-dmon.cjs');
+require('./test-v22-duo.cjs');
+require('./test-v22-heroes.cjs');
+require('./test-v22-hurricane.cjs');
+require('./test-v22-item-area.cjs');
+require('./test-v22-live-items.cjs');
+require('./test-v22-reach.cjs');
+require('./test-v22-runes.cjs');
+require('./test-v22-sounds.cjs');
+require('./test-v22-stealth-view.cjs');
+require('./test-v22-untarget.cjs');
+require('./test-v22-wall-stuck.cjs');

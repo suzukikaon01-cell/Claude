@@ -1,0 +1,40 @@
+// 核对“消失、不可选定、死后留下的特效”这类状态：同一时刻，敌方和友方玩家端看到的，要和单机规则一样。
+// 用法：RIFT_FULL=1 node online/server/build.mjs ../test/states.mjs，然后 node online/server/dist/states.js
+import {createMatch} from '../server/match.mjs';import {createWindow} from '../server/browser-stub.mjs';import {createSim} from 'rift-sim';
+let bad=0;const ok=(c,t,x='')=>{if(!c)bad++;console.log(c?'通过':'失败',t,x)};
+function scene(hero,run,ally='garen'){let clock=0;const match=createMatch({mode:'SR',seed:3,now:()=>clock*1000,roster:[{team:0,hero:'ashe',role:'mid',human:'foe',name:'foe'},{team:1,hero,role:'mid',human:'me',name:'me'},{team:1,hero:ally,role:'top',human:'pal',name:'pal'}]}),g=match.host.g,mid=g.C.world/2;
+ const by={},view={};for(const id of ['foe','me','pal']){const info=match.connect(id),w=createWindow({now:()=>clock*1000}),v={shown:new Set,overlay:new Set};w.NET_CLIENT=true;w.installV8UI=()=>{};w.localStorage.getItem=k=>k==='riftSound'?'0':null;w.Rift3D={create:()=>({render(o){v.shown=new Set(o.units.filter(u=>u.hp>0&&o.isVisible(u)).map(u=>u._net))},dispose(){},stats:()=>({}),groundYScale:.8})};createSim(w);v.Net=w.RiftNet;v.Net.enter(info,{send:a=>match.input(id,JSON.parse(JSON.stringify(a)))});view[id]=v;by[id]=g.units.find(u=>u.id===info.unitId)}
+ for(const u of g.units)if(u.type==='hero'){for(let i=0;i<40&&u.level<11;i++)g.gainXp(u,2000);if(!Object.values(by).includes(u)){u.hp=0;u.death=9999}}
+ for(const id in by)match.host.as(match.clients.get(id).h,()=>{for(let i=0;i<12;i++)for(const k of [3,0,1,2])g.learn(by[id],k)});
+ const at=(u,x,y)=>{u.x=mid+x;u.y=mid+y;u.renderPreviousX=u.x;u.renderPreviousY=u.y};at(by.foe,-90,90);at(by.me,90,-90);at(by.pal,260,-260);for(const u of Object.values(by)){u.maxHp=u.hp=20000;u.mp=u.maxMana;if(u.maxEnergy)u.energy=u.maxEnergy;u.cd=[0,0,0,0]}
+ const o={g,match,by,view,step(n=1){for(let i=0;i<n;i++){for(const u of g.units)if(u.type==='minion')u.hp=0;clock+=1/30;for(const [id,text]of match.advance(1/30))view[id].Net.receive(text);for(const v of Object.values(view)){const S=v.Net.session();if(!S?.started)continue;S.time=g.time;v.Net.play(g.time,1/30,1/30);v.Net.game().draw()}}},
+  see:(id,u)=>view[id].shown.has(u.id),mirror:(id,u)=>view[id].Net.session().units.get(u.id),cast:(id,i,p)=>match.input(id,['c',i,1,Math.round(p.x-by[id].x),Math.round(p.y-by[id].y)]),
+  // 单机规则下，这个人看不看得到 u 的模型
+  rule:(id,u)=>g.alive(u)&&(g.visionCache.clear(),g.visibleTo(by[id],u))&&!g.mechanics.gone?.(u,by[id].team)};
+ o.step(3);run(o);if(match.errors.size)ok(false,'服务器出错',[...match.errors].join())}
+/** 逐帧比较三个人看到的模型；换状态的那一两帧允许差一帧 */
+function watch(o,u,n,each){const wrong={},prev={};let gone=0;for(let i=0;i<n;i++){o.step();if(o.g.mechanics.gone?.(u,0))gone++;for(const id in o.view){const want=o.rule(id,u),got=o.see(id,u);if(want!==got&&prev[id]===want)wrong[id]=(wrong[id]||0)+1;prev[id]=want}each?.(i)}return{gone,wrong:JSON.stringify(wrong)}}
+
+scene('zed',o=>{const {me,foe}=o.by;ok(o.see('foe',me),'劫：开始时敌人看得见');ok(o.cast('me',3,foe),'劫 R 放出');let r=watch(o,me,30);ok(r.gone>10&&r.wrong==='{}','劫 R：消失的 '+r.gone+' 帧里三个人都看不见模型，现身后恢复',r.wrong);
+ ok(foe.zedDoom?.length===1&&o.mirror('foe',foe).zedDoom?.length===1&&o.mirror('pal',foe).zedDoom?.length===1,'死亡印记画在目标身上，敌我都看得到');o.g.mechanics.deal(me,1e7,foe,'true',{});o.step(2);ok(!o.g.alive(me)&&!o.see('foe',me),'劫阵亡');const seen={foe:false,pal:false},h=foe.hp;for(let i=0;i<120;i++){o.step();for(const id in seen)if(o.mirror(id,me).v22State?.fx?.some(f=>f.kind==='boom'))seen[id]=true}ok(foe.hp<h,'劫死后印记照样引爆','掉血 '+Math.round(h-foe.hp));ok(seen.foe&&seen.pal,'引爆的特效敌我都看得到',JSON.stringify(seen));ok(!o.mirror('foe',foe).zedDoom?.length,'引爆后印记消失');ok(!o.mirror('foe',me).v22State.fx.length,'特效放完就收掉')});
+scene('masteryi',o=>{const {me,foe}=o.by;ok(o.cast('me',0,foe),'易大师 Q 放出');let alpha=0,un=0;const r=watch(o,me,60,()=>{if(o.g.mechanics.blurred(me)){if(o.mirror('foe',me).championState?.alpha)alpha++;if(o.mirror('foe',me).untargetable>0)un++}});ok(r.gone>10&&r.wrong==='{}','易大师 Q：消失的 '+r.gone+' 帧里三个人都看不见模型',r.wrong);ok(alpha>=r.gone-2,'敌人仍收到斩击特效的数据',alpha+'/'+r.gone);ok(un>=r.gone-3,'敌人端也知道不可选定',un+'/'+r.gone)});
+scene('fizz',o=>{const {me,foe}=o.by;ok(o.cast('me',2,{x:me.x+60,y:me.y}),'小鱼人 E 放出');let same=0,n=0;const r=watch(o,me,60,()=>{const t=me.v22State?.trick,c=o.mirror('foe',me).v22State?.trick;if(t){n++;if(c?.phase===t.phase&&Math.abs((c.turn||0)-(t.turn||0))<.05&&o.mirror('foe',me).untargetable>0)same++}});ok(n>15&&same>=n-3,'小鱼人 E：倒立、翻正和不可选定的状态敌人端一致',same+'/'+n);ok(r.gone===0&&r.wrong==='{}','小鱼人 E：模型一直看得见',r.wrong)});
+scene('anvil',o=>{const {me,foe,pal}=o.by;ok(o.cast('me',3,foe),'铁拳 R 放出');let hid=0;const r=watch(o,me,90,()=>{if(me.anvilState?.flight&&!me.anvilState.flight.descending){if(!o.see('foe',me))hid++}});ok(hid>5&&r.wrong==='{}','铁拳 R：选好落点前敌方看不见、友方看得见',hid+' 帧 '+r.wrong)});
+// 阵亡操作也走客户端发包和服务器校验，避免只验证单机技能。
+scene('anran',o=>{
+ const {me,foe}=o.by,client=o.view.me.Net.game();
+ me.shields=[];o.g.mechanics.deal(me,1e7,foe,'true',{});o.step(6);
+ ok(me.death>0&&client.player.death>0,'安燃阵亡同步');
+ ok(!client.cast(client.player,0,client.player),'阵亡时不可使用普通技能');
+ ok(client.cast(client.player,3,client.player),'客户端允许发出朱魂返');
+ o.step(2);ok(!!me.v22State?.ember?.cast,'服务器收到并接受复活');
+ o.step(80);ok(me.hp>0&&client.player.hp>0&&!me.death&&me.cd[3]>0,'复活和冷却同步');
+});
+scene('vendetta',o=>{
+ const {me,foe}=o.by,client=o.view.me.Net.game(),hp=foe.hp;
+ client.attackHeld=true;client.startAttack('attack');o.step(52);
+ client.stopAttack();o.step(3);
+ ok(foe.hp<hp,'联机长按斩仇普通攻击命中');
+ ok(!o.match.clients.get('me').h.control.attackHeld,'松开停止连击');
+});
+console.log(bad?bad+' 项失败':'全部通过');process.exit(bad?1:0);
