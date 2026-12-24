@@ -95,7 +95,7 @@ export class Room extends DurableObject{
 /** 每天的用量上限：免费额度是整个账号共用的，这里先给别的系统留够 */
 export class Meter extends DurableObject{
  constructor(ctx,env){super(ctx,env);ctx.blockConcurrencyWhile(async()=>{this.s=await ctx.storage.get('s')||initial(today())})}
- roll(){const d=today();if(this.s.day!==d)this.s={day:d,seconds:0,messages:0,live:this.s.live};const now=Date.now();for(const k in this.s.live)if(now-this.s.live[k]>180000)delete this.s.live[k]}
+ roll(){roll(this.s,today(),Date.now())}
  limits(){return{seconds:+this.env.DAILY_SECONDS||36000,messages:+this.env.DAILY_MESSAGES||400000,rooms:+this.env.MAX_ROOMS||4}}
  async begin(code){return this.take(code)}
  async take(code,grant=null,finish=false){this.roll();const result=reserve(this.s,this.limits(),code,Date.now(),grant,finish);await this.ctx.storage.put('s',this.s);return result}
