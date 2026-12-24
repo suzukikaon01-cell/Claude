@@ -2,7 +2,7 @@
 const make=require('./test-harness.cjs'),assert=require('assert');let n=0;const test=(s,f)=>{f();n++;console.log('PASS '+s)};
 const fx=(full=false)=>{let h=make(),u=h.a.reset('riftknight',full);u.skillRanks=[1,1,1,1];let t=h.a.enemy('garen',u.x+200,u.y);t.hp=t.maxHp=1e5;t.armor=0;t.stun=0;return{h,u,t}};
 const dmg=(h,t,idx)=>h.a.m.core.history().filter(e=>e.type==='DamageApplied'&&e.targetId===t.id&&(!idx||e.hitIndex===idx)).reduce((a,e)=>a+e.amount,0);
-test('registered as a manaless melee fighter',()=>{let{u}=fx();assert.equal(u.name,'裂穹');assert.equal(u.range,125);assert.equal(u.maxMana||0,0)});
+test('registered as a manaless melee fighter',()=>{let{u}=fx();assert.equal(u.name,'裂穹');assert.equal(u.range,150);assert.equal(u.maxMana||0,0)});
 test('Q cleaves a 120° cone and slows heroes',()=>{let{h,u,t}=fx();let back=h.a.enemy('garen',u.x-200,u.y);back.hp=back.maxHp=1e5;h.ready(u,0);assert(h.a.cast(u,0,{x:t.x,y:t.y}));h.step(.1,.02);assert(dmg(h,t,'q')>=60,'front hit');assert.equal(dmg(h,back,'q'),0,'behind not hit');assert(h.a.m.core.statuses(t,'SLOW').length>0,'slowed')});
 test('W reduces damage by 40% then quakes with absorbed bonus',()=>{let{h,u,t}=fx();t.x=u.x+150;h.ready(u,1);assert(h.a.cast(u,1,u));h.step(.05,.02);u.armor=0;let hp=u.hp;h.a.m.deal(u,1000,t,'physical',{});let taken=hp-u.hp;assert(taken<700&&taken>500,'reduced '+taken);h.step(1.6,.02);let d=dmg(h,t,'w');assert(d>=50+0.25*400-1,'quake '+d)});
 test('E carries the first enemy and stuns against a wall',()=>{let{h,u,t}=fx(true);let S=h.a.m.core;// find a wall to the east of some lane point

@@ -9,7 +9,7 @@
 const C=window.GAME_CONFIG;if(!C||!C.heroes)return;
 const PACKS=window.HERO_PACKS_V22||[],K=.65,BODY=22,TAU=Math.PI*2;
 const DEF=Object.assign({},...PACKS.map(p=>p.def)),IDS=Object.keys(DEF);
-for(const id of IDS){const d=DEF[id];if(d.attack)d.stats[17]=+(d.attack[0]*K).toFixed(4)+BODY}
+for(const id of IDS){const d=DEF[id];if(d.attack)d.stats[17]=d.ranged||!C.meleeReach?+(d.attack[0]*K).toFixed(4)+BODY:C.meleeReach(d.attack[0])}
 window.HERO_DEFS_V22=DEF;C.heroesV22=IDS;
 C.lolAttackV22=Object.fromEntries(IDS.filter(id=>DEF[id].attack).map(id=>[id,DEF[id].attack]));
 C.windupPctV22=Object.fromEntries(IDS.filter(id=>DEF[id].windupPct).map(id=>[id,DEF[id].windupPct]));

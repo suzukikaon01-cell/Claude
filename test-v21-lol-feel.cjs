@@ -10,7 +10,7 @@ let n=0;const test=(name,fn)=>{fn();n++;console.log('ok',name)};
 test('普攻距离与前摇',()=>{
  const want={ashe:[600,.2193],garen:[175,.18],lux:[550,.15625],yasuo:[175,.22],masteryi:[175,.24375],khazix:[125,.2005],sett:[125,.2143],darius:[175,.2],illaoi:[125,.375/1.75]};
  for(const [id,[range,pct]] of Object.entries(want)){const u=fresh(id);u.skillRanks=[0,0,0,0];a.m.recalc(u);u.attackSpeed=u.baseAS;
-  near(u.range,g(range)+22,1e-6,id+' 普攻距离');
+  near(u.range,range<=200?C.meleeReach(range):g(range)+22,1e-6,id+' 普攻距离');/* 近战换算见 config-v9.js 的 meleeReach */
   const t=foe(u.range+21);t.radius=22;u.crit=0;assert(a.m.attack(u,t,{buffer:false}),id+' 射程内打不出普攻');near(u.pendingAttack.windup,pct/u.baseAS,.002,id+' 前摇');
   u.pendingAttack=null;u.attackCd=0;t.x=2000+u.range+23;assert(!a.m.attack(u,t,{buffer:false}),id+' 射程外不该打出普攻')}
 });

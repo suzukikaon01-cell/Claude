@@ -4,7 +4,7 @@ const assert=require('assert'),fs=require('fs');
 for(const [file,unit] of [['dist/renderer.js','F'],['src/renderer.js','u']]){
  const t=fs.readFileSync(file,'utf8'),a=t.indexOf('const ghostMats='),b=t.indexOf(file.startsWith('src')?'function applyContact(':'function Xt(',a);assert(a>0&&b>a,file);
  const {ghostModel}=new Function(t.slice(a,b)+';return{ghostModel}')();
- assert(t.includes(`invisible>0&&!(${unit}.death>0)`),file+' 每帧调用');assert(!/invisible>0\?\.8/.test(t),file+' 隐身不缩小');
+ assert(new RegExp(`ghostModel\\(\\w+,\\(${unit}\\.invisible>0[^;]*?&&!\\(${unit}\\.death>0\\)\\)`).test(t),file+' 每帧调用');assert(!/invisible>0\?\.8/.test(t),file+' 隐身不缩小');
  const mat=o=>({userData:{},transparent:false,opacity:1,...o,clone(){return mat({transparent:this.transparent,opacity:this.opacity})}});
  const shared=mat(),glow=mat({transparent:true,opacity:.5}),ring={material:mat()},parts=[{material:shared},{material:shared},{material:glow},ring,{}],ringMat=ring.material;
  const model={groundRing:ring,root:{traverse:f=>parts.forEach(f)}};

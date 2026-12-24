@@ -37,7 +37,7 @@ katarina:{name:'卡特琳娜',title:'不祥之刃',role:'近战刺客',kind:'ASS
 talon:{name:'泰隆',title:'刀锋之影',role:'近战刺客',kind:'ASSASSIN',res:'MANA',color:'#5b7bd6',tag:'三层伤口流血 · 翻墙 · 隐身回收刀阵',hit:'blade',
  stats:[658,109,400,37,68,3.1,30,4.7,36,2.05,.625,.029,8.5,.75,7.6,.8,218,0],attack:[125,.12375],
  P:{max:3,duration:6,damage:[80,280],bonus_ad_ratio:2.1,bleed:2,tick:.25},
- Q:{cooldown:[8,7.5,7,6.5,6],mana:40,range:k(575),melee:k(170)+44,dash_speed:k(1400),damage:[65,85,105,125,145],bonus_ad_ratio:1,crit:1.5,crit_ie:.3,range_bonus:k(75),range_window:1,heal:[9,55],refund:.5},
+ Q:{cooldown:[8,7.5,7,6.5,6],mana:40,range:k(575),melee:190,dash_speed:k(1400),damage:[65,85,105,125,145],bonus_ad_ratio:1,crit:1.5,crit_ie:.3,range_bonus:k(75),range_window:1,heal:[9,55],refund:.5},
  W:{cooldown:[9,8.5,8,7.5,7],mana:[50,55,60,65,70],range:k(900),cone:rad(22),blades:3,width:k(150),speed:k(2571),speed_back:k(3000),linger:.7,damage:[50,60,70,80,90],bonus_ad_ratio:.4,damage_back:[60,90,120,150,180],bonus_ad_back:.9,slow:[.4,.45,.5,.55,.6],slow_duration:1},
  E:{cooldown:[2,2,2,2,2],range:k(725),reach:k(200),leap:k(800),wall_cooldown:[160,135,110,85,60]},
  R:{cooldown:[100,80,60],mana:100,radius:k(550),blades:12,width:k(280),speed_out:k(2400),speed_back:k(4000),damage:[90,135,180],bonus_ad_ratio:1,stealth:2.5,ready:1,speed_bonus:[.4,.55,.7]},

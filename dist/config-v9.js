@@ -7,6 +7,9 @@
  window.CONFIG_SNAPSHOT=freeze(snapshot);window.GAME_CONFIG=copy(snapshot.config.C);
  // 联盟英雄的技能距离、宽度、弹速 = 端游数值 × 这个比例（普攻距离、移速、全图大招的射程和弹速仍用地图比例 0.65）
  window.GAME_CONFIG.lolSkillScale=.55;
+ /* 近战普攻距离：端游数值 → 本作数值（从自己中心到目标边缘）。端游从双方身体边缘算起，身体半径 65；本作判定普攻时对方身体只算 15，
+  * 只换算数值的话两人会贴得比端游近一大截。这里让「两人中心的距离」按地图比例 ×0.65 对上端游，再取整到 5：125→150，150→165，175→185。 */
+ window.GAME_CONFIG.meleeReach=lol=>Math.round(((lol+65*2)*.65-15)/5)*5;
  window.RUNE_DATA_V8=copy(snapshot.config.runes);
  window.ChampionStats=Object.fromEntries(Object.entries(GAME_CONFIG.heroes).map(([id,h])=>[id,h.stats]));window.ChampionAbilities=Object.fromEntries(Object.entries(GAME_CONFIG.heroes).map(([id,h])=>[id,h.skills]));
  let state='lobby',pending=null;

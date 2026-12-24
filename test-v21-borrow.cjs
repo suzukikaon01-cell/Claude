@@ -77,11 +77,11 @@ hero('sett',({t,go,step})=>{
 });
 hero('genji',({u,a,t,m,go,step,S})=>{
  let next=a.enemy('lux',t.x,t.y+45);next.hp=next.maxHp=1e5;u.cd[2]=6;assert(go());assert.equal(u.cd[2],0);
- assert(!a.attack(u,t));step(.6);assert(m.attackRange(u)>125);assert(a.attack(u,t));step(.4);
+ assert(!a.attack(u,t));step(.6);assert(m.attackRange(u)>185);assert(a.attack(u,t));step(.4);
  assert(next.hp<1e5&&t.hp<1e5);assert(!a.cast(u,0,t));
  for(let i=0;i<2;i++){m.deal(a.enemy('lux',u.x+500,u.y+200),1e5,u,'true',{});step(.1)}
- step(12.1,.05);assert.equal(S.borrow?.hero,'genji');assert(m.attackRange(u)>125);
- step(4,.05);assert.equal(m.attackRange(u),125)
+ step(12.1,.05);assert.equal(S.borrow?.hero,'genji');assert(m.attackRange(u)>185);
+ step(4,.05);assert.equal(m.attackRange(u),185)
 });
 hero('darius',({t,go,step,a,u,m})=>{
  t.hp=40;let v=a.enemy('lux',t.x+30,t.y);v.hp=v.maxHp=1e5;
