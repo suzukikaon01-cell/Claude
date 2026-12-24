@@ -9,7 +9,7 @@ const CONTROL=['player','keys','joystick','aim','attackHeld','attackMode','shopU
 const WORLD=/^(敌方|我方)?防御塔已被摧毁|^水晶兵营已被摧毁/;
 const freshControl=player=>({player,keys:{},joystick:{x:0,y:0},aim:null,attackHeld:false,attackMode:'hero',shopUndo:[],teleportSlot:null,summonerAim:null,anvilKeyPending:false});
 
-export function createHost({hz=60,seed,now,onWindow}={}){
+export function createHost({hz=60,seed,now,onWindow,exact=false}={}){
  const window=createWindow({now}),messages=[];let g=null,lastHuman=null,current=null,speaking=null;
  // 对战逻辑固定步长：网页版 120 次/秒，服务器默认 60 次/秒
  let Clock;Object.defineProperty(window,'CombatClock',{configurable:true,get:()=>Clock,set(Base){Clock=class extends Base{constructor(o={}){super({...o,hz,maxCatchUp:.25,maxSteps:Math.ceil(hz/4)})}}}});
@@ -36,6 +36,12 @@ env.movingIntent=()=>!!lastHuman&&moving(lastHuman);
  Object.defineProperty(g.mechanics,'zaryaAimPoint',{configurable:true,get:()=>zaryaAim,set:noop});
  const heroStep=g.updateHero;g.updateHero=(u,dt)=>{const h=humans.get(u.id);if(!h)return heroStep(u,dt);as(h,()=>{g.anvilChargeRetry();g.checkShopUndo();if(u.hero==='great_sword'&&g.alive(u))g.mechanics.greatsword?.steer?.(u,g.aim?g.aim.point:g.autoAim(0));heroStep(u,dt)})};
 
+ // 附近没有英雄的小兵和闲着的野怪：隔一步算一次，每次走两步的量。人眼看不出差别，计算量少一大截
+ let heroSpots=[],spotsAt=-1,beat=0;const CALM=1500*1500;
+ if(!exact)g.unitPace=(u,dt)=>{if(spotsAt!==g.time){spotsAt=g.time;beat++;heroSpots=[];for(const h of g.units)if(h.type==='hero'&&h.hp>0&&!(h.death>0))heroSpots.push(h.x,h.y)}
+  u._slow=0;if(u.type!=='minion'&&(u.type!=='monster'||u.lastAttacker||u.death>0)||u.displacement||u.tentacle||u.spiritOwner)return dt;
+  for(let i=0;i<heroSpots.length;i+=2)if((heroSpots[i]-u.x)**2+(heroSpots[i+1]-u.y)**2<CALM)return dt;
+  u._slow=1;return beat+(typeof u.id==='number'?u.id:0)&1?dt*2:0};
  function pickHeroes(taken,n){const all=Object.keys(g.C.heroes).filter(id=>!taken.has(id)),out=[];while(out.length<n&&all.length)out.push(...all.splice(Math.floor(g.rand()*all.length),1));return out}
  /** roster: 每个位置一项 {team,hero,role,human?,name,summoners,runes}；没写满的位置由人机补齐 */
  function start({mode='SR',difficulty='sovereign',roster=[],seed:s=seed}={}){

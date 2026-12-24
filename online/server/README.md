@@ -5,11 +5,9 @@
 - `host.mjs`：一局对战，让多名真人各自控制自己的英雄，空位由人机补。
 - `snapshot.mjs`：把局面变化压缩成每位玩家自己的消息（看不见的敌人不发）。
 - `build.mjs`：按 `dist/index.html` 的脚本顺序打包，新英雄和新装备会自动带上。
-- `bench-worker.mjs`、`wrangler.bench.jsonc`：测速用的独立小服务 `rift-online-bench`。
-
 - `match.mjs`：一局的流程：收操作、推进对局、给每人发消息。
 - `worker.mjs`、`wrangler.jsonc`：正式服务 `rift-online`。每个房间一个 Durable Object（`Room`），另有一个计量对象（`Meter`）限制每天的用量。
-- `bench-worker.mjs`、`wrangler.bench.jsonc`：测速用的独立小服务 `rift-online-bench`，测完就删。
+- `wrangler.bench.jsonc`、`../test/bench-worker.mjs`：测速用的独立小服务 `rift-online-bench`，和正式版同一套代码，另外记录卡顿；测完就删。
 
 网页这边是 `dist/net-config.js`（服务器地址，只有这一处）、`dist/net-client.js`（还原画面和发送操作）、`dist/net-lobby.js`（房间界面）。地址留空时不显示“联机对战”，单机不受影响。
 
@@ -35,17 +33,20 @@
 
 撤下联机：把 `net-config.js` 的 `server` 改回空并发布，按钮就会消失；再用 `wrangler delete -c wrangler.jsonc` 删掉服务。
 
-## 测速服务（要先得到用户本人同意）
+## 测速服务（每次部署都要先得到用户本人同意）
 
-    node online/server/build.mjs bench-worker.mjs
+    export ONLINE_TOOLS=<装了 wrangler 的目录>
+    node online/server/build.mjs ../test/bench-worker.mjs
     cd online/server
     wrangler deploy -c wrangler.bench.jsonc --var BENCH_KEY:<随机字符串>
 
-一次只跑一条：
+从后期满装团战开局，模拟真人一直在操作（Node 22 以上，不用装包）。每条约 5 分钟，会占用约 40 GB-s，每天免费额度的 0.3%：
 
-    /run?key=…&mode=SR&secs=45&live=1&hint=apac-ne&id=a
-    /run?key=…&mode=SR&secs=45&live=1&hint=apac&id=b
-    /run?key=…&mode=SR&secs=300&hint=apac-ne&id=c
+    node online/test/bench-client.mjs wss://<地址> <口令> SR 300 4 1      # 峡谷，4 名真人
+    node online/test/bench-client.mjs wss://<地址> <口令> ARAM 180 10 1   # 大乱斗，10 名真人
+    node online/test/bench-client.mjs wss://<地址> <口令> SR 180 4 2      # 两局同时开
+
+看这几个数：`perSecond` 每秒对局的计算毫秒数（含约 30 毫秒测量误差）；`longestGap` 最长停顿；`over100`、`over250` 停顿超过 0.1 秒和 0.25 秒的次数；“对象所在机房”。合格线：每 30 秒 `perSecond` 不超过 500，`over250` 为 0，`over100` 很少，对局秒数和现实秒数一致，中途不断线。
 
 跑完删掉：`wrangler delete -c wrangler.bench.jsonc`。
 
@@ -54,4 +55,8 @@
     RIFT_FULL=1 node online/server/build.mjs ../test/parity.mjs   # 服务器画面和玩家端画面逐条比较
     RIFT_FULL=1 node online/server/build.mjs ../test/play.mjs     # 多人带延迟随机操作
     RIFT_FULL=1 node online/server/build.mjs ../test/soak.mjs     # 打完整局，核对状态、胜负和内存
+    node online/server/build.mjs ../test/profile.mjs              # 本机计算量，LATE=1 从后期开局
+    node online/server/build.mjs ../test/hash.mjs                 # 改了共用代码后，和改之前逐步比对结果是否完全一样
     node online/test/rooms.mjs ws://localhost:8791 http://localhost:8092   # 房间流程
+
+构建结果都在 `online/server/dist/`。

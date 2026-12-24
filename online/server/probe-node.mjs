@@ -1,7 +1,0 @@
-import {createHost} from './host.mjs';
-const host=createHost({hz:60,seed:7});host.start({mode:'SR',roster:[{team:0,hero:'garen',role:'top',human:'p1',name:'A'},{team:1,hero:'genji',role:'mid',human:'p2',name:'B'}]});
-for(let i=0;i<60*100;i++)host.step(1/60);
-const g=host.g,h=g.units.find(u=>u.hero==='longsword_hunter')||g.units.find(u=>u.type==='hero'),m=g.units.find(u=>u.type==='minion'),t=g.units.find(u=>u.type==='tower'),mo=g.units.find(u=>u.type==='monster');
-const seen=new WeakSet;const show=(v,d=0)=>{if(v===null||v===undefined)return String(v);if(typeof v==='number')return +v.toFixed(3)+'';if(typeof v==='string')return JSON.stringify(v.slice(0,30));if(typeof v==='boolean')return v+'';if(typeof v==='function')return 'FN';if(v.id&&v.type&&d>0)return '<unit '+v.id+'>';if(v instanceof Map)return 'Map('+v.size+')';if(v instanceof Set)return 'Set('+v.size+')';if(d>1)return Array.isArray(v)?'['+v.length+']':'{'+Object.keys(v).slice(0,12).join(',')+'}';return Array.isArray(v)?'['+v.slice(0,6).map(x=>show(x,d+1)).join(',')+(v.length>6?',…'+v.length:'')+']':'{'+Object.entries(v).slice(0,20).map(([k,x])=>k+':'+show(x,d+1)).join(',')+'}'};
-for(const u of [h,m,t,mo])console.log('=====',u.type,u.hero,Object.keys(u).length,'\n'+Object.keys(u).map(k=>k+'='+show(u[k])).join(' | ').slice(0,9000));
-const all={};for(const u of g.units)for(const k of Object.keys(u)){(all[u.type]??=new Set).add(k)}for(const k in all)console.log(k,all[k].size);

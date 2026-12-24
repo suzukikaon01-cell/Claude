@@ -37,7 +37,7 @@ export function createMatch({mode='SR',difficulty='sovereign',roster=[],seed,now
   if(!ended){try{host.step(dt)}catch(e){// 和网页版一样：一步出错只记下来，对局继续
     errors.set(e.message,(errors.get(e.message)||0)+1);if(errors.get(e.message)===1)console.error('对局出错',e.stack)}if(host.ended){const n=g.units.filter(u=>u.type==='nexus'&&!(u.hp>0))[0];ended={loser:n?n.team:0,time:g.time}}}
   for(const m of host.takeMessages())for(const c of clients.values())if(c.h===m.to&&c.online&&c.texts.at(-1)!==m.text)c.texts.push(m.text);
-  const frame=coder.capture(HZ),out=[];
+  const eyes=[];for(const c of clients.values())if(c.view){const u=hero(c.h);if(u)eyes.push(u)}const frame=coder.capture(HZ,eyes),out=[];
   for(const [id,c]of clients){if(!c.view)continue;const undo=c.h.control.shopUndo,key=undo.length?undo.length+'|'+undo.at(-1).name:'';let extra='';if(key!==c.undo){c.undo=key;extra+=',"y":'+JSON.stringify(undo.length)}if(ended&&!c.told){c.told=true;extra+=',"end":'+JSON.stringify(ended)}
    let text=coder.message(c.view,frame,{team:c.seat.team,unitId:c.seat.unitId,texts:c.texts.splice(0)});if(extra)text=text.slice(0,-1)+extra+'}';out.push([id,text])}
   return out}

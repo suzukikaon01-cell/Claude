@@ -14,7 +14,9 @@ const globals=new Set;for(const m of body.matchAll(/window\.([A-Za-z_$][\w$]*)\s
 // 各脚本之间互相引用的全局名字，在服务器上统一改成从这一局自己的 window 里取
 const define=Object.fromEntries([...globals].map(g=>[g,'window.'+g]));
 const HOST=['document','location','sessionStorage','localStorage','performance','requestAnimationFrame','cancelAnimationFrame','alert','navigator','matchMedia','Image','AudioContext','devicePixelRatio','setTimeout','clearTimeout','setInterval','clearInterval'];
-const source='export function createSim(window){\nconst {'+HOST.join(',')+'}=window;\n'+body+'\nreturn window;\n}\n';
+// Math.hypot 在 V8 里比开平方慢好几倍，对战里每秒要算上百万次距离；服务器上换成等价的开平方（只在最后一位小数上有差别）
+const fast=body.replaceAll('Math.hypot(','__hyp(');
+const source='const __hyp=(a,b,c)=>c===undefined?Math.sqrt(a*a+b*b):Math.sqrt(a*a+b*b+c*c);\nexport function createSim(window){\nconst {'+HOST.join(',')+'}=window;\n'+fast+'\nreturn window;\n}\n';
 const configVersion=JSON.parse(fs.readFileSync(path.join(dist,'config/current.json'),'utf8')).version;
 export async function build({outdir=path.join(here,'dist'),minify=true,entry='worker.mjs'}={}){
  fs.mkdirSync(outdir,{recursive:true});
@@ -23,4 +25,4 @@ export async function build({outdir=path.join(here,'dist'),minify=true,entry='wo
    const t=await esbuild.transform(source,{define,loader:'js',format:'esm',charset:'utf8',logLevel:'error'});return{contents:t.code+'\nexport const CONFIG_VERSION='+JSON.stringify(configVersion)+';',loader:'js'}})}}]});
  return {files:Object.entries(result.metafile.outputs).map(([f,o])=>[f,o.bytes]),scripts:names.length};
 }
-if(process.argv[1]===fileURLToPath(import.meta.url))console.log(await build({entry:process.argv[2]||'worker.mjs'}));
+if(process.argv[1]===fileURLToPath(import.meta.url))console.log(await build({entry:process.argv[2]||'worker.mjs',minify:process.env.RIFT_MIN!=='0'}));

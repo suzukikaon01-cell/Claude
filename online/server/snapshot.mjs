@@ -2,12 +2,12 @@
 // 思路：每个单位有一张“字段表”，记下每个字段最近一次变化的序号；每位玩家记下自己收到了哪个序号，
 // 下次只补后来变过的字段。看不见的敌人不发，离得远的单位降低频率。
 // 位置单独处理：沿直线匀速移动时玩家端自己推算，转向或停下时才发一次。
-const NEAR=1900,FAR_EVERY=5;
+const NEAR=1900,WATCH=2300,FAR_EVERY=5;
 // 倒计时类字段：发“几点结束”，玩家端自己倒数，不用每次都发
 export const COUNTDOWN=new Set(['attackCd','stun','root','silence','slow','airborne','sleep','suppression','invisible','untargetable','invulnerable','ccImmune','healReduction','boost','asBuff','attackAnim','attackRecovery','castWindup','castRecovery','death','recall','shieldTime','tenacityTime','armorShredTime','guard','focus','empowered','spin','phaseDelay','chargeTimer']);
 const MOTION=new Set(['x','y','angle','renderPreviousX','renderPreviousY']);
 // 固定数值（玩家端按英雄自己生成）和只有人机、寻路、结算才用的内部记录
-const SKIP=new Set(['id','player','params','growth','stats','baseStats','passive','desc','_v2040','_settle','_laneProg','_shopAt','_shopDirty','_reactAcc','_bulletStatusAcc','_bulletProc','_runeAcc','_trainingPlaced','goldFloatPending','goldFloatAt','suppressGoldFloat','fractionalRuneOnHit','navRequested','navWalls','navGoal','navPath','navKey','navMapId','navAt','navClear','lastMove','waypoint','aiIdle','aiLane','aiDive','aiBranch','aiPlan','aiMemory','ai','retreat','skillTimer','managedStatusFields','attackResetKeys','abilityStates','abilityState','spinTick','spinEvent','spinHits','phaseEvent','slows','moveHeld','manualAttackAt','lastAttacker','attackers','lastGarenBreak','lastDamageAt','home','animations','source','texture','model','abilityNext','spatialKey','lastChampionHit','smiteSilent','fxFlip','poseCastV20','aimMemory','botMemory','_botSkillAt','plan','_prev']);
+const SKIP=new Set(['id','player','params','growth','stats','baseStats','passive','desc','_v2040','_settle','_laneProg','_shopAt','_shopDirty','_reactAcc','_bulletStatusAcc','_bulletProc','_runeAcc','_trainingPlaced','goldFloatPending','goldFloatAt','suppressGoldFloat','fractionalRuneOnHit','navRequested','navWalls','navGoal','navPath','navKey','navMapId','navAt','navClear','lastMove','waypoint','aiIdle','aiLane','aiDive','aiBranch','aiPlan','aiMemory','ai','retreat','skillTimer','managedStatusFields','attackResetKeys','abilityStates','abilityState','spinTick','spinEvent','spinHits','phaseEvent','slows','moveHeld','manualAttackAt','lastAttacker','attackers','lastGarenBreak','lastDamageAt','home','animations','source','texture','model','abilityNext','spatialKey','lastChampionHit','smiteSilent','fxFlip','poseCastV20','aimMemory','botMemory','_botSkillAt','plan','_prev','_slow']);
 const SKIP_DEEP=new Set(['event','claims','hitKeys','hits','affected','seen','damageHits','entropy','navPath','instances','dynamicKey','_settle','payload','itemPayload','reflectedPayload','packet','onEnd','callback','history']);
 // 只有英雄本人需要的内容
 const PRIVATE=new Set(['itemState','gold','xp','runeState','runePage','roleQuest','reservedItem','skillPoints','dest','manualTarget','evolutionPoints','khEvolutionPoints']);
@@ -22,6 +22,8 @@ const FLAT=new Set(['itemState','runeState','roleQuest','championState','v9State
 const FLAT_SKIP=new Set(['now','seen','lastX','lastY','dynamic','position','lastDamage','lastMagicDamage','lastChampionCombat','combatStart','log','lastActive','laneTime','shoe139','lastDirect','wasDead','aery','hotNext','nextStatCheck','hotAcc','botNext','potions','energyAcc','stillFor']);
 // 属于私有状态包，但画面上别人也看得见的（征服者层数、复活装备光圈）
 const OPEN=new Set(['runeState/selected','runeState/conqueror','runeState/conquerorUntil','itemState/cooldowns']);
+// 每个字段名只归类一次：1 不发，2 倒计时，3 数字或普通内容，其余见 scan
+const KIND=new Map,kindOf=k=>{let v=KIND.get(k);if(v===undefined)KIND.set(k,v=MOTION.has(k)||SKIP.has(k)?1:COUNTDOWN.has(k)?2:k==='cd'?4:k==='skills'?5:k==='statuses'?6:k==='pendingAttack'||k==='pendingCast'?7:FLAT.has(k)?8:k==='hp'?9:k==='mp'||k==='gold'||k==='xp'||k==='energy'?10:3);return v};
 const J=id=>typeof id==='number'?id:JSON.stringify(id),salt=id=>typeof id==='number'?id:id.length;// 触手等召唤物的编号是文字
 const r3=v=>Math.round(v*1000)/1000,r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;
 
@@ -42,34 +44,36 @@ export function createEncoder(host){
   if(v instanceof Set){let s='{"$s":[',first=true;for(const x of v){s+=(first?'':',')+enc(x,depth+1);first=false}return s+']}'}
   if(v instanceof Map){let s='{"$m":[',first=true;for(const [k,x]of v){s+=(first?'[':',[')+enc(k,depth+1)+','+enc(x,depth+1)+']';first=false}return s+']}'}
   let s='{',first=true;for(const k in v){const x=v[k];if(x===undefined||typeof x==='function'||SKIP_DEEP.has(k))continue;s+=(first?'':',')+JSON.stringify(k)+':'+enc(x,depth+1);first=false}return s+'}'}
- function set(t,k,text,group=k){const f=t.fields.get(k);if(!f){t.fields.set(k,{id:nameId(k),v:text,n:seq,at:seq,group,priv:PRIVATE.has(group)&&!OPEN.has(k),pub:PUBLIC.has(k)});t.last=seq;if(PUBLIC.has(k))t.lastPub=seq}else if(f.v!==text){f.v=text;f.n=seq;t.last=seq;if(f.pub)t.lastPub=seq}}
+ function set(t,k,text,group=k){const f=t.fields.get(k);if(!f){t.fields.set(k,{id:nameId(k),v:text,n:seq,at:seq,group,priv:PRIVATE.has(group)&&!OPEN.has(k),pub:PUBLIC.has(k)});t.last=seq;if(PUBLIC.has(k))t.lastPub=seq}else if(f.v!==text){f.v=text;f.raw=undefined;f.n=seq;t.last=seq;if(f.pub)t.lastPub=seq}}
  function until(t,k,v,time){// 倒计时：结束时刻没变就不算变化
   const f=t.fields.get(k),end=v>0?Number.isFinite(v)?r2(time+v):-1:0;if(f){const old=+f.v;if(old===end||end>0&&old>0&&Math.abs(old-end)<.035)return}set(t,k,String(end))}
- function motion(t,u,time,hz){// 预测误差小于 2 就不发
+ function motion(t,u,time,hz){if(u._slow)hz/=2;// 预测误差小于 2 就不发
   const m=t.motion,vx=u.renderPreviousX===undefined?0:(u.x-u.renderPreviousX)*hz,vy=u.renderPreviousX===undefined?0:(u.y-u.renderPreviousY)*hz,fast=Math.hypot(vx,vy)>4000,a=Number.isFinite(u.angle)?u.angle:0;
   if(m){const dt=time-m.t,px=m.x+m.vx*dt,py=m.y+m.vy*dt,turn=Math.abs(a-m.a);if(Math.hypot(px-u.x,py-u.y)<2&&turn<.06&&(vx||vy||!(m.vx||m.vy)))return}
   t.motion={t:time,x:u.x,y:u.y,vx:fast?0:vx,vy:fast?0:vy,a,n:seq,s:'['+J(u._net||u.id)+','+r1(u.x)+','+r1(u.y)+','+Math.round(fast?0:vx)+','+Math.round(fast?0:vy)+','+r2(a)+']'};t.lastMotion=seq}
- function scan(u,t,time,hz,motionOnly){motion(t,u,time,hz);if(motionOnly)return;
-  for(const k in u){if(MOTION.has(k)||SKIP.has(k))continue;const v=u[k];
-   if(COUNTDOWN.has(k)&&typeof v==='number'){until(t,k,v,time);continue}
-   if(typeof v==='number'){const f=t.fields.get(k);const q=k==='hp'?(v>0?Math.max(1,Math.round(v)):0):k==='mp'||k==='gold'||k==='xp'||k==='energy'?Math.floor(v):r3(v);if(f&&f.num===q)continue;set(t,k,Number.isFinite(q)?String(q):enc(v));t.fields.get(k).num=q;continue}
-   if(typeof v==='function')continue;
-   if(k==='cd'){const old=t.cd;let same=!!old&&old.length===v.length,next=v.map((x,i)=>{const e=x>0?r2(time+x):0;if(same&&(old[i]===e||e>0&&old[i]>0&&Math.abs(old[i]-e)<.035))return old[i];return e});if(!same||next.some((x,i)=>x!==old[i])){t.cd=next;set(t,k,JSON.stringify(next))}continue}
-   if(k==='skills'){// 技能本身玩家端已有；只有借来的大招等临时替换才发名字和图标
+ function scan(u,t,time,hz,motionOnly,light=false){motion(t,u,time,hz);if(motionOnly)return;
+  for(const k in u){const kind=kindOf(k);if(kind===1)continue;const v=u[k];if(light&&(kind===8||kind===5||kind===6||kind===3&&v!==null&&typeof v==='object'))continue;
+   if(kind===2&&typeof v==='number'){until(t,k,v,time);continue}
+   if(typeof v==='number'){const f=t.fields.get(k);const q=kind===3?r3(v):kind===9?(v>0?Math.max(1,Math.round(v)):0):kind===10?Math.floor(v):r3(v);if(f&&f.num===q)continue;set(t,k,Number.isFinite(q)?String(q):enc(v));t.fields.get(k).num=q;continue}
+   if(typeof v!=='object'||v===null){if(typeof v==='function')continue;const f=t.fields.get(k);if(f&&f.raw===v&&f.v!=='{"$":0}')continue;if(kind===3||kind===2||kind===8){set(t,k,enc(v,1));t.fields.get(k).raw=v;continue}}
+   if(kind===4){const old=t.cd;let same=!!old&&old.length===v.length,next=v.map((x,i)=>{const e=x>0?r2(time+x):0;if(same&&(old[i]===e||e>0&&old[i]>0&&Math.abs(old[i]-e)<.035))return old[i];return e});if(!same||next.some((x,i)=>x!==old[i])){t.cd=next;set(t,k,JSON.stringify(next))}continue}
+   if(kind===5){// 技能本身玩家端已有；只有借来的大招等临时替换才发名字和图标
     const sig=v=>v.map(x=>x.name+'|'+x.icon+'|'+(x.range??'')+'|'+(x.stolenFrom||'')).join('~'),s=sig(v);if(t.skills===undefined)t.skills=sig(g.C.heroes[u.hero]?.skills||[]);if(t.skills!==s){t.skills=s;set(t,k,'['+v.map(x=>enc(x,1)).join(',')+']')}continue}
-   if(k==='statuses'){let s='{"$m":[',first=true;for(const [key,x]of v){s+=(first?'[':',[')+JSON.stringify(key)+','+enc({type:x.type,sourceId:x.sourceId,startTime:x.startTime,endTime:x.endTime,duration:x.duration,amount:x.amount,tag:x.tag,stacks:x.stacks,uniqueKey:x.uniqueKey,sourceAbilityId:x.sourceAbilityId},2)+']';first=false}set(t,k,s+']}');continue}
-   if(k==='pendingAttack'||k==='pendingCast'){if(!v){set(t,k,'null');continue}const {remaining,...rest}=v;set(t,k,enc(rest,2));continue}
+   if(kind===6){let s='{"$m":[',first=true;for(const [key,x]of v){s+=(first?'[':',[')+JSON.stringify(key)+','+enc({type:x.type,sourceId:x.sourceId,startTime:x.startTime,endTime:x.endTime,duration:x.duration,amount:x.amount,tag:x.tag,stacks:x.stacks,uniqueKey:x.uniqueKey,sourceAbilityId:x.sourceAbilityId},2)+']';first=false}set(t,k,s+']}');continue}
+   if(kind===7){if(!v){set(t,k,'null');continue}const {remaining,...rest}=v;set(t,k,enc(rest,2));continue}
    if(k==='itemState'&&u.type!=='hero')continue;
-   if(v&&FLAT.has(k)){if(!t.fields.has(k))set(t,k,'{}');for(const s in v){if(FLAT_SKIP.has(s)||SKIP_DEEP.has(s))continue;const x=v[s];if(typeof x==='function')continue;if(s==='v22'&&k==='itemState'&&x){// 装备状态：本人要冷却和层数；别人只看得见特效
+   if(kind===8&&v){if(!t.fields.has(k))set(t,k,'{}');for(const s in v){if(FLAT_SKIP.has(s)||SKIP_DEEP.has(s))continue;const x=v[s];if(typeof x==='function')continue;if(s==='v22'&&k==='itemState'&&x){// 装备状态：本人要冷却和层数；别人只看得见特效
       const {recent,dyn,sun,botNext,...mine}=x;set(t,k+'/v22',enc(mine,2),k);set(t,'v22look',enc({charge:x.charge>=100?100:0,anchor:x.anchor,actUntil:x.actUntil,protoUntil:x.protoUntil,titanUntil:x.titanUntil},2));continue}
      if(s==='v12'&&k==='itemState'&&x){const {claims,instances,dynamicKey,lastDirect,...mine}=x;set(t,k+'/v12',enc(mine,2),k);continue}
      set(t,k+'/'+s,typeof x==='number'&&(k==='roleQuest'||s==='energy')?String(Math.floor(x)):enc(x,2),k)}continue}
    set(t,k,enc(v,1))}
   // 每隔几次检查一遍：游戏里已经删掉的字段，也通知玩家端删掉
-  if((seq+salt(u.id))%5===0)for(const [k,f]of t.fields)if(f.v!=='{"$":0}'){const own=k==='v22look'||(f.group===k?k in u:!!u[f.group]&&typeof u[f.group]==='object'&&k.slice(f.group.length+1)in u[f.group]);if(!own){f.v='{"$":0}';f.num=undefined;f.n=seq;t.last=seq;if(f.pub)t.lastPub=seq}}}
- function capture(hz){// 每次快照只扫一遍世界，所有玩家共用
+  if(!light&&(seq+salt(u.id))%6===0)for(const [k,f]of t.fields)if(f.v!=='{"$":0}'){const own=k==='v22look'||(f.group===k?k in u:!!u[f.group]&&typeof u[f.group]==='object'&&k.slice(f.group.length+1)in u[f.group]);if(!own){f.v='{"$":0}';f.num=undefined;f.raw=undefined;f.n=seq;t.last=seq;if(f.pub)t.lastPub=seq}}}
+ // eyes：在线真人的英雄。离他们都远的小兵和野怪隔几次才细看一遍（反正也隔几次才发），附近但没有动静的隔两次
+ function capture(hz,eyes){// 每次快照只扫一遍世界，所有玩家共用
   seq++;const time=g.time,units=g.units;live=new Map;for(const u of units)live.set(u.id,u);
-  for(const u of units){let t=table.get(u.id);if(!t)table.set(u.id,t={fields:new Map,last:0,lastPub:0,lastMotion:0,motion:null});scan(u,t,time,hz,false)}
+  for(const u of units){let t=table.get(u.id),due=true;if(!t)table.set(u.id,t={fields:new Map,last:0,lastPub:0,lastMotion:0,motion:null,vis:[false,false],hp:0,act:null});
+   else if(eyes){const slot=seq+salt(u.id);t.far=!eyes.some(e=>e&&(e.x-u.x)**2+(e.y-u.y)**2<WATCH*WATCH);if(u.type==='hero')due=!t.far||slot%FAR_EVERY===0;else due=t.far?slot%FAR_EVERY===0:slot%3===0||u.hp!==t.hp||u.pendingAttack!==t.act}t.due=due;if(due&&u.type!=='hero'){t.hp=u.hp;t.act=u.pendingAttack}let light=false;if(due&&u.type==='hero'&&t.fields.size&&!t.far){const act=u.pendingCast||u.pendingAttack||null,busy=act!==t.act||Math.abs(u.hp-t.hp)>1||t.cds!==u.cd?.reduce((n,v)=>n+(v>0),0);light=!busy&&(seq+salt(u.id))%2===1;t.act=act;t.hp=u.hp;t.cds=u.cd?.reduce((n,v)=>n+(v>0),0)}if(due||!t.far||u.type==='hero')scan(u,t,time,hz,!due,light)}
   for(const id of table.keys())if(!live.has(id))table.delete(id);
   const shots=[];for(const p of g.shots){if(!(p.life>0))continue;if(!p._net){p._net=++shotId;const o={};for(const k in p)if(!['x','y','life','event','hits','_net','distance','waitRemaining','basic','loan'].includes(k)&&!SKIP_DEEP.has(k)&&p[k]!==undefined&&typeof p[k]!=='function')o[k]=p[k];o.basic=!!p.basic;shotTable.set(p._net,{born:seq,text:enc(o,1),px:p.x,py:p.y,dyn:'',motion:null,lastMotion:0})}
    const t=shotTable.get(p._net);const proxy={id:p._net,x:p.x,y:p.y,renderPreviousX:t.px+(p.x-t.px),renderPreviousY:p.y,angle:0};
@@ -84,7 +88,7 @@ export function createEncoder(host){
   const net=g.itemEffects?.netFx,item=enc(net?{blessings:net.blessings.map(b=>({x:b.x,y:b.y,start:b.start,at:b.at,p:{radius:b.p.radius}})),bolts:net.bolts}:{},1);if(item!==lastItem){lastItem=item;itemAt=seq}
   const kills=JSON.stringify(g.kills);if(kills!==lastKills){lastKills=kills;killsAt=seq}
   const feed=[];for(const f of g.feed)if(!f._sent){f._sent=true;feed.push(both(JSON.stringify({text:f.text,color:f.color})))}
-  const vis=[new Set,new Set];for(const team of [0,1]){const eye=units.find(u=>u.type==='hero'&&u.team===team);if(!eye)continue;for(const u of units){if(u.team===team||u.dvaBomb&&g.mechanics.v11?.bombVisible?.(eye,u)||g.visibleTo(eye,u))vis[team].add(u.id)}}
+  const vis=[new Set,new Set];for(const team of [0,1]){const eye=units.find(u=>u.type==='hero'&&u.team===team);if(!eye)continue;for(const u of units){const t=table.get(u.id);if(u.team===team||(!t.due&&u.type!=='hero'?t.vis[team]&&g.alive(u):t.vis[team]=!!(u.dvaBomb&&g.mechanics.v11?.bombVisible?.(eye,u)||g.visibleTo(eye,u))))vis[team].add(u.id)}}
   const evs=events.splice(0);const frame={seq,time,units,shots,newFx,newFloat,feed,vis,evs};return frame}
  const client=()=>({names:0,known:new Map,shots:new Set,seq:0,areas:0,mode:0,camps:0,kills:0,stops:0,item:0});
  /** 某位玩家这一次要收到的消息（JSON 文本） */
