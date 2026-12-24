@@ -1,8 +1,8 @@
 // 一局联机对战：在服务器上运行完整的游戏逻辑，并让多名真人各自操作自己的英雄。
 // 游戏原本只认一个玩家（game.js 里的 player、摇杆、瞄准等变量）。这里为每个真人各存一份，
 // 轮到谁就换上谁的那一份，算完再换回来，所以 game.js 的对战代码不用改。
-import {createSim,CONFIG_VERSION} from 'rift-sim';import {createWindow} from './browser-stub.mjs';
-export {CONFIG_VERSION};
+import {createSim,CONFIG_VERSION,RULES} from 'rift-sim';import {createWindow} from './browser-stub.mjs';
+export {CONFIG_VERSION,RULES};
 export const ROLES=['top','jungle','mid','adc','support'],LANE={top:0,jungle:1,mid:1,adc:2,support:2};
 const CONTROL=['player','keys','joystick','aim','attackHeld','attackMode','shopUndo','teleportSlot','summonerAim','anvilKeyPending'];
 // 与某个玩家无关、所有人都该看到的提示

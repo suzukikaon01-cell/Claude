@@ -1,7 +1,7 @@
 // 一局联机对战的服务器端流程：收真人的操作、推进对局、把每个人能看到的变化发出去。
 // 不依赖 Cloudflare，可以直接在 Node 里跑，便于测试。
-import {createHost,CONFIG_VERSION} from './host.mjs';import {createEncoder} from './snapshot.mjs';
-export {CONFIG_VERSION};
+import {createHost,CONFIG_VERSION,RULES} from './host.mjs';import {createEncoder} from './snapshot.mjs';
+export {CONFIG_VERSION,RULES};
 export const HZ=60,SNAP=30;
 const num=(v,lim=20000)=>typeof v==='number'&&Number.isFinite(v)?Math.max(-lim,Math.min(lim,v)):0,int=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max?v:-1,CHARGERS=new Set(['anvil','great_sword','claude']);
 

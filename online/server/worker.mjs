@@ -1,6 +1,6 @@
 // 裂境战场联机服务器（Cloudflare Worker）。每个房间是一个独立的 Durable Object：开局前是候场大厅，开局后在里面运行整局对战。
 // 只有这一个 Worker，不读写教务系统和 Dot 的任何东西；另有一个计量对象，限制每天用掉的免费额度。
-import {DurableObject} from 'cloudflare:workers';import {createMatch,SNAP,CONFIG_VERSION} from './match.mjs';
+import {DurableObject} from 'cloudflare:workers';import {createMatch,SNAP,CONFIG_VERSION,RULES} from './match.mjs';
 const PROTOCOL=1;
 const DIGITS=6,GONE_AFTER=60,LOBBY_TTL=15*60*1000,MAX_MATCH=80*60,ROLES=['top','jungle','mid','adc','support'],DIFFICULTY=/^[a-z]{2,20}$/;
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),today=()=>new Date().toISOString().slice(0,10);
@@ -28,7 +28,7 @@ export class Room extends DurableObject{
   const old=this.sockets.get(id);this.ctx.acceptWebSocket(server);server.serializeAttachment({id});this.sockets.set(id,server);if(old&&old!==server){this.send(old,{k:'error',fatal:true,text:'你在另一个页面打开了这个房间，这边已断开'});try{old.close(4001,'replaced')}catch{}}
   await this.save();await this.ctx.storage.deleteAlarm();
   if(this.notice){this.send(server,{k:'notice',text:this.notice})}
-  if(q.get('v')!==CONFIG_VERSION)this.send(server,{k:'notice',text:'你的网页和联机服务器不是同一个版本，数值以服务器为准。刷新页面可以更新。'});
+  if(q.get('v')!==RULES)this.send(server,{k:'notice',text:'你的网页和联机服务器不是同一个版本，数值以服务器为准。先刷新一次页面；刷新后还这样提示，就是服务器还没更新。'});
   if(this.match&&r.phase==='playing')this.begin(id);this.share();
   return new Response(null,{status:101,webSocket:client})}
  send(ws,o){try{ws.send(typeof o==='string'?o:JSON.stringify(o))}catch{}}
@@ -78,7 +78,7 @@ export class Room extends DurableObject{
 export class Meter extends DurableObject{
  constructor(ctx,env){super(ctx,env);ctx.blockConcurrencyWhile(async()=>{this.s=await ctx.storage.get('s')||{day:today(),seconds:0,messages:0,live:{}}})}
  roll(){const d=today();if(this.s.day!==d)this.s={day:d,seconds:0,messages:0,live:this.s.live};const now=Date.now();for(const k in this.s.live)if(now-this.s.live[k]>180000)delete this.s.live[k]}
- limits(){return{seconds:+this.env.DAILY_SECONDS||36000,messages:+this.env.DAILY_MESSAGES||600000,rooms:+this.env.MAX_ROOMS||4}}
+ limits(){return{seconds:+this.env.DAILY_SECONDS||36000,messages:+this.env.DAILY_MESSAGES||400000,rooms:+this.env.MAX_ROOMS||4}}
  async begin(code){this.roll();const m=this.limits();if(this.s.seconds>=m.seconds||this.s.messages>=m.messages)return{ok:false,text:'今天的联机时间用完了，日本时间早上 9 点恢复。单机随时可以玩。'};if(Object.keys(this.s.live).length>=m.rooms&&!this.s.live[code])return{ok:false,text:'现在同时开的对局太多了，等一局打完再开。'};this.s.live[code]=Date.now();await this.ctx.storage.put('s',this.s);return{ok:true}}
  async add(code,seconds,messages){this.roll();this.s.seconds+=Math.max(0,seconds|0);this.s.messages+=Math.max(0,messages|0);if(code)this.s.live[code]=Date.now();await this.ctx.storage.put('s',this.s)}
  async end(code,seconds,messages){await this.add(null,seconds,messages);delete this.s.live[code];await this.ctx.storage.put('s',this.s)}
@@ -87,7 +87,7 @@ export class Meter extends DurableObject{
 
 export default{async fetch(request,env){
  const url=new URL(request.url),origin=request.headers.get('origin')||'',allowed=(env.ALLOW_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean);
- if(url.pathname==='/status'){const s=await env.METER.getByName('global').status();return json({ok:true,version:CONFIG_VERSION,protocol:PROTOCOL,...s})}
+ if(url.pathname==='/status'){const s=await env.METER.getByName('global').status();return json({ok:true,version:CONFIG_VERSION,rules:RULES,protocol:PROTOCOL,...s})}
  if(url.pathname!=='/play'||request.headers.get('upgrade')?.toLowerCase()!=='websocket')return new Response('Rift Arena online',{status:url.pathname==='/'?200:404});
  if(allowed.length&&!allowed.includes(origin))return new Response('origin',{status:403});
  const q=url.searchParams,hint=env.LOCATION_HINT||'apac-ne';let code=q.get('code');const make=!code;if(make){const n=crypto.getRandomValues(new Uint32Array(1))[0]%(9*10**(DIGITS-1))+10**(DIGITS-1);code=String(n)}else if(!new RegExp('^\\d{'+DIGITS+'}$').test(code))return new Response('code',{status:400});

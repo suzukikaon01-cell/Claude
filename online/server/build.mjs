@@ -17,12 +17,15 @@ const HOST=['document','location','sessionStorage','localStorage','performance',
 // Math.hypot 在 V8 里比开平方慢好几倍，对战里每秒要算上百万次距离；服务器上换成等价的开平方（只在最后一位小数上有差别）
 const fast=body.replaceAll('Math.hypot(','__hyp(');
 const source='const __hyp=(a,b,c)=>c===undefined?Math.sqrt(a*a+b*b):Math.sqrt(a*a+b*b+c*c);\nexport function createSim(window){\nconst {'+HOST.join(',')+'}=window;\n'+fast+'\nreturn window;\n}\n';
+// 网页和服务器是不是同一版：把网页里每个脚本的名字和 ?v= 版本号连起来算一个指纹，玩家的网页用同样的办法算（net-lobby.js）
+export function rules(){const html=fs.readFileSync(path.join(dist,'index.html'),'utf8'),list=[...html.matchAll(/<script src="([\w./-]+\.js(?:\?[^"]*)?)"/g)].map(m=>m[1]).filter(n=>!n.startsWith('net-'));let a=2166136261;for(const c of list.join())a=Math.imul(a^c.charCodeAt(0),16777619);return (a>>>0).toString(16)}
 const configVersion=JSON.parse(fs.readFileSync(path.join(dist,'config/current.json'),'utf8')).version;
 export async function build({outdir=path.join(here,'dist'),minify=true,entry='worker.mjs'}={}){
  fs.mkdirSync(outdir,{recursive:true});
  const result=await esbuild.build({entryPoints:[path.join(here,entry)],bundle:true,format:'esm',target:'es2024',platform:'neutral',external:['cloudflare:*'],outfile:path.join(outdir,path.basename(entry).replace(/\.mjs$/,'.js')),minifySyntax:minify,minifyWhitespace:minify,charset:'utf8',logLevel:'warning',logOverride:{'duplicate-object-key':'silent'},metafile:true,
   plugins:[{name:'rift-sim',setup(b){b.onResolve({filter:/^rift-sim$/},()=>({path:'rift-sim',namespace:'rift'}));b.onLoad({filter:/.*/,namespace:'rift'},async()=>{
-   const t=await esbuild.transform(source,{define,loader:'js',format:'esm',charset:'utf8',logLevel:'error'});return{contents:t.code+'\nexport const CONFIG_VERSION='+JSON.stringify(configVersion)+';',loader:'js'}})}}]});
+   const t=await esbuild.transform(source,{define,loader:'js',format:'esm',charset:'utf8',logLevel:'error'});return{contents:t.code+'\nexport const CONFIG_VERSION='+JSON.stringify(configVersion)+';export const RULES='+JSON.stringify(rules())+';',loader:'js'}})}}]});
  return {files:Object.entries(result.metafile.outputs).map(([f,o])=>[f,o.bytes]),scripts:names.length};
 }
-if(process.argv[1]===fileURLToPath(import.meta.url))console.log(await build({entry:process.argv[2]||'worker.mjs',minify:process.env.RIFT_MIN!=='0'}));
+if(process.argv[2]==='rules')console.log(rules());
+else if(process.argv[1]===fileURLToPath(import.meta.url))console.log(await build({entry:process.argv[2]||'worker.mjs',minify:process.env.RIFT_MIN!=='0'}));

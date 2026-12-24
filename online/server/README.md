@@ -27,9 +27,11 @@
     cd online/server
     wrangler deploy -c wrangler.jsonc
 
-部署后核对 `https://<地址>/status`，再把 `wss://<地址>` 写进 `dist/net-config.js` 的 `server`，随网页一起发布。
+部署后打开 `https://<地址>/status`：`ok` 是 true，`rules` 要等于要发布的网页版本（`node online/server/build.mjs rules` 会打印出来）。然后把 `wss://<地址>` 写进 `dist/net-config.js` 的 `server`，把 `dist/index.html` 里三个 `net-` 脚本的 `?v=` 换成新数字，随网页一起发布。
 
-`wrangler.jsonc` 里的变量：`ALLOW_ORIGINS` 允许连接的网页来源；`LOCATION_HINT` 房间放在哪一带；`DAILY_SECONDS` 每天最多打多少秒（默认 10 小时，约占免费时长额度的三分之一）；`DAILY_MESSAGES` 每天最多收多少条操作（默认 60 万条，折合 3 万次请求，占免费请求额度的三成）；`MAX_ROOMS` 同时最多几局。
+**以后每次改英雄、装备、技能或地图：** 先用同一个提交重新构建并部署服务器，再发布网页。重新部署会中断正在打的对局，先看 `/status` 里 `rooms` 是不是 0。两边版本不同时还能打，数值以服务器为准，玩家会看到提示。`rules` 是按网页里各脚本的 `?v=` 版本号算的，所以改了脚本一定要改它的版本号。
+
+`wrangler.jsonc` 里的变量：`ALLOW_ORIGINS` 允许连接的网页来源；`LOCATION_HINT` 房间放在哪一带；`DAILY_SECONDS` 每天最多打多少秒（默认 10 小时，约占免费时长额度的三分之一）；`DAILY_MESSAGES` 每天最多收多少条操作（默认 40 万条，折合 2 万次请求，占免费请求额度的两成）；`MAX_ROOMS` 同时最多几局。
 
 撤下联机：把 `net-config.js` 的 `server` 改回空并发布，按钮就会消失；再用 `wrangler delete -c wrangler.jsonc` 删掉服务。
 

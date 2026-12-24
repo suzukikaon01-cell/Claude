@@ -2,7 +2,9 @@
 (()=>{'use strict';
 const Net=window.RiftNet,cfg=window.RIFT_ONLINE||{};let C=null;if(!Net)return;// C：游戏配置，游戏脚本加载完才有
 const local=['localhost','127.0.0.1'].includes(location.hostname),params=new URLSearchParams(location.search),server=(local&&params.get('server')||cfg.server||'').replace(/\/$/,'');
-if(!server||!('WebSocket'in window))return;
+if(!server||!('WebSocket'in window)||!local&&location.protocol!=='rift:'&&!(cfg.hosts||[]).includes(location.hostname))return;// rift:// 是 iOS App
+// 网页的版本指纹：所有游戏脚本的名字和版本号，算法和服务器打包时一样（online/server/build.mjs）
+const RULES=(()=>{let a=2166136261;for(const c of [...document.scripts].map(s=>s.getAttribute('src')).filter(n=>n&&/^[\w./-]+\.js(\?.*)?$/.test(n)&&!n.startsWith('net-')).join())a=Math.imul(a^c.charCodeAt(0),16777619);return(a>>>0).toString(16)});
 const PROTOCOL=1,ROLES=['top','jungle','mid','adc','support'],ROLE={top:'上单',jungle:'打野',mid:'中单',adc:'AD',support:'辅助'},$=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const box=(area,key)=>{try{return JSON.parse(area.getItem(key)||'null')}catch{return null}},put=(area,key,v)=>{try{v===null?area.removeItem(key):area.setItem(key,JSON.stringify(v))}catch{}};
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -52,7 +54,7 @@ const runes=h=>{try{return h?window.RunePages.lockFor(h):undefined}catch{return 
 /* ---------- 连接 ---------- */
 const say=o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))};
 function connect(c){clearTimeout(timer);want=true;code=c;if(ws){ws.onclose=null;ws.close();ws=null}
- const q=new URLSearchParams({id,name:name()||'玩家',v:window.CONFIG_SNAPSHOT?.version||'',p:PROTOCOL});if(c)q.set('code',c);const s=ws=new WebSocket(server.replace(/^http/,'ws')+'/play?'+q);heard=performance.now();
+ const q=new URLSearchParams({id,name:name()||'玩家',v:RULES(),p:PROTOCOL});if(c)q.set('code',c);const s=ws=new WebSocket(server.replace(/^http/,'ws')+'/play?'+q);heard=performance.now();
  s.onmessage=e=>{if(s!==ws)return;heard=performance.now();const d=e.data;if(d==='pong'){ping=heard-pingAt;Net.rtt=Net.rtt?Net.rtt*.7+ping*.0003:ping/1000;pingTag.textContent=Math.round(ping)+' ms';pingTag.style.color=ping<90?'#a7e4c4':ping<180?'#e2c389':'#ee8d8d';return}if(d.charCodeAt(2)===84&&d.startsWith('{"T"')){Net.receive(d);return}handle(JSON.parse(d))};
  s.onclose=()=>{if(s!==ws)return;ws=null;if(want)retry()}}
 function retry(){tries++;if(tries>1||game)waiting('连接断开，正在重连…（第 '+tries+' 次）<br><small>这段时间你的英雄由人机接管</small>');if(tries>12){want=false;waiting('');leaveGame();room=null;drawHome('连不上服务器，请检查网络后再试');panel.classList.remove('hidden');return}timer=setTimeout(()=>code?connect(code):(want=false,waiting(''),drawHome('连不上服务器，请稍后再试')),Math.min(5000,400*tries))}
