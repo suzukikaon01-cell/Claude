@@ -1,5 +1,5 @@
 // V19 平衡：DVA 普攻/Q 下调；大乱斗防御塔射程×1.75、桥宽=射程直径；砧岳E命中3名英雄获得强化Q。
-const make=require('./test-harness.cjs'),assert=require('assert');let count=0;
+const make=require('./test-fixture-v26.cjs')('dva','longsword_hunter'),assert=require('assert');let count=0;
 const test=(name,f)=>{f();console.log('PASS V19B '+name);count++};
 test('DVA basic wave 55.125%/31.5% AD every 0.2667s and Q ratios reduced 25%',()=>{let h=make(),P=h.C.heroParams.dva;assert(Math.abs(P.P.wave_total_ad_ratio-.826875)<1e-12);assert(Math.abs(P.P.wave_edge_ad_ratio-.4725)<1e-12);assert.equal(P.P.wave_interval,.2667);assert.equal(P.Q.total_ad_ratio,.045);assert.equal(P.Q.explosion_total_ad_ratio,.045);assert.equal(P.Q.bonus_hp_ratio,.007);assert.equal(P.Q.explosion_bonus_hp_ratio,.0035)});
 test('ARAM towers have 750 range without resizing the bridge',()=>{let h=make();h.a.reset('garen',true,'ARAM');let towers=h.a.units.filter(u=>u.type==='tower');assert(towers.length);for(let t of towers)assert(Math.abs(t.range-750)<1e-6);assert(Math.abs(h.C.aram.bridge_width-2*465*1.75*.65)<1e-6);

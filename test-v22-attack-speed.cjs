@@ -1,6 +1,6 @@
 'use strict';
 // 攻速公式与端游相同：基础攻速 + 攻速收益系数 ×（等级成长 + 各来源额外攻速之和）；三个数值取端游 16.24。上限 2.5，只有带致命节奏能到 3
-const assert=require('assert/strict'),make=require('./test-harness.cjs');let n=0;const near=(a,b,e=.002,m='')=>assert(Math.abs(a-b)<=e,`${m} ${a} != ${b}`),test=(name,fn)=>{fn();n++;console.log('PASS attack speed: '+name)};
+const assert=require('assert/strict'),make=require('./test-fixture-v26.cjs')('ashe','masteryi','longsword_hunter');let n=0;const near=(a,b,e=.002,m='')=>assert(Math.abs(a-b)<=e,`${m} ${a} != ${b}`),test=(name,fn)=>{fn();n++;console.log('PASS attack speed: '+name)};
 const h0=make(),C=h0.C,ids=Object.keys(C.heroes);
 const unit=(id,items=[],level=18)=>{const h=make(),u=h.a.reset(id);u.level=level;u.skillRanks=[5,5,5,3];u.items=items;h.a.recalc(u);return{h,u,a:h.a,m:h.a.m}};
 // 端游 16.24 游戏文件（characterRecords）：基础攻速、攻速收益系数、每级成长

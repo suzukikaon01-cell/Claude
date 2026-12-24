@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('assert'),make=require('./test-harness.cjs');let count=0;
+const assert=require('assert'),make=require('./test-fixture-v26.cjs')('ana');let count=0;
 const close=(a,b,eps=.04)=>assert(Math.abs(a-b)<eps,`${a} != ${b}`);
 function test(name,fn){fn();count++;console.log('PASS V11.2 '+name)}
 function fixture(id,range=100){let h=make(),u=h.reset(id),t=h.a.enemy('lux',u.x+range,u.y);t.hp=t.maxHp=10000;t.armor=t.mr=0;return{h,u,t,m:h.a.m}}

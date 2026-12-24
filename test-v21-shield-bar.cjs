@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),make=require('./test-harness.cjs');
+const assert=require('node:assert/strict'),make=require('./test-fixture-v26.cjs')('chainbreaker');
 const h=make(),u=h.reset('chainbreaker'),{a,step,el}=h;
 let n=0;
 function check(name,fn){fn();console.log('PASS',name);n++}

@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('assert'),make=require('./test-harness.cjs');let n=0;
+const assert=require('assert'),make=require('./test-fixture-v26.cjs')('dva','xuefeng','herrscher_of_the_void');let n=0;
 const close=(a,b,e=1e-5)=>assert(Math.abs(a-b)<e,`${a} != ${b}`);
 function test(name,fn){try{fn();n++;console.log('PASS V17.5 '+name)}catch(e){console.error('FAIL V17.5 '+name);throw e}}
 function setup(id='dva',d=100){let h=make(),u=h.reset(id),m=h.a.m,t=h.a.enemy('lux',u.x+d,u.y);t.player=true;t.stun=t.armor=t.mr=t.hpRegen=0;t.hp=t.maxHp=1e6;u.hpRegen=0;h.C.heroes[id].stats.hpRegen=0;h.C.heroes[id].stats.growth.hpRegen=0;for(let i=0;i<4;i++)h.ready(u,i,i===3?3:5);return{...h,u,t,m}}

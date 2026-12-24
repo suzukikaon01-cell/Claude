@@ -1,4 +1,4 @@
-'use strict';const assert=require('assert'),fs=require('fs'),make=require('./test-harness.cjs');let count=0;const close=(a,b,e=1e-5)=>assert(Math.abs(a-b)<=e,`${a} != ${b}`);function test(name,fn){try{fn();count++;console.log('PASS HOV '+name)}catch(e){console.error('FAIL HOV '+name);throw e}}
+'use strict';const assert=require('assert'),fs=require('fs'),make=require('./test-fixture-v26.cjs')('herrscher_of_the_void');let count=0;const close=(a,b,e=1e-5)=>assert(Math.abs(a-b)<=e,`${a} != ${b}`);function test(name,fn){try{fn();count++;console.log('PASS HOV '+name)}catch(e){console.error('FAIL HOV '+name);throw e}}
 function fixture(distance=100){let h=make(),u=h.reset('herrscher_of_the_void'),m=h.a.m,t=h.a.enemy('lux',u.x+distance,u.y);for(let i=0;i<4;i++)h.ready(u,i,i===3?3:5);u.armor=u.mr=u.hpRegen=0;t.player=true;t.stun=t.armor=t.mr=t.hpRegen=0;t.hp=t.maxHp=1e6;return{...h,u,t,m,z:m.hov.state(u)}}
 const damage=(f,id)=>f.m.core.history().filter(e=>e.type==='DamageApplied'&&e.sourceId===f.u.id&&e.targetId===f.t.id&&(id===undefined||e.abilityId===id));
 function fire(f){f.m.attackReset(f.u);assert(f.m.attack(f.u,f.t));f.m.tickAttack(f.u,1);f.step(.15)}

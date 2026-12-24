@@ -1,5 +1,5 @@
 // V21 新英雄闪光：弹药、Q 近战打击、W 闪现充能、E 闪回、R 脉冲炸弹、被动时间能量、射程。
-const make=require('./test-harness.cjs'),assert=require('assert');let count=0;const test=(n,f)=>{f();console.log('PASS Tracer '+n);count++};
+const make=require('./test-fixture-v26.cjs')('tracer','ashe'),assert=require('assert');let count=0;const test=(n,f)=>{f();console.log('PASS Tracer '+n);count++};
 function fx(full=false){let h=make(),u=h.a.reset('tracer',full);for(let i=0;i<4;i++)u.skillRanks[i]=1;return{h,u,m:h.a.m,K:h.a.m.tracer,P:h.C.heroParams.tracer}}
 const foe=(h,u,dx,dy=0,id='garen')=>{let t=h.a.enemy(id,u.x+dx,u.y+dy);t.hp=t.maxHp=1e5;t.armor=0;t.mr=0;return t};
 const shoot=(h,u,t)=>{u.attackCd=0;u.attackRecovery=0;u.pendingAttack=null;let ok=h.a.attack(u,t);h.step(.3,.01);return ok};

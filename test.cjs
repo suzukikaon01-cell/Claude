@@ -140,3 +140,4 @@ require('./test-v25-dragon.cjs');
 require('./test-v22-akali-pose.cjs');
 require('./test-v25-minion-share.cjs');
 require('./test-v25-khazix.cjs');
+require('./test-v26-balance.cjs');

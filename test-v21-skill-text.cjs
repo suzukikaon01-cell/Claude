@@ -24,7 +24,7 @@ test('格式统一：没有错误值、旧写法和多余的小数',()=>{
 test('改了参数，文字立刻跟着变',()=>{const u=fresh('ashe'),s=u.skills[1],old=s.damage;s.damage=[1,2,777,4,5];assert(m.describe(u,1).includes('1/2/777/4/5'));assert(T.html(u,1).includes('<b class="tt-cur">777</b>'));s.damage=old;
  const q=C.heroParams.zarya.Q,was=q.laser_ap_ratio;q.laser_ap_ratio=.99;assert(m.describe(fresh('zarya'),0).includes('99% AP'));q.laser_ap_ratio=was});
 test('当前等级、未学习和 6 级技能',()=>{const u=fresh('lux');u.skillRanks[0]=0;assert(m.describe(u,0).startsWith('光之束缚 · 未学习，预览 1 级'));assert.equal(u.skillRanks[0],0);
- const z=fresh('zarya');assert(m.describe(z,0).includes('35/53/66/84/101 +'));z.skillRanks[0]=6;assert(m.describe(z,0).includes('35/53/66/84/101/119 +'))});
+ const z=fresh('zarya');assert(m.describe(z,0).includes('42/56/66/77/87 +'));z.skillRanks[0]=6;assert(m.describe(z,0).includes('42/56/66/77/87/97 +'))});
 test('冷却显示当前技能急速下的实际值',()=>{const u=fresh('lux');u.abilityHaste=u.haste=100;assert(T.html(u,3).includes('冷却 '+ +m.abilityCooldown(u,3).toFixed(2)+' 秒'))});
 
 // 单次命中：施放一次，第一段伤害等于对应那一行
@@ -43,6 +43,6 @@ const swing=(id,i,setup)=>{const run=on=>{const u=fresh(id),t=dummy(u,60);u.maxH
 test('强化普攻：多出来的伤害等于说明里的数值',()=>{swing('garen',0);swing('masteryi',2);swing('sett',0);swing('darius',1);
  swing('khazix','P',(u,t,on)=>{(u.championState??={}).unseenReady=on})});
 test('缚链者借来的大招：说明和实际伤害都带上 AP 部分',()=>{const u=fresh('chainbreaker'),t=a.enemy('darius',u.x+110,u.y,1);t.hp=t.maxHp=50000;t.armor=t.mr=t.hpRegen=0;t.stun=99;assert(a.cast(u,3,{x:t.x,y:t.y,target:t}));for(let k=0;k<160&&!u.chainState.stolen;k++)h.step(.0125,.0125);assert(u.chainState.stolen,'没有夺到大招');
- u.attack=u.baseAttack+100;u.ap=200;u.castWindup=u.castRecovery=0;const row=T.rows(u,3)[0];assert(row.formula.includes('75% 额外AD + 30% AP'),row.formula);near(row.total,250+75+60,.01,'借来的断头台');assert(m.describe(u,3).includes('夺自德莱厄斯')&&m.describe(u,3).includes('夺来的大招'));
+ u.attack=u.baseAttack+100;u.ap=200;u.castWindup=u.castRecovery=0;const row=T.rows(u,3)[0];assert(row.formula.includes('75% 额外AD + 30% AP'),row.formula);near(row.total,C.heroParams.darius.R.base_true_damage[1]+75+60,.01,'借来的断头台');assert(m.describe(u,3).includes('夺自德莱厄斯')&&m.describe(u,3).includes('夺来的大招'));
  const got=hits(u,t);assert(a.cast(u,3,{x:t.x,y:t.y,target:t}));h.step(1.2,.0125);near(got.find(e=>e.damageType==='true').rawAmount,row.total,.01,'借来的断头台实际伤害')});
 console.log(`PASS skill text ${n}`);

@@ -1,4 +1,4 @@
-'use strict';const assert=require('assert'),make=require('./test-harness.cjs');let count=0;
+'use strict';const assert=require('assert'),make=require('./test-fixture-v26.cjs')('dio');let count=0;
 function test(name,f){f();count++;console.log('PASS DIO knife travel '+name)}
 function fixture(){let h=make(),u=h.reset('dio'),t=h.a.enemy('lux',3750,3600);u.level=18;h.a.recalc(u);t.player=true;t.stun=0;t.skillTimer=999;t.hp=t.maxHp=20000;t.hpRegen=0;t.armor=t.mr=0;return{...h,u,t}}
 test('W andR configured385 and actual clamped cast centers match',()=>{let h=fixture();for(let [i,r] of [[1,385],[3,400]]){h.ready(h.u,i);assert.equal(h.u.skills[i].range,r)}h.release(h.u,1,{x:h.u.x+1000,y:h.u.y});let knives=h.a.shots.filter(p=>p.dioKnife);assert.equal(knives.length,12);assert(Math.abs(knives.reduce((n,p)=>n+p.x,0)/12-h.u.x-385)<.001);h.u.energy=200;h.ready(h.u,3);h.release(h.u,3,{x:h.u.x+1000,y:h.u.y});h.step(.4);assert(Math.abs(h.a.m.temporal.active(h.u).x-h.u.x-400)<.001)});
