@@ -5,17 +5,20 @@ import {createSim,CONFIG_VERSION} from 'rift-sim';import {createWindow} from './
 export {CONFIG_VERSION};
 export const ROLES=['top','jungle','mid','adc','support'],LANE={top:0,jungle:1,mid:1,adc:2,support:2};
 const CONTROL=['player','keys','joystick','aim','attackHeld','attackMode','shopUndo','teleportSlot','summonerAim','anvilKeyPending'];
+// 与某个玩家无关、所有人都该看到的提示
+const WORLD=/^(敌方|我方)?防御塔已被摧毁|^水晶兵营已被摧毁/;
 const freshControl=player=>({player,keys:{},joystick:{x:0,y:0},aim:null,attackHeld:false,attackMode:'hero',shopUndo:[],teleportSlot:null,summonerAim:null,anvilKeyPending:false});
 
-export function createHost({hz=60,seed,now}={}){
+export function createHost({hz=60,seed,now,onWindow}={}){
  const window=createWindow({now}),messages=[];let g=null,lastHuman=null,current=null,speaking=null;
  // 对战逻辑固定步长：网页版 120 次/秒，服务器默认 60 次/秒
  let Clock;Object.defineProperty(window,'CombatClock',{configurable:true,get:()=>Clock,set(Base){Clock=class extends Base{constructor(o={}){super({...o,hz,maxCatchUp:.25,maxSteps:Math.ceil(hz/4)})}}}});
  // 界面提示改成发给对应的玩家
- Object.defineProperty(window.document.getElementById('toast'),'textContent',{set(text){messages.push({text:String(text),to:current??lastHuman})}});
+ Object.defineProperty(window.document.getElementById('toast'),'textContent',{set(text){text=String(text);messages.push(WORLD.test(text)?{text,team:null}:{text,to:current??lastHuman})}});
  window.localStorage.getItem=k=>k==='riftSound'?'0':null;window.installV8UI=()=>{};
- window.RiftNet={attach(b){g=b}};createSim(window);
- const noop=()=>{};g.updateHUD=noop;g.saveCheckpoint=()=>false;g.pause=noop;g.beep=noop;g.lobby=noop;
+ // to：某个真人；team：整队；all：所有人。文字一律按 0 队（蓝方）的视角写，发给 1 队时再对调
+ window.RiftNet={attach(b){g=b},equalBots:true,teamToast(text,team){messages.push({text:String(text),team:team??null,fixed:team!=null})}};onWindow?.(window);createSim(window);
+ const hud0=g.updateHUD,noop=()=>{};g.updateHUD=noop;g.saveCheckpoint=()=>false;g.pause=noop;g.beep=noop;g.lobby=noop;
  const humans=new Map;// 单位 id → 真人
  const observer=freshControl(null);let active=observer;
  function swap(next){if(active===next)return;for(const k of CONTROL)active[k]=g[k];active=next;for(const k of CONTROL)g[k]=next[k]}
@@ -24,11 +27,14 @@ export function createHost({hz=60,seed,now}={}){
  const moving=h=>{const c=h.control===active?g:h.control,j=c.joystick;return !!(j.x||j.y)};
  // 游戏逻辑读取 u.player 时顺带记下是谁，紧跟着的提示和移动判断就知道该算到谁头上
  function markHuman(u,h){Object.defineProperty(u,'player',{configurable:true,enumerable:false,get(){lastHuman=h;return true},set:noop})}
- const env=g.mechanicsEnv;env.movingIntent=()=>!!lastHuman&&moving(lastHuman);
+ const env=g.mechanicsEnv;env.announcement=(u,n)=>g.feed.push({t:g.time,text:(u.team?'敌方':'我方')+'空之律者已获得强化审判！ +'+n,color:u.team?'#ff727e':'#75c4ff'});
+ // 有人阵亡时游戏会替他松开攻击键；要确保松的是他自己的，不是正在操作的那个人的
+ const stop0=g.stopAttack;g.stopAttack=()=>{const h=lastHuman;if(h&&h!==current&&humans.has(h.unitId))as(h,()=>stop0());else if(current||!h)stop0()};
+env.movingIntent=()=>!!lastHuman&&moving(lastHuman);
  env.movementAngle=u=>{const h=humans.get(u.id);if(!h)return;const j=(h.control===active?g:h.control).joystick;return j.x||j.y?Math.atan2(j.y,j.x):undefined};
  const zaryaAim=u=>{const h=humans.get(u.id);if(!h)return null;return as(h,()=>{const a=g.aim;if(a?.i===0&&a.charge==='zarya'&&a.dragged)return a.point;const p=g.autoAim(0);return p&&!p.auto?p:p?.target||null})};
  Object.defineProperty(g.mechanics,'zaryaAimPoint',{configurable:true,get:()=>zaryaAim,set:noop});
- const heroStep=g.updateHero;g.updateHero=(u,dt)=>{const h=humans.get(u.id);if(!h)return heroStep(u,dt);as(h,()=>{g.anvilChargeRetry();g.checkShopUndo();heroStep(u,dt)})};
+ const heroStep=g.updateHero;g.updateHero=(u,dt)=>{const h=humans.get(u.id);if(!h)return heroStep(u,dt);as(h,()=>{g.anvilChargeRetry();g.checkShopUndo();if(u.hero==='great_sword'&&g.alive(u))g.mechanics.greatsword?.steer?.(u,g.aim?g.aim.point:g.autoAim(0));heroStep(u,dt)})};
 
  function pickHeroes(taken,n){const all=Object.keys(g.C.heroes).filter(id=>!taken.has(id)),out=[];while(out.length<n&&all.length)out.push(...all.splice(Math.floor(g.rand()*all.length),1));return out}
  /** roster: 每个位置一项 {team,hero,role,human?,name,summoners,runes}；没写满的位置由人机补齐 */
@@ -48,5 +54,5 @@ export function createHost({hz=60,seed,now}={}){
  /** 真人离开：英雄交给人机继续打；回来时再接管 */
  function toBot(h){humans.delete(h.unitId);const u=g.units.find(v=>v.id===h.unitId);if(!u)return;Object.defineProperty(u,'player',{configurable:true,enumerable:true,writable:true,value:false});u.dest=null;u.target=null;u.manualTarget=null;if(lastHuman===h)lastHuman=null;g.autoLearn(u)}
  function toHuman(h){const u=g.units.find(v=>v.id===h.unitId);if(!u)return false;Object.assign(h.control,freshControl(u));humans.set(u.id,h);markHuman(u,h);u.retreat=false;u.aiDive=null;return true}
- return{g,window,humans,as,start,toBot,toHuman,step(dt){g.update(dt)},takeMessages(){return messages.splice(0)},get time(){return g.time},get ended(){return g.state==='ended'}};
+ return{g,window,hud0,humans,as,start,toBot,toHuman,step(dt){g.update(dt)},takeMessages(){return messages.splice(0)},get time(){return g.time},get ended(){return g.state==='ended'}};
 }

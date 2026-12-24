@@ -274,7 +274,7 @@ window.createItemEffects=function(env,m){
    if(s.actUntil>T||s.protoUntil>T||s.titanUntil>T){ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle=s.actUntil>T?'#5b86ff':s.protoUntil>T?'#6fbf8f':'#d07a35';ctx.lineWidth=5;ctx.beginPath();ctx.arc(u.x,u.y,r+12+3*Math.sin(T*9),0,Math.PI*2);ctx.stroke();ctx.restore()}
    if(u.mandate22?.until>T){ctx.save();ctx.globalAlpha=.8;ctx.strokeStyle='#d2a24a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(u.x-10,u.y-r-16);ctx.lineTo(u.x,u.y-r-6);ctx.lineTo(u.x+10,u.y-r-16);ctx.stroke();ctx.restore()}}}
  const resetWorld=()=>{base.resetWorld?.();burns.clear();marked.clear();blessings.length=0;bolts.length=0};
- const itemApi={...base,basicHit,extraOnHit:(u,t,a={})=>{if(live(u)&&live(t)&&!structure(t)&&(I.state(u).v22||hasNew(u)))onhit(u,t,a,true)},afterDamage,modifyOutgoing,modifyIncoming,afterShield,healAmount,shieldAmount,abilityCast,onTakedown,additionalHaste,deriveStats,activate,activeCooldown,passiveCooldown22,botUse,tick,draw,resetWorld,sync22:sync,state22:X};
+ const itemApi={...base,netFx:{burns,blessings,bolts},basicHit,extraOnHit:(u,t,a={})=>{if(live(u)&&live(t)&&!structure(t)&&(I.state(u).v22||hasNew(u)))onhit(u,t,a,true)},afterDamage,modifyOutgoing,modifyIncoming,afterShield,healAmount,shieldAmount,abilityCast,onTakedown,additionalHaste,deriveStats,activate,activeCooldown,passiveCooldown22,botUse,tick,draw,resetWorld,sync22:sync,state22:X};
  return itemApi};
 window.createItemEffects.live22=true;
 })();
