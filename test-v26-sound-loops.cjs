@@ -30,6 +30,7 @@ test('阵亡、离场、换英雄、进迷雾：马上停',()=>{for(const[id,i]o
  s=begin(id,i);s.a.units.splice(s.a.units.indexOf(s.u),1);s.run(.5);assert.deepEqual(loops(),[],id+' 离场');
  s=begin(id,i);s.u.hero='ashe';s.run(.5);assert.deepEqual(loops(),[],id+' 换英雄')}
  const s=scene('ashe'),e=s.a.enemy('garen',s.u.x+200,s.u.y);e.stun=0;e.level=16;e.skillRanks=[5,5,5,3];s.a.m.requestCast(e,2,{x:s.u.x,y:s.u.y,target:s.u});s.run(.5);assert.deepEqual(loops(),['garen/spin']);s.see(false);s.run(.5);assert.deepEqual(loops(),[],'敌人进了迷雾')});
+test('技能被眩晕打断、被沉默：状态一结束声音就停',()=>{for(const[id,i]of LOOPS)for(const type of['STUN','SILENCE']){const s=begin(id,i);s.a.m.core.apply(s.u,type,1,s.t,{tenacity:false});s.run(1.2);const on=HS.WATCH[id].find(x=>x.loop).get(s.u);if(!on)assert.deepEqual(loops(),[],id+' '+type);else assert(loops().length<=1);if(id==='katarina'&&type==='STUN')assert(!on,'卡特琳娜大招应被眩晕打断')}});
 test('切到后台、画面停住：自己停；回来后技能还在就接着响',()=>{for(const[id,i]of LOOPS){let s=begin(id,i);s.wait(1);assert.equal(ring(),0,id+' 画面停住后还在响');
   s=begin(id,i);hide(true);s.wait(.2);assert.equal(ring(),0,id+' 后台还在响');hide(false)}
  const s=begin('garen',2);hide(true);s.wait(2);hide(false);s.run(.3);assert.deepEqual(loops(),['garen/spin']);s.run(8);assert.deepEqual(loops(),[])});
