@@ -1,6 +1,6 @@
 module.exports=function(snapshot=null,{v26=false}={}){
 // 英雄包：默认端游英雄；V22_PACK=originals 时改为加载 parked-heroes/ 里停用的原创英雄
-const PARK='../parked-heroes/originals-v22',V22=process.env.V22_PACK==='originals'?[[PARK,'heroes-v22',PARK+'-bot'],[PARK+'-ui']]:[['lol-heroes-v22','ow-heroes-v22','ow-duo-v22','heroes-v22','lol-heroes-v22-bot','ow-heroes-v22-bot','ow-duo-v22-bot'],['lol-heroes-v22-ui','ow-heroes-v22-ui','ow-duo-v22-ui']];
+const PARK='../parked-heroes/originals-v22',V22=process.env.V22_PACK==='originals'?[[PARK,'heroes-v22',PARK+'-bot'],[PARK+'-ui']]:[['lol-heroes-v22','ow-heroes-v22','ow-duo-v22','plant-heroes-v28','heroes-v22','lol-heroes-v22-bot','ow-heroes-v22-bot','ow-duo-v22-bot','plant-heroes-v28-bot'],['lol-heroes-v22-ui','ow-heroes-v22-ui','ow-duo-v22-ui','plant-heroes-v28-ui']];
 const vm=require('vm'),fs=require('fs'),assert=require('assert'),noop=()=>{},els={};
 const draw=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop,set:(o,k,v)=>(o[k]=v,true)});
 function el(id){return els[id]??={value:'normal',style:{},dataset:{},classList:{add:noop,remove:noop,toggle:noop,contains:()=>true},listeners:{},addEventListener(type,fn){(this.listeners[type]??=[]).push(fn)},setPointerCapture:noop,getBoundingClientRect:()=>({width:1024,height:768,left:0,top:0}),getContext:()=>draw,querySelector:()=>el(id+'x'),innerHTML:'',firstElementChild:{style:{}}}}

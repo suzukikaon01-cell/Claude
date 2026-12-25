@@ -12,11 +12,11 @@ const roles=[
  ['garen','darius','sett','illaoi','anvil','great_sword','xuefeng','dmon'],
  ['masteryi','khazix','zed','talon','ekko','longsword_hunter','genji','dio'],
  ['yasuo','akali','katarina','fizz','chainbreaker','claude','zero','herrscher_of_the_void'],
- ['ashe','vayne','jinx','caitlyn','ezreal','cassidy','tracer','anran'],
+ ['ashe','vayne','jinx','caitlyn','ezreal','cassidy','tracer','anran','peashooter'],
  ['ana','zarya','dva','lux','vendetta']
 ];
 const names=roles.flat();
-assert.equal(new Set(names).size,37);
+assert.equal(new Set(names).size,38);
 const rng=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 function shuffle(xs,random){let a=xs.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 // Neutral range of starts. Each pair is replayed from the opposite side with the same combat seed.

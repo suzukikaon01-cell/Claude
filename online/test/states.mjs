@@ -7,7 +7,7 @@ function scene(hero,run,ally='garen'){let clock=0;const match=createMatch({mode:
  for(const u of g.units)if(u.type==='hero'){for(let i=0;i<40&&u.level<11;i++)g.gainXp(u,2000);if(!Object.values(by).includes(u)){u.hp=0;u.death=9999}}
  for(const id in by)match.host.as(match.clients.get(id).h,()=>{for(let i=0;i<12;i++)for(const k of [3,0,1,2])g.learn(by[id],k)});
  const at=(u,x,y)=>{u.x=mid+x;u.y=mid+y;u.renderPreviousX=u.x;u.renderPreviousY=u.y};at(by.foe,-90,90);at(by.me,90,-90);at(by.pal,260,-260);for(const u of Object.values(by)){u.maxHp=u.hp=20000;u.mp=u.maxMana;if(u.maxEnergy)u.energy=u.maxEnergy;u.cd=[0,0,0,0]}
- const o={g,match,by,view,step(n=1){for(let i=0;i<n;i++){for(const u of g.units)if(u.type==='minion')u.hp=0;clock+=1/30;for(const [id,text]of match.advance(1/30))view[id].Net.receive(text);for(const v of Object.values(view)){const S=v.Net.session();if(!S?.started)continue;S.time=g.time;v.Net.play(g.time,1/30,1/30);v.Net.game().draw()}}},
+ const o={g,match,by,view,step(n=1){for(let i=0;i<n;i++){for(const u of g.units)if(u.type==='minion'&&!u.plant)u.hp=0;clock+=1/30;for(const [id,text]of match.advance(1/30))view[id].Net.receive(text);for(const v of Object.values(view)){const S=v.Net.session();if(!S?.started)continue;S.time=g.time;v.Net.play(g.time,1/30,1/30);v.Net.game().draw()}}},
   see:(id,u)=>view[id].shown.has(u.id),mirror:(id,u)=>view[id].Net.session().units.get(u.id),cast:(id,i,p)=>match.input(id,['c',i,1,Math.round(p.x-by[id].x),Math.round(p.y-by[id].y)]),
   // 单机规则下，这个人看不看得到 u 的模型
   rule:(id,u)=>g.alive(u)&&(g.visionCache.clear(),g.visibleTo(by[id],u))&&!g.mechanics.gone?.(u,by[id].team)};
@@ -82,5 +82,23 @@ scene('anran',o=>{
  ok(me.v22State.asc?.p.y<me.y-150,'空中预选落点');
  const y=me.y;o.cast('me',3,{x:me.x,y:y-210});o.step(12);
  ok(me.y<y-170&&!me.v22State.asc,'俯冲落点同步');
+});
+scene('peashooter',o=>{
+ const {me,foe}=o.by,g=o.g,S=()=>g.mechanics.v22.state(me),plant=(id,k)=>[...o.view[id].Net.session().units.values()].find(v=>v.plant===k&&v.hp>0),turn=(x,y)=>{foe.x=me.x+x;foe.y=me.y+y;foe.renderPreviousX=foe.x;foe.renderPreviousY=foe.y};
+ S().growAt=g.time+.1;o.step(8);
+ for(const id in o.view)ok(plant(id,'sunflower')?.maxHp===3,'向日葵：'+id+' 看得到，3 点生命');
+ const f=g.units.find(v=>v.plant==='sunflower');f.nextSun=undefined;me.energy=80;let sun=null;for(let i=0;i<30*7&&!sun;i++){o.step();sun=S().zones.find(z=>z.kind==='sun'&&!z.done)}
+ ok(!!sun&&o.mirror('me',me).v22State.zones.some(z=>z.kind==='sun'),'掉落的阳光画在玩家端');
+ me.x=sun.x;me.y=sun.y;o.step(24);ok(me.energy>=104&&Math.abs(o.mirror('me',me).energy-me.energy)<1,'捡起来加阳光，数字同步',me.energy);
+ me.energy=me.maxEnergy;turn(330,0);foe.hp=foe.maxHp;ok(o.cast('me',1,{x:me.x+110,y:me.y}),'种下树桩');o.step(14);
+ ok(['me','foe','pal'].every(id=>plant(id,'torchwood')),'树桩三个人都看得到');
+ // 敌人顶着树桩走：服务器挡住，他自己的画面也不会穿过去再弹回来
+ const T=g.units.find(v=>v.plant==='torchwood'),F=()=>o.view.foe.Net.game().player;o.match.input('foe',['j',-1,0]);let closest=1e9,gap=0,seen=1e9;for(let i=0;i<40;i++){o.step();closest=Math.min(closest,Math.hypot(foe.x-T.x,foe.y-T.y));const c=F();seen=Math.min(seen,Math.hypot(c.x-T.x,c.y-T.y));gap=Math.max(gap,Math.hypot(c.x-foe.x,c.y-foe.y))}o.match.input('foe',['j',0,0]);
+ ok(closest>50,'服务器：敌人被树桩挡住',closest.toFixed(1));ok(seen>45,'敌人自己的画面也被挡住',seen.toFixed(1)+' 最大偏差 '+gap.toFixed(1));
+ turn(330,0);foe.stun=99;foe.hp=foe.maxHp;me.energy=me.maxEnergy;o.cast('me',0,foe);let lit=false,mark=false;for(let i=0;i<30;i++){o.step();lit||=o.view.foe.Net.game().shots?.some?.(p=>p.v22==='ice-fire');mark||=!!o.mirror('foe',me).v22State?.burns?.[foe.id]}
+ ok(mark,'燃烧状态同步到敌方');
+ // 机枪模式：可以边走边打，速度降低 35%
+ const pace=n=>{const x=me.x,y=me.y;o.match.input('me',['j',0,-1]);o.step(n);o.match.input('me',['j',0,0]);const d=Math.hypot(me.x-x,me.y-y);o.step(4);return d};const full=pace(15);me.energy=me.maxEnergy;me.cd=[0,0,0,0];o.cast('me',3,foe);o.step(12);ok(!!S().gat,'机枪开火');const slow=pace(15);ok(Math.abs(slow/full-.65)<.07,'扫射时移动速度降低 35%',(slow/full).toFixed(2));o.step(70);
+ g.mechanics.deal(me,1e7,foe,'true',{});const h=foe.hp;o.step(20);ok(!g.alive(me)&&foe.hp<h,'射手阵亡后燃烧继续','掉血 '+Math.round(h-foe.hp));
 });
 console.log(bad?bad+' 项失败':'全部通过');process.exit(bad?1:0);

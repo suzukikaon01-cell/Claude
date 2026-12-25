@@ -128,7 +128,7 @@ window.createHeroesV22Fx=function(m,env,DEF){
 
  return function draw(ctx,viewer){const T=now();for(const u of units()){const s=u.v22State;if(!s)continue;const id=DEF[u.hero]?u.hero:u.chainState?.borrow?.hero,c=(DEF[id]||DEF[u.hero])?.color||'#ffffff',ally=!viewer||u.team===viewer.team,seen=ally||!!m.blurred?.(u)/* 人消失了，留下的特效还看得到 */||env.visibleTo?.(viewer,u)!==false,near=p=>ally||Math.hypot(p.x-viewer.x,p.y-viewer.y)<1100;
   s.fx=s.fx.filter(f=>T-f.start<f.life);
-  for(const z of s.zones){if(!near(z)||(z.kind==='mine'||z.kind==='trap')&&!ally&&Math.hypot(z.x-viewer.x,z.y-viewer.y)>420)continue;ctx.save();((OWNER[id]||OWNER[u.hero])?.zone?.[z.kind]||ZONE[z.kind])?.(ctx,z,T,c,ally,u);ctx.restore()}
+  for(const z of s.zones){if(!near(z)||(z.kind==='mine'||z.kind==='trap')&&!z.open&&!ally&&Math.hypot(z.x-viewer.x,z.y-viewer.y)>420)continue;ctx.save();((OWNER[id]||OWNER[u.hero])?.zone?.[z.kind]||ZONE[z.kind])?.(ctx,z,T,c,ally,u);ctx.restore()}
   if(seen||!alive(u))for(const f of s.fx){if(!seen&&!near(f.x===undefined?u:f))continue;const draw=(FXX[id]||FXX[u.hero])?.[f.kind]||FX[f.kind];if(!draw)continue;ctx.save();draw(ctx,f,(T-f.start)/f.life,c,u,FX);ctx.restore()}
   if(alive(u))(OWNER[id]||OWNER[u.hero])?.over?.(ctx,u,s,T,{id,near,seen,ally,alive,viewer,c,units})}
   // 目标身上的层数和标记

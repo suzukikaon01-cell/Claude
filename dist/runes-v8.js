@@ -47,6 +47,7 @@ const PRESETS=window.RUNE_PRESETS_V22={
  ezreal:['PressTheAttack','PresenceOfMind','LegendAlacrity','CutDown','CashBack','CosmicInsight',AS],
  // 两人的出手节奏固定，推荐技能急速和自适应属性，避免浪费攻速碎片。
  vendetta:['Conqueror','Triumph','LegendHaste','LastStand','BonePlating','Overgrowth',AD],
+ peashooter:['LethalTempo','Triumph','LegendAlacrity','CutDown','AbsoluteFocus','GatheringStorm',AS],
  anran:['PressTheAttack','Triumph','LegendHaste','CoupDeGrace','SuddenImpact','TreasureHunter',AD],
  dmon:['GraspOfTheUndying','Demolish','SecondWind','Overgrowth','Triumph','LastStand',AS],
  tracer:['PressTheAttack','Triumph','LegendAlacrity','CoupDeGrace','SuddenImpact','TreasureHunter',AS],

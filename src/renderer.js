@@ -142,6 +142,7 @@ window.Rift3D={create(canvas,map,paths){
   }
   else if(u.type==='monster'&&u.monsterId){let d=window.MONSTERS_V14.find(d=>d.id===u.monsterId);foot(root,d.radius*1.08);data.monsterRig=createMonsterModel(d);body.add(data.monsterRig.group);data.baseScale=1;}
   else if(u.type==='monster'){mesh(body,new THREE.IcosahedronGeometry(30,1),u.color||'#809a88',0,30,0);data.baseScale=1.3;}
+  else if(u.plant&&window.PlantModelsV28){data.plantRig=PlantModelsV28.build(u,THREE);body.add(data.plantRig.group);data.baseScale=1;}
   else if(u.tentacle){
    let G=data.tentacleRig=new THREE.Group();body.add(G);data.tentacleSegs=[];
    let mat=new THREE.MeshStandardMaterial({color:"#5dffa0",emissive:"#22c46e",emissiveIntensity:.55,transparent:true,opacity:.55,depthWrite:false,roughness:.3,metalness:.05,flatShading:true});
@@ -282,7 +283,7 @@ function applyContact(m,u,time,lift){if(u.hero==='dio'){applyDioContact(m,u,time
     m.bombGlow.material.opacity=Math.min(.95,.35+.6*k*blink);
     m.bombGlow.material.color.setRGB(1,.1+.8*k*k,.2+.7*k*k);
     m.bombGlow.scale.setScalar(1+.35*k+.08*Math.sin(time*12));m.root.scale.multiplyScalar(1-.38*k);
-   }else if(u.tentacle&&m.tentacleSegs){let A=u.slamAnim,sg=m.tentacleSegs,n=sg.length,sc=m.root.scale.x||1,phi=0,len=130,ang=A?.angle??u.angle??0,curl=1,t=time,R=A?.length||650;if(A){let dt=t-A.at;if(t<A.at){let w=Math.min(1,Math.max(0,(t-A.start)/Math.max(.05,A.at-A.start)));curl=1-w,len=130+170*w,phi=-.5*w}else if(dt<.12){let k=dt/.12;curl=0,len=300+(R-300)*k,phi=-.5+(Math.PI/2+.5)*k*k}else if(dt<.62){let k=(dt-.12)/.5;curl=k,len=R+(130-R)*k,phi=Math.PI/2*(1-k)}}for(let k=0;k<n;k++){let f=k/(n-1),s=len*f/sc,q=phi*(.5+.5*f),hx=Math.sin(q)*s,hy=Math.cos(q)*s+6,sw=t*1.4+u.x*.01,cx=Math.cos(f*5.5+sw)*f*22*curl,cz=Math.sin(f*5.5+sw)*f*22*curl,cy=hy*(1-curl)+(6+f*80+Math.sin(sw*1.3+f*3)*4)*curl;sg[k].position.set(Math.cos(ang)*hx*(1-curl)+cx,cy,Math.sin(ang)*hx*(1-curl)+cz),sg[k].scale.setScalar(1+1.8*(1-curl)*Math.min(1,len/R))}}
+   }else if(m.plantRig)m.plantRig.tick(u,time);else if(u.tentacle&&m.tentacleSegs){let A=u.slamAnim,sg=m.tentacleSegs,n=sg.length,sc=m.root.scale.x||1,phi=0,len=130,ang=A?.angle??u.angle??0,curl=1,t=time,R=A?.length||650;if(A){let dt=t-A.at;if(t<A.at){let w=Math.min(1,Math.max(0,(t-A.start)/Math.max(.05,A.at-A.start)));curl=1-w,len=130+170*w,phi=-.5*w}else if(dt<.12){let k=dt/.12;curl=0,len=300+(R-300)*k,phi=-.5+(Math.PI/2+.5)*k*k}else if(dt<.62){let k=(dt-.12)/.5;curl=k,len=R+(130-R)*k,phi=Math.PI/2*(1-k)}}for(let k=0;k<n;k++){let f=k/(n-1),s=len*f/sc,q=phi*(.5+.5*f),hx=Math.sin(q)*s,hy=Math.cos(q)*s+6,sw=t*1.4+u.x*.01,cx=Math.cos(f*5.5+sw)*f*22*curl,cz=Math.sin(f*5.5+sw)*f*22*curl,cy=hy*(1-curl)+(6+f*80+Math.sin(sw*1.3+f*3)*4)*curl;sg[k].position.set(Math.cos(ang)*hx*(1-curl)+cx,cy,Math.sin(ang)*hx*(1-curl)+cz),sg[k].scale.setScalar(1+1.8*(1-curl)*Math.min(1,len/R))}}
    else if(u.type==='minion'){m.body.rotation.y=-u.angle-Math.PI/2;let a=animation.attackAmount(u.attackTimeline,time);if(m.weapon)m.weapon.rotation.x=a*1.5;m.body.position.y=moving?Math.abs(Math.sin(time*9+u.id)):0;}
    else if(u.type==='monster'){if(m.monsterRig)animateMonster(m.monsterRig,u,time);else m.body.rotation.y=-u.angle-Math.PI/2;}
    applyContact(m,u,time,lift);if(u.type==='hero'&&!u.bombVisual){

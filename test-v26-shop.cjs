@@ -88,7 +88,7 @@ test('upgrade a carried component first, then finish rather than starting a seco
  assert.deepEqual([...p.items],['heartsteel']);p.gold=9999;
  assert.deepEqual(show().map(x=>x.id),[I.recommended(p.hero)[1]]);
 });
-test('all 37 heroes can finish the first recommended item without wasting any gold',()=>{
+test('all 38 heroes can finish the first recommended item without wasting any gold',()=>{
  const {h,p,I,show}=setup();
  for(const hero of Object.keys(h.C.heroes)){
   p.hero=hero;p.items=[];p.gold=0;p.reservedItem=null;

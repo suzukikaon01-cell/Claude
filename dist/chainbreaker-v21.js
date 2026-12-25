@@ -471,6 +471,7 @@ window.installChainbreaker=function(m,env){
   },
   bonusAS(u){return (charges(u)>0?P.P.bonus_as:0)+(transformed(u)?m.heroHooks.claude.bonusAS(u):0)},
   canMove(u){if(core.chainCasting(u)||u.hovState?.judgement)return false;if(active(u)?.hero==='sett'&&u.championState?.slam)return false;return delegate(u,'canMove')},
+  moveScale(u){return delegate(u,'moveScale')??1},
   reduceDamage(u,value,...args){return delegate(u,'reduceDamage',value,...args)??value},
   beforeAttack(u){return canAct(u)},
   isMelee(u){return !transformed(u)&&!pilot(u)},

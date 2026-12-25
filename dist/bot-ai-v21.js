@@ -46,7 +46,7 @@ window.createBotAI=function(m,env){
  function aaDps(u,t){let as=m.effectiveAS?.(u)||u.attackSpeed||.7,crit=1+(u.crit||0)*((window.ChampionRules?.critBase?.(u)??C.baseCritMultiplier??1.75)-1);return u.attack*as*crit*mit(u,t,'physical')*(u.hero==='tracer'?.8:u.hero==='cassidy'?PR('cassidy').P.aa_ad_ratio:1)}
  if(m.v22&&window.BOT_V22){Object.assign(EST,BOT_V22.est(m))}
  const cdOf=(u,i)=>m.abilityCooldownRemaining(u,i);
- function canPay(u,i){let cost=at(u.skills[i].mana,u.skillRanks[i]);return !u.maxMana||u.resourceType==='ENERGY'||(u.mp??0)>=(cost||0)}
+ function canPay(u,i){if(C.heroes[u.hero]?.resource&&(u.energy||0)+1e-6<at(PR(u.hero)['QWER'[i]]?.energy_cost,u.skillRanks[i]))return false;/* 豌豆射手的阳光不会自己恢复 */let cost=at(u.skills[i].mana,u.skillRanks[i]);return !u.maxMana||u.resourceType==='ENERGY'||(u.mp??0)>=(cost||0)}
  function burst(u,t,seconds=2.5){let total=aaDps(u,t)*seconds;for(let i=0;i<4;i++)if(u.skillRanks[i]>0&&cdOf(u,i)<=.3&&canPay(u,i))total+=dmg(u,i,t);return total}
  // ---------- 预判 ----------
  function lead(u,t,{speed=0,delay=0,exact=false}={}){let k=level(u),v=vel(t),p={x:t.x,y:t.y},hold=still(t);for(let n=0;n<3;n++){let time=Math.max(0,delay+(speed?dist(u,p)/speed:0)-hold);p={x:t.x+v.vx*time*k.lead,y:t.y+v.vy*time*k.lead}}
@@ -458,6 +458,8 @@ window.createBotAI=function(m,env){
   return position(c)}
  // 没有对手时的收尾：关闭持续技能
  function idle(u){sync(u);let z=u.v11State;if(u.hero==='zarya'&&z?.laser)m.zarya?.stopLaser?.(u);if(u.hero==='dva'&&z?.matrix&&now()-(brain(u).matrixAt||0)>.3)env.cast(u,1,u);let s=u.hovState;if(u.hero==='herrscher_of_the_void'&&s?.mode)env.cast(u,0,u);let x=u.xuefengState;if(u.hero==='xuefeng'){if(x?.eActive)env.cast(u,2,u);else if(!x?.action&&u.hp<u.maxHp*.6&&u.skillRanks[1]&&u.cd[1]<=0)env.cast(u,1,u)}if(u.hero==='claude'&&u.claudeState?.deployed)env.cast(u,2,u)}
+ // 没有对手时顺路去做的事（豌豆射手捡阳光）：返回要走去的位置
+ const stroll=u=>H[u.hero]?.stroll?.(u)||null;
  // 被控时净化：等级够高才会用
  function cleanse(u){let S=env.summoners;if(!S||level(u).r<4||!u.summoners?.includes('cleanse')||S.cooldown(u,'cleanse')>0)return;if((u.stun>.5||u.root>.7)&&near(u,650,u.team).length)S.cast(u,'cleanse')}
  // 没有敌人时安娜给残血队友打治疗枪
@@ -469,5 +471,5 @@ window.createBotAI=function(m,env){
  // 目标选择：能击杀的 > 打得到的残血 > 近的；尽量不频繁换人
  function score(u,v){let d=dist(u,v),r=m.attackRange(u)+(v.radius||22),s=-d*.9;if(d<=r+30)s+=220;let k=burst(u,v,1.6)/Math.max(1,ehp(v));s+=Math.min(1.2,k)*380;s+=(1-v.hp/v.maxHp)*160;if(v===brain(u).focus)s+=130;if(v.sleep>0)s-=300;if(v.invulnerable>0)s-=500;return s}
  function pickHero(u,list){let v=list.map(v=>({v,s:score(u,v)})).sort((a,b)=>b.s-a.s)[0]?.v||null;brain(u).focus=v;return v}
- return{escapeStep,inside,fight,skills,idle,dodge,cleanse,support,farmFirst,pickHero,threats,assess,heroes:H,brain,lead,sure,dmg,level}};
+ return{escapeStep,inside,fight,skills,idle,stroll,dodge,cleanse,support,farmFirst,pickHero,threats,assess,heroes:H,brain,lead,sure,dmg,level}};
 })();
