@@ -137,7 +137,7 @@ window.installGreatSword=function(m,env){
   // 伤害在下一刻结算，避免在对方伤害结算途中递归。
   s.pendingOffset={target:source,damage:dmg,at:now(),event:o.event,life:source._life||0};
   u.cd[1]=Math.max(Math.min(u.cd[1]||0,g.min_cooldown),(u.cd[1]||0)-g.offset_cd_reduction);s.crossUntil=now()+g.offset_followup_window;o.end=now()+.15;o.swung=true;fx(u,'offset',u,{angle:o.angle,life:.5});env.ring?.(u.x,u.y,60,'#ffcf8a',.3)}
- function tickOffset(u,dt){let s=S(u),o=s.offset;if(s.pendingOffset){let q=s.pendingOffset;s.pendingOffset=null;let t=q.target;if(alive(t)&&(t._life||0)===q.life){if(hit(u,t,q.damage,q.event,'offset',1)&&alive(t)){let a=Math.atan2(t.y-u.y,t.x-u.x),to={x:t.x+Math.cos(a)*P.W.offset_knockback,y:t.y+Math.sin(a)*P.W.offset_knockback};core.startDisplacement(t,core.safePoint?core.safePoint(t,to,t.radius||22):to,{type:'KNOCKBACK',duration:.2,source:u,abilityId:1})}}}
+ function tickOffset(u,dt){let s=S(u),o=s.offset;if(s.pendingOffset){let q=s.pendingOffset;s.pendingOffset=null;let t=q.target;if(alive(t)&&(t._life||0)===q.life){if(hit(u,t,q.damage,q.event,'offset',1)&&alive(t)){let a=Math.atan2(t.y-u.y,t.x-u.x),to={x:t.x+Math.cos(a)*P.W.offset_knockback,y:t.y+Math.sin(a)*P.W.offset_knockback};core.startDisplacement(t,core.safePoint?core.safePoint(t,to,t.radius||22,{forced:true}):to,{type:'KNOCKBACK',duration:.2,source:u,abilityId:1})}}}
   if(!o)return;if(!o.swung){turn(u,o,dt);if(now()+eps>=o.readyEnd){o.swung=true;let g=P.W;s.swing={start:now(),kind:'W',angle:o.angle,range:g.attack_range,width:g.attack_width,base:at(g.damage,u,1)+g.bonus_ad_ratio*bonusAD(u),hits:[{at:now(),idx:'w'}],end:now()+g.recovery,event:o.event};s.offset=null;return}}
   if(o.success&&now()>=o.end)s.offset=null}
 

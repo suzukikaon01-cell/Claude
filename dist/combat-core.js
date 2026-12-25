@@ -69,9 +69,9 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
   function drain(u,execute){let c=inputs.get(u.id);if(!c)return;if(c.expires+1e-9<now()||!live(u)){inputs.delete(u.id);return}if(execute(c))inputs.delete(u.id)}
   // V21 穿墙位移：落点在墙内时，沿施放方向找到墙的入口与出口；若已越过墙体厚度的 2/3，则落到墙的另一侧。
   // 出口必须在地图内（边界墙没有出口，因此不可能位移出分路范围）。
-  function crossThrough(from,end,radius){let dx=end.x-from.x,dy=end.y-from.y,len=Math.hypot(dx,dy);if(len<1)return null;let ux=dx/len,uy=dy/len,step=6,entry=null;
-   for(let d=0;d<=len;d+=step){if(env.blocked(from.x+ux*d,from.y+uy*d,radius)){entry=d;break}}if(entry===null)return null;
-   for(let d=len;d<=len+1600;d+=step){let x=from.x+ux*d,y=from.y+uy*d;if(x<radius||y<radius||x>GAME_CONFIG.world-radius||y>GAME_CONFIG.world-radius)return null;if(!env.blocked(x,y,radius)){let thickness=d-entry;return len-entry>=thickness*2/3?{x,y}:null}}return null}
+  function crossThrough(from,end,radius,ghost=false){let dx=end.x-from.x,dy=end.y-from.y,len=Math.hypot(dx,dy);if(len<1)return null;let ux=dx/len,uy=dy/len,step=6,entry=null;
+   for(let d=0;d<=len;d+=step){if(env.blocked(from.x+ux*d,from.y+uy*d,radius,ghost)){entry=d;break}}if(entry===null)return null;
+   for(let d=len;d<=len+1600;d+=step){let x=from.x+ux*d,y=from.y+uy*d;if(x<radius||y<radius||x>GAME_CONFIG.world-radius||y>GAME_CONFIG.world-radius)return null;if(!env.blocked(x,y,radius,ghost)){let thickness=d-entry;return len-entry>=thickness*2/3?{x,y}:null}}return null}
   // ── 站得住的位置 ── 英雄的体型：机甲 35，其余 22。位移落点和走路用同一个半径，否则会停在自己走不出来的地方。
   const bodyRadius=u=>u.radius||22,isHero=u=>u?.type==='hero';
   // 机甲体型大，有的小角落站得下却走不出来：从这里能走到的 20 码格子不到 150 个就不算能站
@@ -80,7 +80,9 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
   function nearestStand(p,r,max=900){if(standable(p,r))return{x:p.x,y:p.y};for(let d=4;d<=max;d+=d<64?4:16)for(let i=0;i<32;i++){let a=i*Math.PI/16,q={x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d};if(standable(q,r))return q}return null}
   // 把英雄挪到离脚下最近的、自己体型站得住的位置；本来就站得住则不动
   function settle(u,fallback=null){if(!isHero(u))return false;let q=nearestStand(u,bodyRadius(u))||fallback;if(!q||q.x===u.x&&q.y===u.y)return false;u.x=q.x;u.y=q.y;u.navKey=null;u.navPath=null;spatial.update(u);return true}
-  function safePoint(from,to,radius=22,{crossWalls=false}={}){if(!to||!Number.isFinite(to.x)||!Number.isFinite(to.y))return{x:from.x,y:from.y};if(isHero(from)&&radius>=20){radius=Math.max(radius,bodyRadius(from));if(env.blocked(from.x,from.y,radius))from=nearestStand(from,radius)||from/* 起点已经在墙里：先算到墙外再走 */}let end={x:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.x)),y:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.y))};if(crossWalls&&env.clipNexus)end=env.clipNexus(from,end,radius);let length=Math.hypot(end.x-from.x,end.y-from.y),steps=Math.max(1,Math.ceil(length/8)),last={x:from.x,y:from.y};if(crossWalls){if(!env.blocked(end.x,end.y,radius))return end;/* 机甲：普通体型能落的地方，挪到旁边机甲站得下的位置，不因为体型大就翻不过去 */if(isHero(from)&&radius>22){let slim=env.blocked(end.x,end.y,22)?crossThrough(from,end,22):end,q=slim&&nearestStand(slim,radius,80);if(q)return q}let through=crossThrough(from,end,radius);if(through)return through}for(let i=1;i<=steps;i++){let p={x:from.x+(end.x-from.x)*i/steps,y:from.y+(end.y-from.y)*i/steps};if(env.blocked(p.x,p.y,radius))break;last=p}return last}
+  // 水晶（主水晶、召唤水晶）挡走路，不挡位移技能：冲刺、跳跃、闪现照直穿过去，终点压在水晶上时挪到最近的可站位置。
+  // forced：被别人击退、牵引，水晶照旧挡住。transit：只算途中的一步，停在水晶里也不挪，等位移结束再确认落脚点
+  function safePoint(from,to,radius=22,{crossWalls=false,forced=false,transit=false}={}){const ghost=!forced;if(!to||!Number.isFinite(to.x)||!Number.isFinite(to.y))return{x:from.x,y:from.y};if(isHero(from)&&radius>=20){radius=Math.max(radius,bodyRadius(from));if(env.blocked(from.x,from.y,radius,ghost))from=nearestStand(from,radius)||from/* 起点已经在墙里：先算到墙外再走 */}let end={x:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.x)),y:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.y))};const out=p=>ghost&&!transit&&env.blocked(p.x,p.y,radius)&&nearestStand(p,radius)||p;let length=Math.hypot(end.x-from.x,end.y-from.y),steps=Math.max(1,Math.ceil(length/8)),last={x:from.x,y:from.y};if(crossWalls){if(!env.blocked(end.x,end.y,radius,ghost))return out(end);/* 机甲：普通体型能落的地方，挪到旁边机甲站得下的位置，不因为体型大就翻不过去 */if(isHero(from)&&radius>22){let slim=env.blocked(end.x,end.y,22,ghost)?crossThrough(from,end,22,ghost):end,q=slim&&nearestStand(slim,radius,80);if(q)return q}let through=crossThrough(from,end,radius,ghost);if(through)return out(through)}for(let i=1;i<=steps;i++){let p={x:from.x+(end.x-from.x)*i/steps,y:from.y+(end.y-from.y)*i/steps};if(env.blocked(p.x,p.y,radius,ghost))break;last=p}return out(last)}
   function wallOffset(w,at=now()){let t=w.travel,age=Math.max(0,Math.min(t.duration,t.duration-(w.until-at)));return age<t.fast?t.far*age/t.fast:t.far+t.drift*(age-t.fast)/Math.max(.001,t.duration-t.fast)}
    // 会移动的拦截墙（亚索W）：碰撞和绘制都用这里算出的位置
    function placeWall(w){if(!w.travel)return w;let t=w.travel,o=wallOffset(w),x=t.ox+Math.cos(t.angle)*o,y=t.oy+Math.sin(t.angle)*o,dx=-Math.sin(t.angle)*t.half,dy=Math.cos(t.angle)*t.half;w.a={x:x-dx,y:y-dy};w.b={x:x+dx,y:y+dy};return w}
@@ -88,7 +90,7 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
   function startDisplacement(u,to,{type='DASH',duration=.2,source=u,abilityId=null}={}){
    if(!live(u)||u.committedDash||!['DASH','BLINK','LEAP','KNOCKBACK','PULL','FORCED_MOVEMENT'].includes(type))return false;
    let voluntary=['DASH','BLINK','LEAP'].includes(type);if(!voluntary&&dodged(u,source))return false;if(!voluntary&&(u.hero==='longsword_hunter'||source!==u&&source?.team!==u.team)&&(statuses(u,'CC_IMMUNITY').length||u.ccImmune>0))return false;if(!voluntary&&source!==u&&source?.team!==u.team&&env.blockAbility?.(source,u,{event:source.activeCastEvent,abilityId}))return false;if(voluntary&&(chainCasting(u)||u.hovState?.judgement||hardLocked(u)||u.root>0&&!(type==='BLINK'&&onlyGravityRoot(u))))return false;if(voluntary&&(u.groundedUntil||0)>now())return false;/* V21：被闪光弹命中后禁止一切主动位移（技能、闪现、传送、雪球、装备/符文位移） */
-   let end=safePoint(u,to,22,{crossWalls:type==='BLINK'||type==='LEAP'});
+   let end=safePoint(u,to,22,{crossWalls:type==='BLINK'||type==='LEAP',forced:!voluntary});
    if(type==='BLINK'||duration<=0){u.x=end.x;u.y=end.y;spatial.update(u);settle(u);return true}
    u.displacement={type,sourceId:source?.id,abilityId,startTime:now(),endTime:now()+duration,from:{x:u.x,y:u.y},to:end};return true;
   }
@@ -113,7 +115,7 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
    if(locked)u.displacement=locked;
    const f=Math.min(1,(now()-m.startTime)/(m.endTime-m.startTime));
    const p={x:m.from.x+(m.to.x-m.from.x)*f,y:m.from.y+(m.to.y-m.from.y)*f};
-   const safe=m.type==='LEAP'?p:safePoint(u,p);u.x=safe.x;u.y=safe.y;spatial.update(u);
+   const safe=m.type==='LEAP'?p:safePoint(u,p,22,m.type==='DASH'?{transit:true}:{forced:true});u.x=safe.x;u.y=safe.y;spatial.update(u);
    if(f>=1){u.committedDash=null;u.displacement=null;settle(u,m.from);u.offGround=null;return m}
   }
   function stats(){return{events:history.length,queuedEvents:queue.length-head,observerErrors:errors,bufferedInputs:inputs.size,spatialCells:spatial.used.length,spatialVisited:spatial.visited,pooledProjectiles:pool.free.length,projectilesCreated:pool.created,projectilesReused:pool.reused}}
