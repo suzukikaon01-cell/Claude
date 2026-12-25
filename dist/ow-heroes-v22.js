@@ -18,7 +18,7 @@ dmon:{name:'D.Mon',title:'MEKA 野兽',role:'近战坦克',kind:'TANK',res:'NONE
   strike_cooldown:[7,6.5,6,5.5,5],range:5*M,width:120,dash_time:.2,damage:[50,75,100,125,150],ad_ratio:[.75,.75,.75,.75,.75],bonus_hp_ratio:[.05,.05,.05,.05,.05],lifesteal:1.25,lifesteal_minor:.25,knockback:3*M,knockback_time:.25},
  E:{cooldown:[1,1,1,1,1],fuel:100,drain:30,regen:[15,17,19,21,23],regen_delay:1,/* 泉水里、有蓝 Buff 时每秒额外恢复，推进时也恢复 */fountain_regen:50,blue_regen:10,open:12,speed:[.5,.55,.6,.65,.7],burst:1.55,burst_time:.28,minimum:.2},
  R:{cooldown:[110,95,80],range:20*M,cone:rad(180),turn:rad(70),windup:1.6,slow_self:.3,damage:[120,240,360],ad_ratio:[1,1,1],bonus_hp_ratio:[.05,.05,.05],
-  shield:[200,300,400],shield_bonus_hp:.1,shield_hit:[50,75,100],shield_hit_bonus_hp:.05,shield_hold:3,shield_decay:3,amp:[.2,.25,.3],amp_duration:5,slow:.5,slow_duration:2.5},
+  shield:[200,300,400],shield_bonus_hp:.1,shield_hit:[50,75,100],shield_hit_bonus_hp:.05,shield_hold:3,shield_decay:3,amp:[.05,.1,.15],amp_duration:5,slow:.5,slow_duration:2.5},
  passive:['弹射！','机甲被摧毁时弹出驾驶员继续作战，充能满后重新召唤机甲。'],
  skills:[['聚变连射','连','self',{fixedCd:false}],['能量屏障','盾','direction',{range:'range',width:'width'}],['推进器','推','self',{fixedCd:true}],['极限突破','破','direction',{range:'range',cone:'cone',windup:1.6}]],dashes:[]}
 };
