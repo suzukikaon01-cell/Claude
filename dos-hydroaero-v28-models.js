@@ -78,6 +78,9 @@ const fx={
  // 扇形寒气
  chill(ctx,f,k){ctx.translate(f.x,f.y);ctx.rotate(f.a);ctx.globalAlpha=1-k;const r=f.r*eo(k*2),g=ctx.createRadialGradient?.(0,0,8,0,0,r+10);if(g){g.addColorStop(0,rgba(FOAM,.75));g.addColorStop(1,rgba(AQUA,0));ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r+10,-f.cone/2-.1,f.cone/2+.1);ctx.closePath();ctx.fill()}},
  chip(ctx,f,k){ctx.translate(f.x,f.y);ctx.globalAlpha=1-k;for(let j=0;j<6;j++){const a=f.a-1.1+j*.44,r=12+30*eo(k*1.5);ctx.save();ctx.translate(Math.cos(a)*r,Math.sin(a)*r-10*bell(k));ctx.rotate(a+k*4+j);poly(ctx,[[-6,0],[0,-3.4],[8,0],[0,3.4]],j%2?ICE:FOAM,'rgba(40,120,160,.6)',1);ctx.restore()}},
+ // 雷 / 冰落在水面上的那一下
+ surge(ctx,f,k){ctx.translate(f.x,f.y);const a=1-k,q=Math.floor(k*9);glowDisk(ctx,0,0,f.r*(1+k),VOLT,.55*a);circle(ctx,0,0,f.r*eo(k*1.8),null,rgba(HOT,.9*a),6*a+1);for(let j=0;j<8;j++){const b=j*TAU/8+q*.4;volt(ctx,0,0,Math.cos(b)*f.r*(.5+k),Math.sin(b)*f.r*(.5+k),2.6*a+.4,q+j*3,a,12)}},
+ glaze(ctx,f,k){ctx.translate(f.x,f.y);const a=1-k,r=f.r*eo(k*1.8);circle(ctx,0,0,r,rgba(ICE,.4*a),rgba(FOAM,.95*a),6*a+1);for(let j=0;j<10;j++){const b=j*TAU/10,c=Math.cos(b),s=Math.sin(b),l=26*bell(k);poly(ctx,[[c*r*.7-s*6,s*r*.7+c*6],[c*r*.7,s*r*.7-l-8],[c*r*.7+s*6,s*r*.7-c*6]],j%2?FOAM:'#8fdcf7','rgba(30,104,148,.7)',1.3)}},
  // 冰冻：六棱冰簇从脚下冒出来
  freeze(ctx,f,k){ctx.translate(f.x,f.y);ctx.globalAlpha=1-k;const r=f.r*(1+.6*eo(k*1.6));circle(ctx,0,0,r,rgba(ICE,.3*(1-k)),FOAM,5*(1-k)+1);for(let j=0;j<8;j++){const a=j*TAU/8+.2,c=Math.cos(a),s=Math.sin(a),l=r*(.5+.35*(j%2));poly(ctx,[[c*r*.7-s*5,s*r*.7+c*5],[c*(r*.7+l),s*(r*.7+l)],[c*r*.7+s*5,s*r*.7-c*5]],j%2?FOAM:'#8fdcf7','rgba(30,104,148,.7)',1.4)}},
  // 电晕：往外炸的电弧
@@ -89,11 +92,36 @@ const fx={
  strike(ctx,f,k){const a=1-k,h=f.idle?190:300,q=Math.floor(f.seed*3+k*5),x0=f.x+34*Math.sin(f.seed*2.3);if(k<.75)volt(ctx,x0,f.y-h,f.x,f.y,(f.idle?3:6.4)*a+.6,q,Math.min(1,a*1.4),f.idle?10:17);if(!f.idle&&k<.5)volt(ctx,mix(x0,f.x,.45),f.y-h*.55,f.x+44*Math.cos(f.seed),f.y-h*.2,2.4*a,q+3,a*.8,9);ctx.save();ctx.translate(f.x,f.y);ctx.scale(1,.62);circle(ctx,0,0,f.r*(.6+1.1*eo(k*1.8)),rgba(VOLT,.35*a),rgba(HOT,.95*a),5*a+1);ctx.restore();glowDisk(ctx,f.x,f.y,f.r*2,f.idle?'#8fd0ff':VOLT,.6*a)}
 };
 const rim=(ctx,r,c,T,w=3)=>{ctx.setLineDash?.([18,12]);ctx.lineDashOffset=-T*26;circle(ctx,0,0,r,null,c,w);ctx.setLineDash?.([])};
+// 不规则的水洼边
+const pond=(ctx,r,seed)=>{ctx.beginPath();for(let j=0;j<=28;j++){const a=j*TAU/28,q=r*(.97+.022*Math.sin(seed*2.1+j*1.35)+.014*Math.sin(seed+j*2.7));ctx[j?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}ctx.closePath()};
+/* 水面效果的公共画法：每片水从入口往外铺，只画已经走到的部分。水洼按圆裁，河道按路程取一段粗线，再按离入口的距离裁；和结算是同一个形状。
+ * fill 收到“把当前这块涂满”的函数；deco 收到散布在水面上的固定点，用来画电弧和裂纹 */
+function flow(ctx,z,T,fill,deco,edge){const left=z.until-T;if(z.done||left<=0||!z.seeds)return;const P=GAME_CONFIG.heroParams.hydroaero.P,map=GAME_CONFIG.map,V=window.HydroaeroV28,f=Math.min((T-z.start)*P.flow,z.reach),fade=Math.min(1,left/.5);
+ for(const q of z.seeds){const l=f-q.d;if(!q.on||l<=2||z.kind==='volt'&&T>=q.e)continue;ctx.save();ctx.globalAlpha=fade;const pts=[],near=o=>Math.hypot(o.x-q.x,o.y-q.y)<l-30;
+  if(q.r){ctx.beginPath();ctx.arc(q.ox,q.oy,q.r*.985,0,TAU);ctx.clip();fill(()=>{ctx.beginPath();ctx.arc(q.x,q.y,l,0,TAU);ctx.fill()});for(let j=0;j<26;j++){const a=j*2.39996,d=q.r*.93*Math.sqrt((j+.5)/26),o={x:q.ox+Math.cos(a)*d,y:q.oy+Math.sin(a)*d,k:j+z.id};if(near(o))pts.push(o)}}
+  else{const C=V.course(map);if(!C){ctx.restore();continue}const[from,to]=C.parts[q.k],lo=Math.max(from,q.s-Math.min(l,q.back??1e9)),hi=Math.min(to,q.s+Math.min(l,q.fore??1e9)),cut=C.cuts[q.k];
+   // 水边是直线：越过它的部分裁掉
+   if(cut){const L=4000,{x,y,nx,ny}=cut;ctx.beginPath();ctx.moveTo(x-ny*L,y+nx*L);ctx.lineTo(x+ny*L,y-nx*L);ctx.lineTo(x+ny*L-nx*L,y-nx*L-ny*L);ctx.lineTo(x-ny*L-nx*L,y+nx*L-ny*L);ctx.closePath();ctx.clip()}
+   ctx.beginPath();ctx.arc(q.x,q.y,l,0,TAU);ctx.clip();
+   fill(()=>{ctx.lineWidth=C.half*2;ctx.lineCap='butt';ctx.lineJoin='round';const a=V.onRiver(map,lo),b=V.onRiver(map,hi);ctx.beginPath();ctx.moveTo(a.x,a.y);for(let i=0;i<C.s.length;i++)if(C.s[i]>lo&&C.s[i]<hi)ctx.lineTo(C.r[i].x,C.r[i].y);ctx.lineTo(b.x,b.y);ctx.stroke();});
+   // 两岸亮边：靠它看清哪里算水面
+   ctx.strokeStyle=rgba(edge,.75);ctx.lineWidth=5;for(const side of[-1,1]){ctx.beginPath();for(let s=lo,i=0;s<=hi;s+=90,i++){const o=V.onRiver(map,s),n=V.onRiver(map,s+6),b=V.onRiver(map,s-6),a=Math.atan2(n.y-b.y,n.x-b.x)+Math.PI/2;ctx[i?'lineTo':'moveTo'](o.x+Math.cos(a)*C.half*.985*side,o.y+Math.sin(a)*C.half*.985*side)}ctx.stroke()}if(cut){const e=C.half*.985/Math.cos(map.riverSkew||0);ctx.beginPath();ctx.moveTo(cut.x-cut.ny*e-cut.nx*4,cut.y+cut.nx*e-cut.ny*4);ctx.lineTo(cut.x+cut.ny*e-cut.nx*4,cut.y-cut.nx*e-cut.ny*4);ctx.stroke()}
+   for(let s=Math.ceil(lo/62);s<=Math.floor(hi/62);s++){const o=V.onRiver(map,s*62),n=V.onRiver(map,s*62+8),a=Math.atan2(n.y-o.y,n.x-o.x)+Math.PI/2,w=C.half*.92*Math.sin(s*2.17+s*s*.61);const v={x:o.x+Math.cos(a)*w,y:o.y+Math.sin(a)*w,k:s};if(near(v)&&V.beyond(C,q.k,v)<0)pts.push(v)}}
+  deco(pts,fade);if(f<z.reach){ctx.globalAlpha=fade*.8;if(q.r)circle(ctx,q.x,q.y,l-6,null,rgba(edge,.9),10);else{
+   // 最前沿那圈只画在水里的部分，不画到岸上
+   ctx.strokeStyle=rgba(edge,.9);ctx.lineWidth=10;ctx.beginPath();let pen=false;for(let j=0;j<=72;j++){const a=j*TAU/72,o={x:q.x+Math.cos(a)*(l-6),y:q.y+Math.sin(a)*(l-6)},A=V.along(map,o,q.k),wet=A?.wet;if(wet)ctx[pen?'lineTo':'moveTo'](o.x,o.y);pen=wet}ctx.stroke()}}ctx.restore()}}
 const zone={
- // 雨：一片积水，涟漪一圈圈散开，斜雨丝不停落下
- rain(ctx,z,T,c,ally){if(z.done)return;const k=eo((T-z.start)/.25),a=Math.min(1,Math.max(0,z.until+.35-T)/.4),r=z.r;ctx.translate(z.x,z.y);ctx.globalAlpha=a;const g=ctx.createRadialGradient?.(0,0,r*.1,0,0,r);if(g){g.addColorStop(0,'rgba(70,170,220,.34)');g.addColorStop(.8,'rgba(46,130,190,.26)');g.addColorStop(1,'rgba(46,130,190,.08)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r*k,0,TAU);ctx.fill()}rim(ctx,r*k,ally?rgba(AQUA,.9):rgba(FOE,.85),T);
-  for(let i=0;i<9;i++){const q=(T*.9+i*.37)%1,b=i*2.4+Math.floor(T*.9+i*.37)*1.7,d=r*(.18+.68*((i*53%17)/17));ctx.save();ctx.translate(Math.cos(b)*d,Math.sin(b)*d);ctx.scale(1,.55);circle(ctx,0,0,3+20*q,null,rgba(FOAM,.75*(1-q)),2);ctx.restore()}
-  ctx.lineCap='round';for(let i=0;i<34;i++){const q=(T*2.3+i*.283)%1,n=Math.floor(T*2.3+i*.283),b=(i*2.399+n*.9)%TAU,d=r*.95*Math.sqrt(((i*37+n*13)%97)/97),x=Math.cos(b)*d,y=Math.sin(b)*d,h=150*(1-q);ctx.strokeStyle=rgba(i%3?AQUA:FOAM,.75*Math.min(1,q*3));ctx.lineWidth=i%3?2:2.6;ctx.beginPath();ctx.moveTo(x+h*.16,y-h-26);ctx.lineTo(x+h*.16-4,y-h);ctx.stroke()}},
+ // 积水：雨停之后还留一会儿，水面有反光和缓慢的涟漪
+ puddle(ctx,z,T){const left=z.until-T;if(z.done||left<=0)return;const k=eo((T-z.start)/.5),a=Math.min(1,left/.8),r=z.r;ctx.translate(z.x,z.y);ctx.globalAlpha=a;pond(ctx,r*k,z.id);const g=ctx.createRadialGradient?.(0,0,r*.1,0,0,r);if(g){g.addColorStop(0,'rgba(70,170,220,.34)');g.addColorStop(.8,'rgba(46,130,190,.3)');g.addColorStop(1,'rgba(46,130,190,.2)')}ctx.fillStyle=g||'rgba(46,130,190,.3)';ctx.fill();ctx.strokeStyle='rgba(190,238,255,.55)';ctx.lineWidth=3;ctx.stroke();
+  for(let i=0;i<7;i++){const q=(T*.35+i*.29)%1,b=i*2.4+z.id,d=r*(.15+.7*((i*53%17)/17));ctx.save();ctx.translate(Math.cos(b)*d,Math.sin(b)*d);ctx.scale(1,.55);circle(ctx,0,0,6+46*q,null,rgba(FOAM,.4*(1-q)),2);ctx.restore()}},
+ // 带电的水：整片水面泛黄光，电弧在水里乱窜，最前沿最亮
+ volt(ctx,z,T,c,ally){flow(ctx,z,T,(area,left,q)=>{ctx.fillStyle=ctx.strokeStyle='rgba(255,222,90,.2)';area()},(pts,a)=>{const n=Math.floor(T*14);ctx.globalAlpha=a;for(let j=0;j<pts.length;j++){const o=pts[j];if((n*7+j*5)%4===0)continue;const b=((n>>1)*1.7+j*2.4)%TAU,l=70+50*((j*37%10)/10);volt(ctx,o.x-Math.cos(b)*l,o.y-Math.sin(b)*l,o.x+Math.cos(b)*l,o.y+Math.sin(b)*l,1.9,n+j*3,.9,15)}},ally?VOLT:FOE)},
+ // 冻住的水：不透明的淡蓝冰面，白色裂纹；冰面还能冻人时裂纹里有亮光
+ ice(ctx,z,T,c,ally){flow(ctx,z,T,(area,left,q)=>{ctx.fillStyle=ctx.strokeStyle='rgba(206,240,255,.5)';area()},(pts,a)=>{for(let j=0;j<pts.length;j++){const o=pts[j],s=o.k*1.9;ctx.globalAlpha=a*(z.used?.55:.95);ctx.strokeStyle=j%3?'rgba(255,255,255,.85)':'rgba(96,176,220,.8)';ctx.lineWidth=2.2;for(let i=0;i<3;i++){const b=s+i*TAU/3,l=44+30*((j*31+i*17)%10)/10;zig(ctx,o.x,o.y,o.x+Math.cos(b)*l,o.y+Math.sin(b)*l,3,9,j+i)}if(!z.used&&j%2===0){const p=.5+.5*Math.sin(T*3+j);poly(ctx,[[o.x-5,o.y],[o.x,o.y-9-5*p],[o.x+5,o.y],[o.x,o.y+7]],rgba('#ffffff',.55+.4*p),'rgba(70,160,210,.8)',1.4)}}},ally?ICE:FOE)},
+ // 雨：斜雨丝不停落下，地上的水由 puddle 画
+ rain(ctx,z,T,c,ally){if(z.done)return;const k=eo((T-z.start)/.25),a=Math.min(1,Math.max(0,z.until+.35-T)/.4),r=z.r;ctx.translate(z.x,z.y);ctx.globalAlpha=a;const g=ctx.createRadialGradient?.(0,0,r*.1,0,0,r);if(g){g.addColorStop(0,'rgba(40,90,130,.05)');g.addColorStop(1,'rgba(30,80,130,.16)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r*k,0,TAU);ctx.fill()}rim(ctx,r*k,ally?rgba(AQUA,.9):rgba(FOE,.85),T);
+  for(let i=0;i<16;i++){const q=(T*.9+i*.37)%1,b=i*2.4+Math.floor(T*.9+i*.37)*1.7,d=r*(.18+.68*((i*53%17)/17));ctx.save();ctx.translate(Math.cos(b)*d,Math.sin(b)*d);ctx.scale(1,.55);circle(ctx,0,0,3+20*q,null,rgba(FOAM,.75*(1-q)),2);ctx.restore()}
+  ctx.lineCap='round';for(let i=0;i<72;i++){const q=(T*2.3+i*.283)%1,n=Math.floor(T*2.3+i*.283),b=(i*2.399+n*.9)%TAU,d=r*.95*Math.sqrt(((i*37+n*13)%97)/97),x=Math.cos(b)*d,y=Math.sin(b)*d,h=150*(1-q);ctx.strokeStyle=rgba(i%3?AQUA:FOAM,.75*Math.min(1,q*3));ctx.lineWidth=i%3?2:2.6;ctx.beginPath();ctx.moveTo(x+h*.16,y-h-26);ctx.lineTo(x+h*.16-4,y-h);ctx.stroke()}},
  // 雷云：地上的影子、边界、头顶慢慢转的云团，云里闪光；开始前用一圈进度提醒
  storm(ctx,z,T,c,ally){if(z.done)return;const R=GAME_CONFIG.heroParams.hydroaero.R,k=eo((T-z.start)/R.delay),a=Math.min(1,Math.max(0,z.until+.4-T)/.45),r=z.r,flick=.5+.5*Math.sin(T*13+z.id)*Math.sin(T*7.3);ctx.translate(z.x,z.y);ctx.globalAlpha=a;const g=ctx.createRadialGradient?.(0,0,r*.2,0,0,r);if(g){g.addColorStop(0,'rgba(24,34,66,.42)');g.addColorStop(.85,'rgba(30,44,84,.32)');g.addColorStop(1,'rgba(40,60,110,.1)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r*k,0,TAU);ctx.fill()}
   rim(ctx,r*k,ally?rgba(VOLT,.9):rgba(FOE,.9),T,4);circle(ctx,0,0,r*k*.985,null,rgba('#59b8ff',.35),2);
@@ -102,8 +130,13 @@ const zone={
   for(let j=0;j<3;j++){const q=Math.floor(T*11+j*3),b=q*2.1+j*2,s=.5;volt(ctx,Math.cos(b)*r*.96,Math.sin(b)*r*.96,Math.cos(b+s)*r*.96,Math.sin(b+s)*r*.96,1.7,q+j,.75,8)}
   ctx.save();ctx.translate(0,-r*.5);for(let i=0;i<13;i++){const b=i*TAU/13+T*(i%2?.22:-.16),d=r*(i%3===0?.22:.62),x=Math.cos(b)*d*k,y=Math.sin(b)*d*.42*k,q=r*(.2+.07*(i%3))*k;circle(ctx,x,y,q,i%2?`rgba(74,92,122,${.2+.04*flick})`:`rgba(120,140,172,${.17+.07*flick})`)}if(flick>.62)glowDisk(ctx,r*.3*Math.sin(T*3),0,r*.5,'#bfe2ff',.3);ctx.restore()}
 };
+// 正被带电的水电着：身上窜电弧，脚下几格表示再吃几下就会眩晕；站在冰面上：脚边结霜
+function shocked(ctx,t,T,m){const H=m.v22?.HERO?.hydroaero;if(!H?.casters)return;let b=null,cold=false;for(const u of H.casters()){const s=u.v22State;if(s?.shocks?.[t.id])b=s.shocks[t.id];if(s?.chills?.[t.id])cold=true}if(!b&&!cold)return;const R=t.radius||22;ctx.save();ctx.translate(t.x,t.y);
+ if(cold)for(let j=0;j<7;j++){const a=j*TAU/7+.3,x=Math.cos(a)*(R+3),y=Math.sin(a)*(R+3)*.62+6;poly(ctx,[[x-4,y+3],[x+Math.cos(a)*5,y-12-5*(j%2)],[x+4,y+3]],j%2?FOAM:'#a6e2f8','rgba(40,120,160,.65)',1.2)}
+ if(b){const q=Math.floor(T*18),n=GAME_CONFIG.heroParams.hydroaero.P.volt_hits;for(let j=0;j<2;j++){const a=q*1.3+j*Math.PI;volt(ctx,Math.cos(a)*(R+2),Math.sin(a)*(R+2),Math.cos(a+1)*(R+7),Math.sin(a+1)*(R+7),1.7,q+j*5,.9,7)}for(let j=0;j<n;j++)circle(ctx,(j-(n-1)/2)*12,R+14,4.2,j<b.n?VOLT:'rgba(20,34,60,.75)',j<b.n?'#ffffff':rgba(VOLT,.8),1.4)}
+ ctx.restore()}
 // 目标身上：潮湿的水滴和倒计时；能触发控制时水滴是亮的，保护期内变成空心。冰冻和电晕各有一层罩子
-function marks(ctx,t,T,viewer,m){const core=m.core;if(!t.statuses?.size)return;const wet=core.statuses(t,'HYDRO_WET')[0],lock=core.statuses(t,'STUN').find(s=>s.tag==='hydro-ice'||s.tag==='hydro-volt');if(!wet&&!lock)return;const R=t.radius||22;ctx.save();ctx.translate(t.x,t.y);
+function marks(ctx,t,T,viewer,m){const core=m.core;shocked(ctx,t,T,m);if(!t.statuses?.size)return;const wet=core.statuses(t,'HYDRO_WET')[0],lock=core.statuses(t,'STUN').find(s=>s.tag==='hydro-ice'||s.tag==='hydro-volt');if(!wet&&!lock)return;const R=t.radius||22;ctx.save();ctx.translate(t.x,t.y);
  if(wet){const left=wet.endTime-T,a=Math.min(1,left/.4),safe=core.statuses(t,'HYDRO_GUARD').length>0;ctx.save();ctx.globalAlpha=.9*a;ctx.scale(1,.7);circle(ctx,0,4,R+5,'rgba(70,170,220,.28)');ctx.restore();ctx.strokeStyle=rgba(safe?CLOUD:AQUA,.95*a);ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,R+8,-Math.PI/2,-Math.PI/2+TAU*c01(left/(wet.duration||5)));ctx.stroke();
   for(let j=0;j<4;j++){const q=(T*1.3+j*.27)%1,x=(j-1.5)*R*.5;drop(ctx,x,-R*.9+R*1.5*q,2.6,AQUA,a*(1-q))}
   ctx.globalAlpha=a;const y=-R-16;if(safe){ctx.strokeStyle=rgba(CLOUD,.95);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(R+9,y-9);ctx.quadraticCurveTo(R+17,y,R+9,y+5);ctx.quadraticCurveTo(R+1,y,R+9,y-9);ctx.stroke()}else{glowDisk(ctx,R+9,y,17,AQUA,.6);drop(ctx,R+9,y+1,5,'#3fb8e6',a);circle(ctx,R+7.6,y,1.5,'#ffffff')}ctx.globalAlpha=1}

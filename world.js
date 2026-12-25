@@ -136,16 +136,22 @@
    [[8130,13760],[8130,12900],[8440,12470],[9250,12600],[10250,12550],[11000,13000],[11200,13760]],[[9250,12600],[9450,13760]],
    [[8900,11550],[9700,11870],[10500,12050],[10750,11650],[11300,11520]],[[10500,12050],[10250,12550]]
  ].map(G);
- // [x,y,宽,高,朝向角度]。前三片在上路外塔之间的外缘；之后依次是边路二塔旁、河道、蓝区、红区。
+ // [x,y,宽,高,朝向角度]。前三片在上路外塔之间的外缘；之后依次是边路二塔旁、河道、蓝区、红区，最后一片横跨中路旁的河口。
  const bushes=[
    [1160,2860,260,440,20],[1560,1960,300,420,45],[2860,1160,260,440,70],
    [920,7050,240,520,2],[7850,14070,520,240,-2],
    [2760,3200,300,460,-35],[4980,6400,440,230,32],[6060,6620,440,260,34],
    [2520,4690,330,300,3],[2000,5290,380,230,-30],[3230,5480,230,420,-14],[2960,7330,250,420,28],[4740,7760,220,440,6],
-   [6930,10470,250,360,8],[8900,10760,250,420,-8],[8400,11720,460,230,-12],[5610,11570,430,230,-26],[7000,12200,440,220,14],[10530,12060,420,230,-35],[9400,13090,240,380,-28]
+   [6930,10470,250,360,8],[8900,10760,250,420,-8],[8400,11720,460,230,-12],[5610,11570,430,230,-26],[7000,12200,440,220,14],[10530,12060,420,230,-35],[9400,13090,240,380,-28],
+   [6750,6845,1240,240,-43]
  ].map(([x,y,w,h,a])=>[x/6.25,y/6.25,w/6.25,h/6.25,a]);
  const brush=bushes.concat(bushes.map(([x,y,w,h,a])=>[2400-x,2400-y,w,h,a]));
- C.map={name:'裂境峡谷 · 端游布局',bases:bases.map(point),paths,river:river.map(point),campLayout:camps,riverWidth:150*s,walls,pits,camps:[],clearings:clearings.concat(mirror(clearings)).map(point),trails:trails.concat(trails.map(mirror)).map(p=>p.map(point)),bushes:brush.map(([x,y,w,h,degrees],id)=>({id,...point([x,y]),w:w*s,h:h*s,degrees}))};
+ // 河道在中路断开：石板路和它两边到河口草丛为止都是干地，水从草丛那里才开始。riverDry 是沿河中线的路程（起、止），
+ // riverSkew 是水边和河道垂直线的夹角：水边是一条直线，和草丛平行，正好压在草丛靠中路的一侧
+ const riverLine=river.map(point),riverLength=riverLine.slice(1).reduce((v,p,i)=>v+Math.hypot(p.x-riverLine[i].x,p.y-riverLine[i].y),0),RIVER_DRY=[riverLength/2-890,riverLength/2+890],RIVER_SKEW=Math.PI*47/180-Math.atan2(1000,1200);
+ /** 两处水边：每处一个点和朝向中路（干地）的单位方向。地面贴图、传导结算和画面都用它；地图转 180 度后照样成立 */
+ window.riverCut=map=>{const r=map?.river,d=map?.riverDry;if(!d||!(r?.length>1))return[];return d.map((at,k)=>{let s=0,i=1;for(;i<r.length;i++){const l=Math.hypot(r[i].x-r[i-1].x,r[i].y-r[i-1].y);if(s+l>=at||i===r.length-1){const f=(at-s)/l,a=Math.atan2(r[i].y-r[i-1].y,r[i].x-r[i-1].x)+(map.riverSkew||0),q=k?-1:1;return{x:r[i-1].x+(r[i].x-r[i-1].x)*f,y:r[i-1].y+(r[i].y-r[i-1].y)*f,nx:Math.cos(a)*q,ny:Math.sin(a)*q}}s+=l}})};
+ C.map={name:'裂境峡谷 · 端游布局',bases:bases.map(point),paths,river:river.map(point),riverDry:RIVER_DRY,riverSkew:RIVER_SKEW,campLayout:camps,riverWidth:150*s,walls,pits,camps:[],clearings:clearings.concat(mirror(clearings)).map(point),trails:trails.concat(trails.map(mirror)).map(p=>p.map(point)),bushes:brush.map(([x,y,w,h,degrees],id)=>({id,...point([x,y]),w:w*s,h:h*s,degrees}))};
  C.map.wallContains=(w,x,y,r=0)=>{let dx=x-w.x,dy=y-w.y,c=Math.cos(w.angle||0),sn=Math.sin(w.angle||0);return Math.abs(dx*c+dy*sn)<w.w/2+r&&Math.abs(-dx*sn+dy*c)<w.h/2+r};
  // Spatial bins accelerate terrain checks without changing collision geometry.
  const originalWalls=walls,cells=new Map,cellSize=400;
