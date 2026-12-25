@@ -41,7 +41,7 @@
  // 小兵路线走在路中央；上路两座外塔之间绕过左上角的开阔地。
  const top=[bases[0],[205,1830],...G([[1240,10400],[1240,4300],[1330,3480],[1700,2620],[2620,1700],[3480,1330],[4300,1240],[10400,1240]]),[1830,205],bases[1]];
  const bottom=top.map(([x,y])=>[2400-y,2400-x]),mid=[bases[0],[520,1880],[850,1550],[1200,1200],[1550,850],[1880,520],bases[1]];
- const riverHalf=G([[2050,2050],[2750,2950],[3250,3650],[3600,4400],[3950,4950],[4550,5450],[5350,5900],[6300,6500]]);
+ const riverHalf=G([[2480,2600],[2800,3000],[3250,3650],[3600,4400],[3950,4950],[4550,5450],[5350,5900],[6300,6500]]);
  const river=[...riverHalf,[1200,1200],...riverHalf.map(([x,y])=>[2400-x,2400-y]).reverse()],paths=[top,mid,bottom].map(p=>p.map(point)),walls=[];
  function wallLine(points,width=48,kind='jungle'){for(let i=1;i<points.length;i++){let a=point(points[i-1]),b=point(points[i]);walls.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,w:Math.hypot(b.x-a.x,b.y-a.y)+12*s,h:width*s,angle:Math.atan2(b.y-a.y,b.x-a.x),kind})}}
  const mirror=points=>points.map(([x,y])=>[2400-x,2400-y]);

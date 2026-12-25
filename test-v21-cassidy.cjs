@@ -1,6 +1,6 @@
 // V21 新英雄麦克雷：弹药、Q 倾泻、W 翻滚、E 闪光弹、R 神枪手、射程。
 const make=require('./test-harness.cjs'),assert=require('assert');let count=0;const test=(n,f)=>{f();console.log('PASS Cassidy '+n);count++};
-function fx(){let h=make(),u=h.a.reset('cassidy');u.hp=u.maxHp=1e5;for(let i=0;i<4;i++)u.skillRanks[i]=1;return{h,u,m:h.a.m,K:h.a.m.cassidy,P:h.C.heroParams.cassidy}}
+function fx(){let h=make(),u=h.a.reset('cassidy');u.x=6900;u.y=7700;u.hp=u.maxHp=1e5;for(let i=0;i<4;i++)u.skillRanks[i]=1;return{h,u,m:h.a.m,K:h.a.m.cassidy,P:h.C.heroParams.cassidy}}
 const foe=(h,u,dx,dy=0,id='garen')=>{let t=h.a.enemy(id,u.x+dx,u.y+dy);t.hp=t.maxHp=1e5;t.armor=0;t.mr=0;return t};
 const shoot=(h,u,t)=>{u.attackCd=0;u.attackRecovery=0;u.pendingAttack=null;let ok=h.a.attack(u,t);h.step(.5,.01);return ok};
 test('base stats and 400 range',()=>{let{h,u}=fx();assert.equal(u.range,400);assert.equal(h.a.m.attackRange(u),400)});
