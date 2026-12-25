@@ -3,9 +3,11 @@
 (window.HERO_UI_V22??=[]).push({id:'ow-duo',
  text:({D,V,L,PC,n,cur})=>{
   const deg=v=>n(v*180/Math.PI)+'°';
+  // 攻击力倍率随英雄等级从 1 级到 18 级匀速增长
+  const grow=(label,v)=>{const u=cur();return D(label,{x:`${n(v[0]*100)}%～${n(v[1]*100)}% AD（随等级 1～18）`,now:u?(v[0]+(v[1]-v[0])*(Math.min(18,Math.max(1,u.level||1))-1)/17)*(u.attack||0):null})};
   return {
 vendetta:{
- P:({p,P,s})=>({t:`普攻是三连斩：两次横斩，接一次更远、更重的竖直劈斩（距离 ${n(p.heavy_range+22)} 码）。每一剑都会击中范围内的所有敌人，挥剑时可以走动，没有目标时也能空挥来推进连击。挥剑间隔固定为 ${p.swing.map(n).join('/')} 秒，不受装备攻速影响，每 1% 额外攻速转化为 ${n(p.as_to_ad)} 攻击力；${n(p.window)} 秒内没有接上就从第一下重新开始。竖直劈斩会打落正在跃起的敌人。\n越战越勇：每次命中敌人叠一层，每层挥剑和剑气加快 ${PC(p.stack_as)}、移速提高 ${PC(p.stack_ms)}，最多 ${p.stack_max} 层，持续 ${n(p.stack_duration)} 秒，到时间全部消失。`,r:[D('横斩',{ad:p.ad_ratio[0]}),D('竖直劈斩',{ad:p.ad_ratio[2]})]}),
+ P:({p,P,s})=>({t:`普攻是三连斩：两次横斩，接一次更远、更重的竖直劈斩（距离 ${n(p.heavy_range)} 码）。每一剑都会击中范围内的所有敌人，挥剑时可以走动，没有目标时也能空挥来推进连击。挥剑间隔固定为 ${p.swing.map(n).join('/')} 秒，不受装备攻速影响，每 1% 额外攻速转化为 ${n(p.as_to_ad)} 攻击力；${n(p.window)} 秒内没有接上就从第一下重新开始。竖直劈斩会打落正在跃起的敌人。\n越战越勇：每次命中敌人叠一层，每层挥剑和剑气加快 ${PC(p.stack_as)}、移速提高 ${PC(p.stack_ms)}，最多 ${p.stack_max} 层，持续 ${n(p.stack_duration)} 秒，到时间全部消失。`,r:[grow('横斩',p.ad_ratio[0]),grow('竖直劈斩',p.ad_ratio[2])]}),
  Q:({p})=>({t:`向前冲刺，撞到敌方英雄、野怪或墙壁就停下（会穿过小兵），随后旋身横扫一圈，伤害并推开周围的敌人；直接撞上的敌人被推得更远。${n(p.core)} 码内是全额伤害，向外逐渐降低，边缘为 ${PC(p.edge)}。挥完后 ${n(p.recovery)} 秒内不能普攻。`,r:[D('横扫',{base:p.damage,bad:p.bonus_ad_ratio})],cost:'无消耗',range:n(p.range),g:{radius:p.radius}}),
  W:({p})=>({t:`举剑招架，再按一次放下。正面 ${deg(p.arc)} 内打来的伤害降低 ${PC(p.reduction)}（真实伤害除外），近战普攻会被完全弹开；举着时移速降低 ${PC(p.slow)}，姿态自动面向最近的敌方英雄。招架按减免前的伤害消耗剑势，满剑势能承受 ${PC(p.absorb_hp_ratio)} 最大生命的伤害；至少要 ${n(p.raise)} 剑势才能举起，放下 ${n(p.regen_delay)} 秒后每秒恢复 ${n(p.regen)}。可以随时取消挥剑来招架，施放其他技能会放下剑。\n举着时按普攻放出锋锐剑气：消耗 ${n(p.slash_cost)} 剑势，向前斩出一道穿透敌人的剑气，出剑时约 ${n(p.slash_open)} 秒不能招架，之后自动恢复姿态。`,r:[D('锋锐剑气',{base:p.damage,bad:p.bonus_ad_ratio})],cd:'无冷却',cost:'剑势',range:n(p.range),g:{speed:p.speed,width:p.half_width*2}}),
  E:({p,P})=>({t:`把剑掷向指定位置，剑会穿过沿途的敌人和屏障，自己随后飞到剑落下的地方（可以越过墙壁）。飞行中或落地后 ${n(p.air)} 秒内按普攻，会朝目标再前跃最多 ${n(P.P.lunge)} 码，直接砸下竖直劈斩。`,r:[D('掷剑',{base:p.damage,bad:p.bonus_ad_ratio})],cost:'无消耗',range:n(p.range),g:{speed:p.sword_speed,width:p.half_width*2}}),

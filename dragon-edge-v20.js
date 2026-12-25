@@ -1,9 +1,9 @@
 /* V20 「神龙之刃」效果（参照源氏原著；V21 重做两个被动，任何英雄可用）：
  * 拔刀疾斩：位移技能后的第一次普攻或技能伤害，令当前生命值低于 50% 的敌方单位流血 1.5 秒（总伤害 25～50 按等级 + 25%额外AD，物理）；
  *   同一次普攻/技能同时命中的每个单位各判定一次；装备、符文和持续伤害不触发也不消耗；对建筑无效；流血不能暴击。
- * 龙神之剑：终极技能本身的伤害，以及终极技能持续期间自己的一切暴击（普攻和能暴击的技能），附带 30% 生命偷取，并把其中 15% 的伤害转换为真实伤害。
+ * 龙神之剑：终极技能本身的伤害，以及终极技能持续期间自己的一切暴击（普攻和能暴击的技能），附带 30% 生命偷取，并把其中 30% 的伤害转换为真实伤害。
  *   不限时：直接读每个大招自己的状态，状态延长（源氏、易大师击杀）时跟着延长；瞬发大招只算大招伤害。缚链者借来的大招同样适用。
- *   转换在护甲结算之前进行：85% 按原类型结算，15% 单独按真实伤害结算；两部分仅在命中敌方英雄时提供装备的额外吸血。装备触发、持续伤害、反弹伤害不算。 */
+ *   转换在护甲结算之前进行：70% 按原类型结算，30% 单独按真实伤害结算；两部分仅在命中敌方英雄时提供装备的额外吸血。装备触发、持续伤害、反弹伤害不算。 */
 (()=>{'use strict';
 const create=window.createItemEffects;if(!create)return;
 window.createItemEffects=function(env,m){
@@ -30,7 +30,7 @@ window.createItemEffects=function(env,m){
  ];
  const ultActive=u=>{let T=now();return ULT_STATE.some(f=>f(u,T))};
  const awake=(u,meta)=>own(u)&&(meta?.event?.index===3||ultActive(u)),ownCrit=meta=>meta.critical&&!meta.itemEffect&&!meta.delayed&&!meta.dot&&!meta.reflected&&!meta.reflection;
- // 先从暴击伤害里分出 15%，其余照常结算；分出的部分在命中确认后按真实伤害结算，会自己走一遍增伤
+ // 先从暴击伤害里分出 30%，其余照常结算；分出的部分在命中确认后按真实伤害结算，会自己走一遍增伤
  function modifyOutgoing(u,t,value,type,meta={}){if(meta.dragonTrue)delete meta.dragonTrue;if(type!=='true'&&value>0&&ownCrit(meta)&&t?.team!==u?.team&&awake(u,meta)){meta.dragonTrue=value*P().awaken_true_ratio;value-=meta.dragonTrue}return base.modifyOutgoing?base.modifyOutgoing(u,t,value,type,meta)??value:value}
  // 真实伤害转换保留，装备的大招吸血只由英雄提供。
  function awakenHit(u,t,dealt,type,meta){if(!(dealt>0)||t.team===u.team||!live(u))return;

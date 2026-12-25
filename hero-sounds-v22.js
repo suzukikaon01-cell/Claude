@@ -138,7 +138,8 @@ const WATCH={
  anvil:[{k:'drop',get:u=>u.anvilState?.flight?.descending&&u.anvilState.flight},{k:'land',end:1,g:1.1,get:u=>u.anvilState?.flight}],
  dio:[{k:'pummel',loop:1,g:.7,get:u=>u.dioState?.q},{k:'revive',get:u=>u.dioState?.downUntil>0&&u.dioState.downUntil}],
  katarina:[{k:'whirl',loop:1,g:.8,get:u=>u.v22State?.lotus}],
- xuefeng:[{k:'loop',loop:1,g:.3,get:u=>u.xuefengState?.eActive}],
+ // 雪峰 E 是开关技能，可以一直开着：只响开头 3 秒，不一直嗡嗡响
+ xuefeng:[{k:'loop',loop:1,g:.3,max:3,get:u=>u.xuefengState?.eActive}],
  dmon:[{k:'loop',loop:1,g:.35,get:u=>u.v22State?.boost}],
  // 斩仇大招每升一段响一声
  vendetta:[{k:n=>n>1?'big2':'big1',g:.8,get:u=>{const b=u.v22State?.big,n=b?Math.min(2,Math.floor(b.held||0)):0;return n||null}}],
@@ -148,20 +149,28 @@ const BY_STATE={great_sword:0,longsword_hunter:0};// 这两个 Q 由上面的状
 // ═════════ 播放 ═════════
 window.HeroSounds={RECIPES:R,COMMON,HIT,LINES,WATCH,RATE,render,wave,has,recipe};
 window.createHeroAudio=function({enabled,listener,units,time,seen,say}){
- let ctx=null,master=null,live=0,clock=0;const buffers=new Map,lastAt=new Map,pending=new Map,loops=new Map,states=new Map,talking=new Map;
+ let ctx=null,master=null,clock=0,frame=0,stalled=null;const active=new Set,buffers=new Map,lastAt=new Map,pending=new Map,loops=new Map,states=new Map,talking=new Map;
  const init=()=>{if(ctx)return ctx;const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx=new A();master=ctx.createGain();master.gain.value=.5;const comp=ctx.createDynamicsCompressor?.();if(comp){comp.threshold.value=-16;comp.ratio.value=5;comp.release.value=.18;master.connect(comp);comp.connect(ctx.destination)}else master.connect(ctx.destination);return ctx};
  const buffer=key=>{if(!buffers.has(key)){const w=wave(key);let b=null;if(w){b=ctx.createBuffer(1,w.length,RATE);b.copyToChannel?b.copyToChannel(w,0):b.getChannelData(0).set(w)}buffers.set(key,b)}return buffers.get(key)};
- // 新的一局时间从 0 重新开始，上一局留下的记录全部作废
- const now=()=>{const T=time();if(T<clock-.5){lastAt.clear();pending.clear();states.clear();talking.clear()}clock=T;return T};
+ // 新的一局时间从 0 重新开始，上一局留下的记录全部作废，还在响的持续声也停掉
+ const now=()=>{const T=time();if(T<clock-.5){silence();lastAt.clear();pending.clear();states.clear();talking.clear()}clock=T;return T};
  const recent=(id,gap)=>{const T=now(),was=lastAt.get(id);if(was!==undefined&&T-was<gap)return true;lastAt.set(id,T);return false};
  // 离得越远越轻，左右有声像；自己的声音最清楚
  const place=u=>{const me=listener();if(!me||!u)return{v:.8,pan:0};const dx=u.x-me.x,dy=u.y-me.y,d=Math.hypot(dx,dy);return{v:(u===me?1:.72)*Math.max(0,1-Math.pow(Math.max(0,d-250)/1350,.8)),pan:Math.max(-.8,Math.min(.8,dx/900))}};
+ // 页面在后台时不出声。手机锁屏、来电会挂起声音设备：先请求恢复，恢复之前最多等 0.4 秒，再久就不排队，否则恢复那一刻会一起响
+ const away=()=>!!window.document?.hidden;
+ const ready=()=>{if(ctx.state==='running'||ctx.state===undefined){stalled=null;return true}const w=performance.now();stalled??=w;try{ctx.resume?.()?.catch?.(()=>{})}catch{}return w-stalled<400};
+ const crowded=()=>{if(active.size<=28)return false;const t=ctx.currentTime;for(const n of active)if(n.end<=t)active.delete(n);return active.size>28};
+ // 持续声每次只续 0.6 秒，由 tick 不断续上。画面停住、切到后台、对局出错，没人续就会自己停
+ const LEASE=.6,renew=n=>{const t=ctx.currentTime;if(n.end-t<LEASE-.15){n.end=t+LEASE;n.src.stop(n.end)}};
  // at：声音不在英雄身上时的位置（炸弹、法球）
  function start(key,u,{delay=0,gain=1,gap=.05,rate=1,loop=false,at=null}={}){
-  if(!enabled()||!key)return null;if(u&&u!==listener()&&seen?.(u)===false)return null;const p=place(at||u);if(p.v<=.02)return null;if(live>28&&u!==listener())return null;if(!loop&&recent((u?.id??'')+key,gap))return null;
-  try{if(!init())return null;if(ctx.state==='suspended')ctx.resume?.();const b=buffer(key);if(!b)return null;const src=ctx.createBufferSource(),g=ctx.createGain(),pan=ctx.createStereoPanner?.();src.buffer=b;src.loop=loop;src.playbackRate.value=rate*(loop?1:.96+Math.random()*.08);g.gain.value=p.v*gain;src.connect(g);if(pan){pan.pan.value=p.pan;g.connect(pan);pan.connect(master)}else g.connect(master);
-   live++;src.onended=()=>{live--};src.start(ctx.currentTime+Math.max(0,delay));return{src,g,pan}}catch{return null}}
- const stop=(n,fade=.08)=>{if(!n)return;try{const t=ctx.currentTime;n.g.gain.setValueAtTime(n.g.gain.value,t);n.g.gain.linearRampToValueAtTime(.0001,t+fade);n.src.stop(t+fade+.02)}catch{}};
+  if(!enabled()||!key||away())return null;if(u&&u!==listener()&&seen?.(u)===false)return null;const p=place(at||u);if(p.v<=.02)return null;if(u!==listener()&&crowded())return null;if(!loop&&recent((u?.id??'')+key,gap))return null;
+  try{if(!init())return null;if(!ready())return null;const b=buffer(key);if(!b)return null;const src=ctx.createBufferSource(),g=ctx.createGain(),pan=ctx.createStereoPanner?.();src.buffer=b;src.loop=loop;src.playbackRate.value=rate*(loop?1:.96+Math.random()*.08);g.gain.value=p.v*gain;src.connect(g);if(pan){pan.pan.value=p.pan;g.connect(pan);pan.connect(master)}else g.connect(master);
+   const t=ctx.currentTime+Math.max(0,delay),n={src,g,pan,end:t+(b.duration||1)/.9};src.start(t);if(loop){n.end=0;renew(n)}active.add(n);src.onended=()=>active.delete(n);return n}catch{return null}}
+ const stop=(n,fade=.08)=>{if(!n)return;const t=ctx.currentTime;try{n.g.gain.setValueAtTime(n.g.gain.value,t);n.g.gain.linearRampToValueAtTime(.0001,t+fade)}catch{}try{n.src.stop(n.end=t+fade+.02)}catch{}};
+ const hush=()=>{silence();for(const n of active)stop(n,.02);pending.clear();talking.clear()};
+ window.document?.addEventListener?.('visibilitychange',()=>{if(!ctx)return;if(away())hush();else ready()});window.addEventListener?.('pagehide',()=>{if(ctx)hush()});
  const find=id=>units().find(u=>u.id===id),isHero=u=>u?.type==='hero';
  // 现在用的是谁的声音：缚链者借大招时放被偷英雄的声音
  const voice=(u,i)=>i===3&&u.chainState?.borrow?.hero||u.hero;
@@ -192,12 +201,16 @@ window.createHeroAudio=function({enabled,listener,units,time,seen,say}){
   for(const k of['MechEjected','MechCalled','LSPerfectCounter','HOVModeEntered','HOVModeExited','XuefengVitalBroken','ClaudeFormChanged','ClaudeParry','ClaudeFinisher'])core.on(k,e=>{const u=find(e.sourceId);if(u)play(u,k,{gap:.15})});
   for(const k of['ReloadStarted','ReloadCompleted','ProjectileAbsorbed','ProjectileReflected','ProjectileBlocked','UltimateStolen','TimeStopEnded'])core.on(k,e=>{const u=find(e.sourceId);if(u)start('*/'+k,u,{gain:k.startsWith('Reload')&&u!==listener()?.25:.6,gap:.1})});
   core.on('UnitKilled',e=>{const t=find(e.targetId),u=find(e.sourceId);if(isHero(t)){start('*/UnitKilled',t,{gain:.8,gap:.2});speak(t,'d',{gap:1,cut:true,gain:.95});if(isHero(u)&&u!==t&&u.team!==t.team){speak(u,'k',{gap:5,delay:.7,cut:true});quote(u,1,8)}}else if(['tower','inhibitor','nexus'].includes(t?.type))start('*/towerDown',t,{gain:1})})}
+ // 联机时状态每次更新都是新对象，开始时间和种类没变就还是同一个动作，不能重放一遍
+ const same=(a,b)=>!!a&&!!b&&typeof a==='object'&&typeof b==='object'&&(a.start??a.started)!==undefined&&(a.start??a.started)===(b.start??b.started)&&a.kind===b.kind&&a.stage===b.stage;
  // 每帧看一次状态：蓄力、挥砍、落地、爆炸，以及推进器、光束、旋转这类持续声
- function tick(active=true){if(!active||!enabled()){silence();return}const T=now(),me=listener();if(me&&T>.8&&T<6&&!states.has('intro')){states.set('intro',1);quote(me,2,1)}
+ function tick(playing=true){if(!playing||!enabled()||away()){silence();return}const T=now(),me=listener();frame++;if(me&&T>.8&&T<6&&!states.has('intro')){states.set('intro',1);quote(me,2,1)}
   for(const u of units()){if(!isHero(u))continue;if(u.hero==='yasuo')states.set(u.id+'stacks',u.championState?.qStacks||0);const dead=!(u.hp>0)||u.death>0;
    // 缚链者借来的大招也按原英雄的状态出声
-   for(const hero of new Set([u.hero,u.chainState?.borrow?.hero]))WATCH[hero]?.forEach((w,i)=>{const id=u.id+hero+i;if(w.loop){const on=!dead&&!!w.get(u),n=loops.get(id);if(on&&!n){const x=start(hero+'/'+w.k,u,{gain:w.g,loop:true});if(x)loops.set(id,x)}else if(!on&&n){stop(n,.18);loops.delete(id)}else if(on){const p=place(u);n.g.gain.value=p.v*w.g;if(n.pan)n.pan.pan.value=p.pan}return}
-    const cur=w.get(u)||null,was=states.get(id)||null;if(cur===was)return;states.set(id,cur);const s=w.end?!cur&&was:cur;if(!s||dead&&!w.at)return;const k=typeof w.k==='function'?w.k(s):w.k;if(k!==undefined&&has(hero,k))start(hero+'/'+k,u,{gain:w.g||.9,gap:.04,at:w.at?.(s)})})}}
+   for(const hero of new Set([u.hero,u.chainState?.borrow?.hero]))WATCH[hero]?.forEach((w,i)=>{const id=u.id+hero+i;if(w.loop){if(dead||!w.get(u)||u!==me&&seen?.(u)===false)return;let n=loops.get(id);if(n?.quiet){n.frame=frame;return}if(n&&w.max&&T-n.since>w.max){stop(n,.5);n.quiet=true;n.frame=frame;return}if(n&&n.end<=ctx.currentTime)n=null;if(!n){n=start(hero+'/'+w.k,u,{gain:w.g,loop:true});if(n){n.frame=frame;n.since=T;loops.set(id,n)}}else{n.frame=frame;renew(n);const p=place(u);n.g.gain.value=p.v*w.g;if(n.pan)n.pan.pan.value=p.pan}return}
+    const cur=w.get(u)||null,was=states.get(id)||null;states.set(id,cur);if(cur===was||same(cur,was))return;const s=w.end?!cur&&was:cur;if(!s||dead&&!w.at)return;const k=typeof w.k==='function'?w.k(s):w.k;if(k!==undefined&&has(hero,k))start(hero+'/'+k,u,{gain:w.g||.9,gap:.04,at:w.at?.(s)})})}
+  // 这一帧没有哪个在场的英雄还在用的持续声一律停掉：技能结束、阵亡、进了迷雾、单位离场、换了英雄、借来的大招还回去
+  for(const[id,n]of loops)if(n.frame!==frame){stop(n,.18);loops.delete(id)}}
  // 开局时把场上英雄的声音提前合成好，避免第一次放技能时卡顿
  function warm(){if(!enabled()||!init())return;const keys=[];for(const id of new Set(units().filter(isHero).map(u=>u.hero)))for(const k in R[id]||{})keys.push(id+'/'+k);for(const k in HIT)keys.push('*/'+k);for(const k in COMMON)keys.push('*/'+k);const step=()=>{const t0=performance.now();while(keys.length&&performance.now()-t0<6)buffer(keys.shift());if(keys.length)setTimeout(step,30)};setTimeout(step,200)}
  function silence(){for(const n of loops.values())stop(n);loops.clear()}

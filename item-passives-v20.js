@@ -74,7 +74,7 @@ const NAMED={
  VOID_SPEAR:[['亚空裂隙','击杀或助攻敌方英雄后，当前大招剩余冷却减少20%。'],['亚空灼烧','技能命中附带3秒灼烧，共造成5+1%法强的魔法伤害（重复命中刷新）。'],['亚空汲能','每击杀3个小兵/野怪，或击杀/助攻敌方英雄，或击杀史诗野怪，获得1%攻击速度（最多+25%）。']],
  GARGOYLE_MASK:[['石像之躯','生命低于75%时受到的治疗效果提升，生命越低越高（30%生命时+25%）。'],['不屈','生命低于70%时攻击力+5%，随生命降低线性提高，30%生命时达到+10%。'],['不死之身','受到致命伤害时免疫这次死亡，并无敌1.5秒（冷却180秒）。']],
  DIMENSION_BLADE:[['属性激化','普攻和技能每次命中附带18～45（随等级）魔法伤害，无冷却（装备、召唤师技能伤害不触发）。'],['基础攻击强化EX','额外获得45攻击力（不计入面板）。'],['锋利度强化','35%护甲穿透（百分比穿甲装备只能持有一件）。'],['黑蚀龙之力','战斗中受侵蚀，每秒损失1%最大生命（不会致死）；对敌方英雄累计造成80+12×等级伤害后克服侵蚀，回复20%已损失生命，并获得25%暴击率，持续15秒。侵蚀冷却30秒。'],['霸主之魂','受到致命伤害时免疫这次死亡，0.25秒无敌（冷却180秒）。']],
- DRAGON_EDGE:[['拔刀疾斩','施放位移技能（不足80码的小步移动不算）后4秒内，第一次普攻或技能伤害会使当前生命值低于50%的敌方单位流血，在1.5秒内共造成25～50（随等级）+25%额外AD物理伤害。'],['龙神之剑','终极技能造成的暴击，以及终极技能持续期间造成的暴击，将其中15%转换为真实伤害。仅对敌方英雄造成的这两部分伤害提供30%额外生命偷取。']]
+ DRAGON_EDGE:[['拔刀疾斩','施放位移技能（不足80码的小步移动不算）后4秒内，第一次普攻或技能伤害会使当前生命值低于50%的敌方单位流血，在1.5秒内共造成25～50（随等级）+25%额外AD物理伤害。'],['龙神之剑','终极技能造成的暴击，以及终极技能持续期间造成的暴击，将其中30%转换为真实伤害。仅对敌方英雄造成的这两部分伤害提供30%额外生命偷取。']]
 };
 // V20.4 全部装备被动写出具体数值（与实际生效参数一致）。
 Object.assign(NAMED,{
@@ -168,7 +168,14 @@ const span=(c,t)=>'<span style="color:'+COLOR[c]+';font-weight:600">'+t+'</span>
 function colorize(t){return esc(t).replace(/(物理伤害)/g,span('physical','$1')).replace(/(魔法伤害)/g,span('magic','$1')).replace(/(真实伤害)/g,span('true','$1'))
  .replace(/((?:回复|恢复|治疗)[^，。；（）]*?(?:生命|法力)?(?:值)?)(?=[，。；（）]|$)/g,(m)=>span('heal',m))}
 // 名字：说明 形式的文本（V19/V20 装备）；基础组件的“属性；；名字；说明”格式。
-function parse(it){if(NAMED[it.id])return NAMED[it.id].map(([n,t])=>({name:n,text:t}));let p=String(it.passive||'').trim();if(!p||p==='无额外被动')return[];
+function parse(it){
+ const list=baseParse(it),rule=window.MobileItems?.automatic(it.id);
+ if(!rule)return list;
+ const x=list.find(v=>/主动|自动/.test(v.name))||list[list.length-1];
+ if(x){x.name=x.name.replace(/（主动）|（自动）/g,'')+'（自动）';x.text=rule+'。'+x.text.replace(/^主动|^自动/,'')}
+ return list;
+}
+function baseParse(it){if(NAMED[it.id])return NAMED[it.id].map(([n,t])=>({name:n,text:t}));let p=String(it.passive||'').trim();if(!p||p==='无额外被动')return[];
  if(p.includes('；；')){let parts=p.split('；；').slice(1).map(x=>x.split('；').map(s=>s.trim()).filter(Boolean)).filter(a=>a.length);let out=[];for(let a of parts){if(a.length>=2)out.push({name:a[0],text:a.slice(1).join('；').replace(/[；;]+$/,'')});else if(out.length)out[out.length-1].text+=a[0]}return out}
  let re=/([^\s。；，：（）]{2,10})：/g,idx=[],m;while((m=re.exec(p)))if(m.index===0||/[。；]/.test(p[m.index-1]))idx.push({at:m.index,name:m[1],start:m.index+m[0].length});
  if(!idx.length)return[{name:'被动',text:p}];return idx.map((x,i)=>({name:x.name,text:p.slice(x.start,idx[i+1]?.at??p.length).trim()}))}

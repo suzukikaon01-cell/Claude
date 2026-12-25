@@ -102,7 +102,7 @@ function resolveStats(out,id,effects={}){
 }
 window.RuneStatsResolver={resolve:resolveStats};window.RunePageManager=RunePageManager;window.RunePages=new RunePageManager;window.RuneCatalog={all,validate,shards,key};
 window.createRuneEffects=function(env,m){
- const core=m.core,now=()=>env.now?.()??env.time?.()??0,units=()=>env.units?.()||[],lookup=id=>units().find(v=>v.id===id),alive=u=>!!u&&u.hp>0&&!u.dead&&!u.death,melee=u=>m.isMelee?m.isMelee(u):meleeNow(u),d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),champ=u=>u?.type==='hero',enemy=(u,t)=>champ(t)&&u.team!==t.team,wardList=[],pending=[],zones=[];let wardSeq=0;
+ const core=m.core,now=()=>env.now?.()??env.time?.()??0,units=()=>env.units?.()||[],lookup=id=>units().find(v=>v.id===id),alive=u=>!!u&&u.hp>0&&!u.dead&&!u.death,melee=u=>m.isMelee?m.isMelee(u):meleeNow(u),d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),champ=u=>u?.type==='hero',enemy=(u,t)=>champ(t)&&u.team!==t.team,wardList=[],pending=[],zones=[];let wardSeq=0,nextDetect=0;
  function state(u){return u?.runeState}
  function init(u,page){if(!page)return null;let v=validate(page);if(!v.valid)throw Error(v.errors.join('; '));u.runePage=freeze(clone(v.page));u.runeState={selected:[v.page.keystone,...v.page.main,...v.page.minor],now:now(),level:u.level||1,melee:melee(u),cooldowns:{},seen:{},hunters:[],targets:{},legend:0,legendPoints:0,consumables:[],tonicsGranted:[],biscuitGranted:0,wardReadyAt:0,spellbook:{readyAt:num('UnsealedSpellbook','firstSwapTime',360),unique:[],history:[],temporary:{}},energy:0,lastX:u.x,lastY:u.y};m.recalc?.(u);return u.runeState}
  // Cosmetic notifications are coalesced per source and never modify damage.
@@ -170,11 +170,65 @@ window.createRuneEffects=function(env,m){
  function summonerHaste(u){let s=state(u);return s&&has(s,'CosmicInsight')?num('CosmicInsight','summonerHaste',18):0}function itemHaste(u){let s=state(u);return s&&has(s,'CosmicInsight')?num('CosmicInsight','itemHaste',10):0}function trinketHaste(u){let s=state(u);return s&&has(s,'GrislyMementos')?(s.mementos||0)*num('GrislyMementos','trinketHastePerStack',6):0}
  function inRiver(p){if(env.inRiver)return env.inRiver(p);let world=window.GAME_CONFIG?.world||7200;return Math.abs(p.x+p.y-world)<260}
  function enemyJungle(u,p){if(env.inEnemyJungle)return env.inEnemyJungle(u,p);let world=window.GAME_CONFIG?.world||7200;return !inRiver(p)&&(u.team===0?p.x+p.y>world:p.x+p.y<world)}
- function placeWard(u,p,options={}){let s=state(u);if(!alive(u)||!s||!Number.isFinite(p?.x)||!Number.isFinite(p?.y)||d(u,p)>600||s.wardReadyAt>now())return null;let active=wardList.filter(w=>w.ownerId===u.id&&w.hp>0&&w.expires>now());if(active.length>=3)active[0].hp=0;let deep=has(s,'DeepWard')&&(enemyJungle(u,p)||u.level>=num('DeepWard','riverLevel',9)&&inRiver(p)),duration=scaled(u,90,120)+(deep?scaled(u,45,150):0),ward={id:'rune-ward-'+u.id+'-'+(++wardSeq),type:'ward',ownerId:u.id,name:'侦查守卫',team:u.team,x:p.x,y:p.y,hp:3+(deep?num('DeepWard','extraHealth',1):0),maxHp:3+(deep?num('DeepWard','extraHealth',1):0),radius:12,visionRadius:900,stealth:true,deep,expires:now()+duration,revealedUntil:{},trackedBy:[],death:0};wardList.push(ward);if(env.spawnWard)env.spawnWard(ward);else units().push(ward);s.wardReadyAt=now()+scaled(u,240,120)*100/(100+trinketHaste(u));core.emit('WardPlaced',u,ward,{deep,duration});return ward}
- function canSeeWard(team,w){return !w.stealth||w.team===team||(w.revealedUntil?.[team]||0)>now()}
- function canTargetWard(u,w){return alive(w)&&w.team!==u.team&&canSeeWard(u.team,w)&&d(u,w)<=(u.range||125)+(w.radius||12)}
- function attackWard(u,w){if(!canTargetWard(u,w))return false;w.hp--;if(w.hp<=0){w.death=1;gold(u,30);core.emit('WardDestroyed',u,w,{})}return true}
- function reveal(team,t){return wardList.some(w=>w.hp>0&&w.team===team&&w.expires>now()&&d(w,t)<=w.visionRadius)}
+ // 饰品充能用对局时间，换饰品按相同进度折算，不能在泉水来回换取额外次数。
+ function visionKit(u){
+  const s=state(u);if(!s)return null;
+  let period=(s.sweeper?scaled(u,100,60):scaled(u,240,120))*100/(100+trinketHaste(u));
+  if(s.wardCharges==null){s.wardCharges=1;s.wardReadyAt=now()+period}
+  while(s.wardCharges<2&&s.wardReadyAt<=now()){s.wardCharges++;s.wardReadyAt+=period}
+  if(s.wardCharges===2)s.wardReadyAt=0;
+  return {s,period}
+ }
+ function switchKit(u){
+  const k=visionKit(u);if(!k||u.scanUntil>now())return false;
+  const {s,period}=k,remaining=(s.wardReadyAt-now())/period;
+  s.sweeper=!s.sweeper;
+  const next=visionKit(u).period;
+  if(s.wardCharges<2)s.wardReadyAt=now()+remaining*next;
+  return true
+ }
+ function spend(k){
+  const {s,period}=k;
+  if(s.wardCharges===2)s.wardReadyAt=now()+period;
+  s.wardCharges--;s.wardLock=now()+.65;
+ }
+ function sweep(u){
+  const k=visionKit(u);if(!k||!alive(u)||!k.s.sweeper||!k.s.wardCharges||k.s.wardLock>now()||u.scanUntil>now())return false;
+  u.scanUntil=now()+6;spend(k);detectWards();return true
+ }
+ function placeWard(u,p,options={}){
+  let k=visionKit(u),ctrl=!!options.control;
+  if(!k||!alive(u)||!Number.isFinite(p?.x)||!Number.isFinite(p?.y)||d(u,p)>600.01||env.wardBlocked?.(p))return null;
+  const s=k.s;if(s.wardLock>now()||(ctrl?!s.controlWards:s.sweeper||!s.wardCharges))return null;
+  let active=wardList.filter(w=>w.ownerId===u.id&&!!w.control===ctrl&&w.hp>0&&w.expires>now());
+  if(active.length>=(ctrl?1:3))active[0].hp=0;
+  let deep=!ctrl&&has(s,'DeepWard')&&(enemyJungle(u,p)||u.level>=num('DeepWard','riverLevel',9)&&inRiver(p));
+  const duration=ctrl?1e8:scaled(u,90,120)+(deep?scaled(u,45,150):0),hp=ctrl?4:3+(deep?num('DeepWard','extraHealth',1):0);
+  let ward={id:'rune-ward-'+u.id+'-'+(++wardSeq),type:'ward',ownerId:u.id,name:ctrl?'控制守卫':'侦查守卫',team:u.team,x:p.x,y:p.y,hp,maxHp:hp,radius:12,visionRadius:900,visionRange:900,control:ctrl,stealth:!ctrl,deep,placedAt:now(),expires:now()+duration,revealedUntil:{},trackedBy:[],death:0};
+  wardList.push(ward);if(env.spawnWard)env.spawnWard(ward);else units().push(ward);
+  if(ctrl){s.controlWards--;s.wardLock=now()+.65}else spend(k);
+  detectWards();core.emit('WardPlaced',u,ward,{deep,duration});return ward
+ }
+ function activeWard(w){return !!w&&w.hp>0&&w.expires>now()&&!(w.disabledUntil>now())}
+ function canSeeWard(team,w){return w.hp>0&&w.expires>now()&&(w.team===team||(w.revealedUntil?.[team]||0)>now()||!w.stealth&&(!env.controlVisible||env.controlVisible(team,w)))}
+ function canTargetWard(u,w){return u.type==='hero'&&alive(w)&&w.team!==u.team&&canSeeWard(u.team,w)&&d(u,w)<=(u.range||125)+(w.radius||12)}
+ function attackWard(u,w,released=false){
+  if(!released&&!canTargetWard(u,w)||u.type!=='hero'||u.team===w.team||!alive(w)||w.expires<=now())return false;
+  w.hp--;w.revealedUntil[u.team]=now()+1.5;
+  if(w.hp<=0){w.death=1;gold(u,30);core.emit('WardDestroyed',u,w,{})}return true
+ }
+ function detectWards(){
+  if(!wardList.length)return;
+  for(const w of wardList){
+   if(w.hp<=0||w.expires<=now())continue;
+   const seen=units().some(a=>a.team===1-w.team&&alive(a)&&(
+     a.scanUntil>now()&&d(a,w)<=750||
+     (a.control&&a.type==='ward'&&a.expires>now()&&d(a,w)<=900||a.type==='tower'&&d(a,w)<=a.range)&&(!env.wardSight||env.wardSight(a,w))
+   ));
+   if(seen){w.revealedUntil[1-w.team]=now()+.35;if(!w.control)w.disabledUntil=now()+.35}
+  }
+ }
+ function reveal(team,t){return wardList.some(w=>w.team===team&&activeWard(w)&&d(w,t)<=w.visionRadius&&(!env.wardSight||env.wardSight(w,t)))}
  function consumables(u){return clone(state(u)?.consumables||[])}
  function addConsumable(u,id,extra={}){let s=state(u);if(!s)return null;let c={id,uid:id+':'+(s.consumableSeq=(s.consumableSeq||0)+1),...extra};s.consumables.push(c);return c}
  function consume(u,uid,sell=false){let s=state(u),i=s?.consumables.findIndex(c=>c.uid===uid||c.id===uid);if(i===undefined||i<0||!alive(u)&&!sell)return false;let c=s.consumables[i];s.consumables.splice(i,1);if(c.id==='biscuit'){s.biscuitHp=(s.biscuitHp||0)+num('BiscuitDelivery','permanentHealth',30);recalc(u);if(sell)gold(u,5);else restorePotion(u,(num('BiscuitDelivery','healFlat',20)+num('BiscuitDelivery','maxHealthRatio',.015)*u.maxHp)*(1+clamp((1-u.hp/u.maxHp)/.7,0,1)),num('BiscuitDelivery','duration',5),c)}else if(sell){gold(u,c.id==='healthPotion'?20:0)}else if(c.id==='avarice'){s.avariceUntil=now()+60;s.avariceGoldAt=now()+60}else if(c.id==='force'){s.tonicForceUntil=now()+60;recalc(u)}else if(c.id==='skill'){u.skillPoints=(u.skillPoints||0)+num('TripleTonic','skill.skillPoints',1);core.emit('RuneSkillPointGranted',u,u,{amount:1})}else if(c.id==='healthPotion')restorePotion(u,120,15,c);return true}
@@ -186,7 +240,7 @@ window.createRuneEffects=function(env,m){
  function onPurchase(u,item){let s=state(u);if(!s||!item)return;if(has(s,'CashBack')&&(item.legendary??(item.quality==='传说'||item.category&&item.category!=='component'&&item.cost>=1500))){gold(u,item.cost*num('CashBack','legendaryRefund',.075));report(u,u,'CashBack')}updateJack(u)}
  function canBuy(u,item){if(!item)return true;if(typeof item==='string')item=(window.GAME_CONFIG?.items||[]).find(i=>i.id===item)||{id:item};return !(state(u)&&has(state(u),'MagicalFootwear')&&!state(u).boots&&(item.boots||String(item.id).toLowerCase().includes('boot')))}
  function updateJack(u){let s=state(u);if(!s||!has(s,'JackOfAllTrades'))return;let types=new Set,items=window.GAME_CONFIG?.items||[];for(let id of u.items||[]){let it=typeof id==='string'?items.find(v=>v.id===id):id;if(!it)continue;for(let k of ['attack','ap','hp','mana','armor','mr','speed','bonusAS','crit','lifesteal','abilityHaste','armorPenFlat','armorPenPct','magicPenFlat','magicPenPct','hpRegen','manaRegen'])if(it[k])types.add(k)}s.jackStacks=types.size*num('JackOfAllTrades','hastePerStat',1);s.jackAdaptive=types.size>=value('JackOfAllTrades','adaptiveThresholds',[5,10])[1]?value('JackOfAllTrades','adaptiveValues',[8,20])[1]:types.size>=value('JackOfAllTrades','adaptiveThresholds',[5,10])[0]?value('JackOfAllTrades','adaptiveValues',[8,20])[0]:0}
- function update(u,dt){let s=state(u);if(!s)return;s.now=now();s.level=u.level||1;s.melee=melee(u);s.ownsBoots=(u.items||[]).some(v=>String(typeof v==='string'?v:v.id).toLowerCase().includes('boot'));for(let k in s.seen)if(s.seen[k]<now())delete s.seen[k];if(!alive(u))return;let dirty=false;
+ function update(u,dt){let s=state(u);if(!s)return;visionKit(u);s.now=now();s.level=u.level||1;s.melee=melee(u);s.ownsBoots=(u.items||[]).some(v=>String(typeof v==='string'?v:v.id).toLowerCase().includes('boot'));for(let k in s.seen)if(s.seen[k]<now())delete s.seen[k];if(!alive(u))return;let dirty=false;
   if(s.tempo&&s.tempoUntil<=now()){s.tempo=0;dirty=true}if(s.conqueror&&s.conquerorUntil<=now()){if(s.conquerorFull){s.conqDecayBase??=s.conqueror;let n=Math.max(0,s.conqDecayBase-2*Math.floor(now()-s.conquerorUntil));if(n!==s.conqueror){s.conqueror=n;dirty=true}if(n<=0){s.conquerorFull=false;s.conqDecayBase=null}}else{s.conqueror=0;dirty=true}}if(s.hailActive&&s.hailUntil<=now()){s.hailActive=false;s.cooldowns.HailOfBlades=now()+num('HailOfBlades','cooldown',10);dirty=true}
   s.energy=Math.min(100,(s.energy||0)+Math.hypot(u.x-(s.lastX??u.x),u.y-(s.lastY??u.y))*.04);s.lastX=u.x;s.lastY=u.y;
   if(has(s,'GraspOfTheUndying')){if(now()-(s.combatAt??-99)<=4+1e-9){s.graspProgress=(s.graspProgress||0)+dt;if(s.graspProgress>=num('GraspOfTheUndying','prepareTime',4)){s.graspReadyUntil=now()+num('GraspOfTheUndying','readyWindow',5);s.graspProgress=0}}else if(s.graspReadyUntil<=now())s.graspProgress=0}
@@ -203,9 +257,9 @@ window.createRuneEffects=function(env,m){
  }
  function tickWorld(dt){let time=now();for(let p of [...pending])if(!m.temporal?.pauseAction(p,dt,p.owner)&&p.at<=time){pending.splice(pending.indexOf(p),1);if(p.kind==='triumph'){if(alive(p.owner))healing(p.owner,p.owner.maxHp*num('Triumph','maxHealthRatio',.025)+(p.owner.maxHp-p.owner.hp)*num('Triumph','missingHealthRatio',.05))}else if(p.kind==='scorch'){bonus(p.owner,p.target,p.amount,'magic','Scorch')}else if(p.kind==='aftershock'){for(let t of units())if(enemy(p.owner,t)&&alive(t)&&d(t,p.owner)<=p.radius)bonus(p.owner,t,p.amount,'magic','Aftershock')}else if(p.kind==='comet'){for(let t of units())if(enemy(p.owner,t)&&alive(t)&&d(t,p)<=p.radius)bonus(p.owner,t,p.amount,adapt(p.owner),'ArcaneComet')}}
   for(let z of zones)if(!m.temporal?.pauseAction(z,dt,z.owner)&&z.until>time)for(let t of units())if(enemy(z.owner,t)&&alive(t)&&inZone(t,z))m.slow(t,z.slow,.15,z.owner,null,'rune:glacial:'+z.owner.id);for(let i=zones.length-1;i>=0;i--)if(zones[i].until<=time)zones.splice(i,1);
-  for(let t of units())for(let b of t.runeBurns||[]){if(m.temporal?.isFrozen(t))continue;if(m.temporal?.isFrozen(b.owner)){m.temporal.shift(b,dt);continue}while(alive(t)&&b.next<=Math.min(time,b.until)){bonus(b.owner,t,b.amount*(b.next-b.started>=num('DeathfireTouch','timeToAmplify',3)?1+num('DeathfireTouch','amplification',.75):1)*.25,'magic','DeathfireTouch');b.next+=.25}}for(let t of units())if(t.runeBurns)t.runeBurns=t.runeBurns.filter(b=>b.until>time&&alive(t));for(let w of wardList)if(w.expires<=time)w.hp=0;
+  for(let t of units())for(let b of t.runeBurns||[]){if(m.temporal?.isFrozen(t))continue;if(m.temporal?.isFrozen(b.owner)){m.temporal.shift(b,dt);continue}while(alive(t)&&b.next<=Math.min(time,b.until)){bonus(b.owner,t,b.amount*(b.next-b.started>=num('DeathfireTouch','timeToAmplify',3)?1+num('DeathfireTouch','amplification',.75):1)*.25,'magic','DeathfireTouch');b.next+=.25}}for(let t of units())if(t.runeBurns)t.runeBurns=t.runeBurns.filter(b=>b.until>time&&alive(t));for(let i=wardList.length-1;i>=0;i--){let w=wardList[i];if(w.expires<=time)w.hp=0;if(!(w.hp>0))wardList.splice(i,1)}if(time>=nextDetect||time<nextDetect-.11){detectWards();nextDetect=time+.1}
  }
  core.on?.('StatusApplied',e=>{let t=lookup(e.targetId),u=lookup(e.sourceId),status=t&&core.statuses(t).find(s=>s.uniqueEffectId===e.effectId)||{type:e.status,duration:e.duration};if(t)onControl(t,status,u)});core.on?.('DisplacementStarted',e=>{let u=lookup(e.sourceId);if(u)onDisplace(u)});core.on?.('AbilityCommitted',e=>{let u=lookup(e.sourceId);if(u)onCast(u,e.abilityId,e)});core.on?.('ChampionTakedown',e=>{let u=lookup(e.sourceId),t=lookup(e.targetId);if(u&&t)onTakedown(u,t,e.killId||e.id)});core.on?.('UnitKilled',e=>{let t=lookup(e.targetId),u=lookup(e.sourceId);if(t)onUnitDeath(t,u,t.id+':'+(t._life||0))});
- return{init,state,stats,applyStats:stats,beforeAttack,onAttackReset,modifyOutgoing,modifyIncoming,afterDamage,basicHit,onCast,onHeal,onShield,onControl,onDisplace,onTakedown,onUnitDeath,onDeath,update,tick:update,tickWorld,abilityHaste,summonerHaste,itemHaste,trinketHaste,placeWard,attackWard,canTargetWard,canSeeWard,reveal,wards:()=>wardList,canSee:(team,t)=>t.type==='ward'?canSeeWard(team,t):reveal(team,t),consumables,addConsumable,useConsumable:(u,id)=>consume(u,id),sellConsumable:(u,id)=>consume(u,id,true),buyPotion,swapSummoner,castHexflash,onPurchase,canBuy,exportState:()=>({wardSeq,wardList,pending,zones}),restoreState(saved={}){wardSeq=saved.wardSeq||0;wardList.splice(0,wardList.length,...(saved.wardList||[]));pending.splice(0,pending.length,...(saved.pending||[]));zones.splice(0,zones.length,...(saved.zones||[]))},reset(){wardSeq=0;wardList.length=0;pending.length=0;zones.length=0}};
+ return{init,state,stats,applyStats:stats,beforeAttack,onAttackReset,modifyOutgoing,modifyIncoming,afterDamage,basicHit,onCast,onHeal,onShield,onControl,onDisplace,onTakedown,onUnitDeath,onDeath,update,tick:update,tickWorld,abilityHaste,summonerHaste,itemHaste,trinketHaste,visionKit,switchKit,sweep,activeWard,placeWard,attackWard,canTargetWard,canSeeWard,reveal,wards:()=>wardList,canSee:(team,t)=>t.type==='ward'?canSeeWard(team,t):reveal(team,t),consumables,addConsumable,useConsumable:(u,id)=>consume(u,id),sellConsumable:(u,id)=>consume(u,id,true),buyPotion,swapSummoner,castHexflash,onPurchase,canBuy,exportState:()=>({wardSeq,wardList,pending,zones}),restoreState(saved={}){wardSeq=saved.wardSeq||0;wardList.splice(0,wardList.length,...(saved.wardList||[]).map(w=>units().find(t=>t.id===w.id)||w));pending.splice(0,pending.length,...(saved.pending||[]));zones.splice(0,zones.length,...(saved.zones||[]))},reset(){wardSeq=0;wardList.length=0;pending.length=0;zones.length=0}};
 };
 })();

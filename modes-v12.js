@@ -12,14 +12,16 @@
    polygonVertices:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>transform({x:q.x+i*q.w/2,y:q.y+j*q.h/2}))}));
  map.brushContains=srMap.brushContains;for(let w of walls)Object.assign(w,transform(w),{angle:(a.orientation_degrees||0)*Math.PI/180});map.towerPoint=(lane,team,tier)=>transform(a.tower_positions[team][tier]);return map}
 
+ // 单挑训练场：两塔各离中线 1150、射程 550（见 world.js 的 duelTowers），中间约 1200 码不在塔下。
+ // 塔、水晶、泉水之间的间隔和原来一样，所以整张图两头各加长 300
  function makeTrainingMap(){
-  let c=C.world/2,axis={x:Math.SQRT1_2,y:-Math.SQRT1_2},side={x:Math.SQRT1_2,y:Math.SQRT1_2},point=(along,across=0)=>({x:c+axis.x*along+side.x*across,y:c+axis.y*along+side.y*across}),bases=[point(-2000),point(2000)],walls=[];
-  for(let across of [-1000,1000])walls.push({...point(0,across),w:5100,h:200,angle:-Math.PI/4,kind:'training-boundary'});
-  for(let along of [-2550,2550])walls.push({...point(along),w:200,h:2200,angle:-Math.PI/4,kind:'training-boundary'});
-  return{id:'TRAINING_DUEL_4000',name:'单挑训练场',bases,paths:[[bases[0],point(-1100),point(0),point(1100),bases[1]]],walls,bushes:[],camps:[],pits:[],river:[],riverWidth:0,trails:[],clearings:[],revision:1,axis,point,halfLength:2450,halfWidth:900,miniBounds:{x:c-2500,y:c-2500,width:5000},wallContains:srMap.wallContains,queryWalls:()=>walls,towerPoint:(lane,team)=>point(team?850:-850)};
+  let c=C.world/2,axis={x:Math.SQRT1_2,y:-Math.SQRT1_2},side={x:Math.SQRT1_2,y:Math.SQRT1_2},point=(along,across=0)=>({x:c+axis.x*along+side.x*across,y:c+axis.y*along+side.y*across}),bases=[point(-2300),point(2300)],walls=[];
+  for(let across of [-1000,1000])walls.push({...point(0,across),w:5700,h:200,angle:-Math.PI/4,kind:'training-boundary'});
+  for(let along of [-2850,2850])walls.push({...point(along),w:200,h:2200,angle:-Math.PI/4,kind:'training-boundary'});
+  return{id:'TRAINING_DUEL_4600',name:'单挑训练场',bases,paths:[[bases[0],point(-1400),point(0),point(1400),bases[1]]],walls,bushes:[],camps:[],pits:[],river:[],riverWidth:0,trails:[],clearings:[],revision:1,axis,point,halfLength:2750,halfWidth:900,miniBounds:{x:c-2750,y:c-2750,width:5500},wallContains:srMap.wallContains,queryWalls:()=>walls,towerPoint:(lane,team)=>point(team?1150:-1150),nexusPoint:team=>point(team?1710:-1710)};
  }
 
- function activate(id='SR'){if(!registry[id])throw Error('未知游戏模式');C.gameModeId=id;Object.assign(C,id==='ARAM'?C.aramTowers:C.riftTowers);C.map=id==='ARAM'?makeMap():id==='TRAINING'?makeTrainingMap():srMap;
+ function activate(id='SR'){if(!registry[id])throw Error('未知游戏模式');C.gameModeId=id;Object.assign(C,id==='ARAM'?C.aramTowers:id==='TRAINING'?C.duelTowers:C.riftTowers);C.map=id==='ARAM'?makeMap():id==='TRAINING'?makeTrainingMap():srMap;
  // 泉台坐标独立于水晶。单挑和冰桥的路径端点本来就在出生区。
  C.map.fountains=C.map.bases.map((b,team)=>{
    const offset=id==='SR'?(team?670:-670):0;

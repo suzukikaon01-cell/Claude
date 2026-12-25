@@ -144,16 +144,18 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
    if(s.restore){const step=Math.min(s.restore.left,p.W.restore*dt/p.W.restore_time);s.restore.left-=step;u.energy=Math.min(u.maxEnergy,(u.energy||0)+step);if(s.restore.left<=EPS)s.restore=null}
    if(ring){if(ring.until<=T)s.ring=null;else if(dist(u,ring)>ring.r)this.leave(u)
     else if(T<ring.start+p.P.speed_duration&&mv!==null&&Math.cos(mv-ang(ring,u))>0)speed(u,tier(u,p.P.speed),.12,'akali-p')}
-   if(s.kama&&s.kama.until<=T)s.kama=null;
+   if(s.kama&&s.kama.until<=T&&!u.pendingAttack?.snapshot?.v22KamaMove)s.kama=null;/* 已经起手的这一下不会因为到时间而落空 */
    if(s.hunt>T&&units().some(t=>foe(u,t)&&hero(t)&&dist(u,t)<650&&Math.cos((mv??u.angle)-ang(u,t))>0))speed(u,tier(u,p.P.speed),.12,'akali-p');
    for(const b of mine(u,'flip'))if(z&&this.inSmoke(u,z,b))b.smoke={x:b.x,y:b.y};
    if(z){z.r=this.smokeRadius(u,z);if(z.until<=T){drop(z);m.recalc(u)}}
    const inside=!!z&&!z.done&&!u.displacement&&this.inSmoke(u,z,u);
    if(inside&&T>=(s.revealed||0)){if(!hidden(u))hide(u,Math.max(.05,z.until-T),1)}else if(s.veiled)reveal(u);s.veiled=inside&&hidden(u)},
-  attackStart(u,t,p){this.revealFor(u);if(S(u).kama)p.locked=true},
-  attackPacket(u,t,p){if(S(u).kama&&foe(u,t)){S(u).kama=null;p.v22Kama=true}},
+  // 强化普攻的动作（端游）：目标在平时的攻击距离以外横着扫过去，在以内从下往上撩
+  kamaMove:(u,t)=>dist(u,t)>m.attackRange(u)-Pr(u).P.range+(t.radius||15)?'sweep':'rise',
+  attackStart(u,t,p){this.revealFor(u);const s=S(u);if(!s.kama)return;p.locked=true;if(foe(u,t)){p.v22KamaMove=this.kamaMove(u,t);s.swing={kind:p.v22KamaMove,start:now(),a:ang(u,t)}}},
+  attackPacket(u,t,p){if(S(u).kama&&foe(u,t)){S(u).kama=null;p.v22Kama=p.v22KamaMove||this.kamaMove(u,t);fx(u,{kind:p.v22Kama,x:u.x,y:u.y,a:ang(u,t),r:Math.max(70,dist(u,t)+(t.radius||20)*.5),life:.34})}},
   bonusRange:u=>S(u).kama?Pr(u).P.range:0,
-  attackHit(u,t,p){if(!p?.v22Kama)return;const q=Pr(u).P;fx(u,{kind:'cut',x:t.x,y:t.y,a:u.angle+1,r:62});extra(u,t,byLevel(u,q.damage)+q.bonus_ad_ratio*bad(u)+q.ap_ratio*ap(u),'magic','kama',p.event)},
+  attackHit(u,t,p){if(!p?.v22Kama)return;const q=Pr(u).P;fx(u,{kind:'kamaHit',x:t.x,y:t.y,a:ang(u,t),r:58,style:p.v22Kama,life:.3});extra(u,t,byLevel(u,q.damage)+q.bonus_ad_ratio*bad(u)+q.ap_ratio*ap(u),'magic','kama',p.event)},
   ready(u,i){const s=S(u),T=now();return i===2&&s.mark?.until>T?0:i===3&&s.r?.until>T?Math.max(0,s.r.ready-T):undefined},
   ult:u=>!!S(u).r||u.displacement?.abilityId===3,recastR:u=>S(u).r?.until>now(),window:u=>S(u).r
  };
@@ -338,7 +340,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
    if(c.i===0){const d=p.Q.range/(p.Q.speed_base+strength(u));u.angle=c.angle;anim(u,'spin',d);fx(u,{kind:'trail',x:u.x,y:u.y,a:c.angle,len:p.Q.range});m.attackReset(u,'full',e.castId);s.tumble={until:T+d+p.Q.window,start:T,event:e};dash(u,polar(u,c.angle,p.Q.range),d,0);if(s.final){s.shade=T+d;hide(u,p.R.stealth+d*0,0)}}
    if(c.i===2){anim(u,'shoot',.35);proj(u,{target:c.p.target,homing:true,index:2,event:e,speed:p.E.speed,v22:'condemn'})}
    if(c.i===3){const d=at(p.R.duration,u,3);s.final={start:T,until:T+d,full:d};anim(u,'raise',.4);fx(u,{kind:'ring',x:u.x,y:u.y,r:70,life:.4,big:1});m.recalc(u)}},
-  projectile(u,p,t){if(p.v22!=='condemn')return;const e=Pr(u).E,a=ang(u,t);if(!strike(u,t,power(u,2,e),2,p.event,'e'))return;this.bolt(u,t);if(!alive(t))return;const want=e.push,to=core.safePoint(t,polar(t,a,want),22),d=dist(t,to),wall=d<want-7,time=Math.max(.02,d/e.push_speed);if(d>2&&!core.startDisplacement(t,to,{type:'KNOCKBACK',duration:time,source:u,abilityId:2})&&!wall)return;if(wall)zone(u,{kind:'pin',x:to.x,y:to.y,r:30,at:now()+time,t,event:p.event})},
+  projectile(u,p,t){if(p.v22!=='condemn')return;const e=Pr(u).E,a=ang(u,t);if(!strike(u,t,power(u,2,e),2,p.event,'e'))return;this.bolt(u,t);if(!alive(t))return;const want=e.push,to=core.safePoint(t,polar(t,a,want),22,{forced:true}),d=dist(t,to),wall=d<want-7,time=Math.max(.02,d/e.push_speed);if(d>2&&!core.startDisplacement(t,to,{type:'KNOCKBACK',duration:time,source:u,abilityId:2})&&!wall)return;if(wall)zone(u,{kind:'pin',x:to.x,y:to.y,r:30,at:now()+time,t,event:p.event})},
   bolt(u,t){const s=S(u),w=Pr(u).W,T=now();if(!learned(u,1)||!foe(u,t))return;const b=s.bolts;if(!b||b.id!==t.id||b.until<=T)s.bolts={id:t.id,n:1,until:T+w.window};else{b.n++;b.until=T+w.window;if(b.n>=w.hits){s.bolts=null;m.sfx?.(u,'silver');let v=Math.max(at(w.min,u,1),at(w.percent,u,1)*t.maxHp);if(t.type==='monster')v=Math.min(v,at(w.cap,u,1));fx(u,{kind:'ring',x:t.x,y:t.y,r:44,life:.35,big:1});extra(u,t,v,'true','bolts')}}},
   attackStart(u){reveal(u)},attackBlocked:u=>u.displacement?.abilityId===0,
   attackPacket(u,t,p){const s=S(u);if(s.tumble){p.v22Tumble=s.tumble.event;s.tumble=null}},

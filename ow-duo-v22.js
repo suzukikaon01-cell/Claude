@@ -2,6 +2,7 @@
  * 技能机制、连招节奏、前后摇、持续时间、冷却、弹药、能量按《守望先锋》5v5 数值；造型、台词是本作自己画的、自己写的。
  * 换算：1 米 = 48 码；伤害、生命按本作同类英雄的档位折算，同一英雄各招之间的伤害比例和原作一致。
  * 原作击退写的是初速度，这里折成距离：初速度 × 0.15 秒。
+ * 距离都从自己的中心算到目标身体边缘：横斩 4.3 米 = 206 码（近战里最长，端游 175 射程的英雄是 185），重劈 6.8 米 = 326 码。
  * 按键：斩仇 普攻 = 三连斩，Q = 旋风疾步，W = 招架姿态（举着按普攻 = 锋锐剑气），E = 飞空斩击，R = 斩地巨剑；
  *       安燃 普攻 = 朱雀扇，Q = 煽火风，W = 怒炎冲，E = 熠闪舞，R = 朱羽焚（活着）/ 朱魂返（阵亡后 5 秒内）。
  * 威能（局内二选一的升级）不做。原作没有公布、按画面估的值：横斩角度、重劈宽度、煽火风角度、锋锐剑气射程、斩地巨剑「直接命中」的宽度。 */
@@ -9,24 +10,24 @@
 const M=48,rad=d=>d*Math.PI/180,push=v=>Math.round(v*M*.15);
 const DEF={
 vendetta:{name:'斩仇',title:'琥珀重剑',role:'近战战士',kind:'FIGHTER',res:'NONE',color:'#ffab45',tag:'三连重剑 · 招架攒势 · 无视屏障的劈地一剑',hit:'heavy',
- stats:[640,108,0,0,62,4.2,36,4.8,32,2.05,1.36,.035,8,.75,0,0,216,184],
- P:{swing:[.54,.44,1.22],windup:[.2,.1,.65],recovery:[.1,.1,.5],ad_ratio:[1,1,2.667],window:.9,cone:rad(120),heavy_range:Math.round(6.8*M)-22,heavy_width:96,lunge:Math.round(4.6*M),
+ stats:[640,108,0,0,62,4.2,36,4.8,32,2.05,1.36,.035,8,.75,0,0,216,206],
+ P:{swing:[.54,.44,1.22],windup:[.2,.1,.65],recovery:[.1,.1,.5],ad_ratio:[[.42,1],[.42,1],[1.1,1.8]],ad_full:11,ad_curve:1.15,/* 用户 12-25 要求削弱：1 级到 11 级逐级提高（前几级慢一点），之后不变；原来全程 100%/100%/266.7% */window:.9,cone:rad(120),heavy_range:Math.round(6.8*M),heavy_width:96,lunge:Math.round(4.6*M),
   as_to_ad:.5,stack_max:5,stack_as:.05,stack_ms:.03,stack_duration:7.5},
- Q:{cooldown:[10,10,10,10,10],range:Math.round(11.4*M),duration:.6,width:60,radius:Math.round(6.5*M),core:Math.round(3.5*M),edge:.5,damage:[95,125,155,185,215],bonus_ad_ratio:.9,push_hit:push(17.7),push_spin:push(5.8),push_time:.15,recovery:.75,clash:1.7},
+ Q:{cooldown:[10,10,10,10,10],/* 用户 12-25 要求削弱范围，不再照原版的 547/312/168；冲刺速度不变 */range:440,duration:.48,width:60,radius:250,core:135,edge:.5,damage:[45,85,130,185,250],bonus_ad_ratio:.9,push_hit:push(17.7),push_spin:push(5.8),push_time:.15,recovery:.75,clash:1.7},
  W:{cooldown:[0,0,0,0,0],energy:100,raise:30,regen:9,regen_delay:.75,arc:rad(106.3),reduction:.75,absorb_hp_ratio:250/275,slow:.3,minimum:.34,again:.5,
-  slash_cost:30,slash_cast:.43,slash_recovery:.35,slash_open:1.1,damage:[70,105,140,175,210],bonus_ad_ratio:.9,range:720,speed:37*M,half_width:58},
- E:{cooldown:[7,7,7,7,7],range:15*M,sword_speed:50*M,fly_speed:25*M,follow:.1,half_width:44,damage:[70,90,110,130,150],bonus_ad_ratio:.65,air:.6},
+  slash_cost:30,slash_cast:.43,slash_recovery:.35,slash_open:1.1,damage:[35,70,115,170,235],bonus_ad_ratio:.9,range:720,speed:37*M,half_width:87/* 用户 12-25 要求剑气加宽，原来 58 */},
+ E:{cooldown:[7,7,7,7,7],range:580/* 用户 12-25 要求削弱，原来 720 */,sword_speed:50*M,fly_speed:25*M,follow:.1,half_width:44,damage:[35,65,100,135,170],bonus_ad_ratio:.65,air:.6},
  R:{cooldown:[110,95,80],startup:.38,step:1,hold:4,recovery:.5,damage:[400,650,900],bonus_ad_ratio:1.5,scale:[.25,.5,1],ranges:[8*M,16*M,24*M],widths:[101,134,154],direct:60,indirect:.5,slow_self:.5,steady:.6,turn:rad(150),range:24*M,width:308},
  passive:['越战越勇','命中敌人叠加攻速和移速。'],
  skills:[['旋风疾步','旋','direction',{range:'range',width:'width',windup:.1,fixedCd:false}],['招架姿态','架','direction',{range:'range',width:'half_width'}],['飞空斩击','飞','area',{range:'range',radius:'half_width',windup:.29}],['斩地巨剑','斩','direction',{range:'range',width:'width',type:'true'}]],dashes:[0,2]},
 anran:{name:'安燃',title:'灯火扇舞',role:'远程射手',kind:'MARKSMAN',res:'NONE',color:'#ffb347',tag:'双扇连射 · 点燃翻倍 · 阵亡后浴火归来',ranged:true,hit:'fire',
  stats:[570,112,0,0,48,6.6,21,5,30,1.3,1/.6,.033,4,.6,0,0,224,400],
  P:{interval:.6,windup:.08,recovery:.05,ad_ratio:.5,shots:2,on_hit:.5,speed:90*M,ammo:20,wind_ammo:10,reload:1.5,idle:2.5,
-  gain:.25,tank:.67,fade:4,burn:3,tick:.25,burn_base:[4,30],burn_ad_ratio:.1,hot:2},
- Q:{cooldown:[.6,.6,.6,.6,.6],range:10*M,cone:rad(50),damage:[4,7,10,13,16],ad_ratio:[.32,.345,.37,.395,.42],burning:2,gain:.25,hot_time:2},
+  gain:.25,tank:.67,fade:4,burn:3,tick:.25,burn_base:[4,45],burn_ad_ratio:.12,hot:2},
+ Q:{cooldown:[.6,.6,.6,.6,.6],range:10*M,cone:rad(50),damage:[4,6,8,9,10],ad_ratio:[.31,.34,.39,.46,.54],burning:2,gain:.25,hot_time:2},
  W:{cooldown:[15,15,15,15,15],charges:2,lockout:2,range:629,duration:1.3,speed:12.6*M*.75,start:18*M*.75,ease:.4,turn:rad(200),width:70,damage:[30,50,70,90,110],bonus_ad_ratio:.35,gain:.5},
  E:{cooldown:[8,8,8,8,8],radius:8*M,duration:.8,extend:.16,interval:.16,targets:5,damage:[40,75,110,145,180],bonus_ad_ratio:.5,heal:[25,45,65,85,105],heal_bonus_ad:.35,heal_next:.5,heal_minor:.2,gain:.5,drift:.6},
- R:{cooldown:[110,95,80],rise:1,aim:4,range:40*M,speed:40*M,width:120,damage:[170,300,540],bonus_ad_ratio:1.2,radius:10*M,core:Math.round(2.5*M),edge:90/165,pull:push(5.5),pull_time:.15,
+ R:{cooldown:[110,95,80],rise:1,aim:4,range:40*M,speed:40*M,width:120,damage:[170,300,600],bonus_ad_ratio:1.4,radius:10*M,core:Math.round(2.5*M),edge:90/165,pull:push(5.5),pull_time:.15,
   soul_window:5,soul_cast:2.5,soul_scale:1/3,soul_radius:7*M,soul_edge:30/55,soul_hp:1},
  passive:['焚身焰','命中积累点燃进度，攒满后敌人燃烧。'],
  skills:[['煽火风','煽','direction',{range:'range',cone:'cone',windup:.1,fixedCd:true}],['怒炎冲','冲','direction',{range:'range',width:'width',windup:.3}],['熠闪舞','舞','self',{radius:'radius',windup:.2}],['朱羽焚','羽','area',{range:'range',radius:'radius'}]],dashes:[1]}
@@ -64,15 +65,17 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   cleave(u,main,a,n,value,e,crit){const hit=main?[main]:[];for(const v of foes(u,u,n<2?u.range:VP().P.heavy_range))if(v!==main&&this.inSwing(u,v,a,n)&&m.deal(v,value,u,'physical',{event:e,once:true,hitIndex:'cleave'+v.id,abilityId:'passive',critical:crit,displayCritical:crit||n===2}))hit.push(v);
    // 竖直劈斩把正在跃起的敌人打落
    if(n===2)for(const v of hit)if(v.displacement?.type==='LEAP'&&v.displacement.sourceId===v.id&&!v.committedDash&&!core.has(v,'CC_IMMUNITY')){v.displacement=null;fx(u,{kind:'cut',x:v.x,y:v.y,a:Math.PI/2,r:60,life:.25})}
-   this.tally(u,hit.filter(v=>!structure(v)));fx(u,{kind:n===2?'heavy':'saber',a,r:n===2?VP().P.heavy_range+22:u.range+26,w:VP().P.heavy_width,cone:VP().P.cone,flip:n,life:n===2?.34:.22});return hit},
+   this.tally(u,hit.filter(v=>!structure(v)));fx(u,{kind:n===2?'heavy':'saber',a,r:n===2?VP().P.heavy_range+4:u.range+4,w:VP().P.heavy_width,cone:VP().P.cone,flip:n,life:n===2?.34:.22});return hit},
   advance(u,n){const s=S(u),p=VP().P;s.combo=(n+1)%3;s.comboUntil=now()+p.recovery[n]/this.pace(u)+p.window;s.plunge=false},
   // 面前没有敌人时也能挥剑，照样推进连击（先空挥两下，把竖直劈斩留给近身的敌人）
-  whiff(u,a,n=this.stage(u)){const s=S(u),p=VP().P,k=this.pace(u);if(!alive(u)||core.hardLocked(u)||u.attackCd>EPS||u.pendingAttack||u.castWindup>0||s.whiff)return false;s.whiff={n,a,at:now()+p.windup[n]/k,event:m.event(u,'attack')};s.swing={n,start:now(),wind:p.windup[n]/k,dur:p.swing[n]/k};s.comboUntil=now()+p.swing[n]/k+p.window;s.combo=n;u.attackCd=p.swing[n]/k;u.angle=a;core.emit('AttackStarted',u,null,{castId:s.whiff.event.castId,windup:p.windup[n]/k,interval:p.swing[n]/k,attackForm:'MELEE'});return true},
+  whiff(u,a,n=this.stage(u)){const s=S(u),p=VP().P,k=this.pace(u);if(!alive(u)||core.hardLocked(u)||u.attackCd>EPS||u.pendingAttack||u.castWindup>0||s.whiff)return false;s.whiff={n,a,at:now()+p.windup[n]/k,event:m.event(u,'attack')};s.swing={n,start:now(),wind:p.windup[n]/k,dur:p.swing[n]/k};s.comboUntil=now()+p.swing[n]/k+p.window;s.combo=n;u.attackCd=p.swing[n]/k;u.angle=a;{const w=p.windup[n]/k,stand=p.swing[n]/k*(C.lolFeelV21?.plantPct?.vendetta||0);if(stand>0)m.plant?.(u,now()+w-stand,stand)}core.emit('AttackStarted',u,null,{castId:s.whiff.event.castId,windup:p.windup[n]/k,interval:p.swing[n]/k,attackForm:'MELEE'});return true},
   whiffHit(u){const s=S(u),w=s.whiff,p=VP().P;s.whiff=null;const t=foes(u,u,w.n<2?u.range:p.heavy_range).filter(v=>this.inSwing(u,v,w.a,w.n)&&env.canTarget(u,v)).sort((a,b)=>(hero(b)?1:0)-(hero(a)?1:0)||dist(u,a)-dist(u,b))[0];
    if(!t){this.cleave(u,null,w.a,w.n,0,w.event);this.advance(u,w.n);return}
    const crit=env.random()<(u.crit||0),packet={damage:u.attack*(crit?ChampionRules.critBase(u)+(u.critDamageBonus||0):1),critical:crit,event:w.event,melee:true,attackForm:'MELEE',combo:w.n,angle:w.a};this.attackPacket(u,t,packet);m.contactAttack(u,t,packet);m.basicImpact(u,t,packet)},
   attackStart(u,t,p,w){const s=S(u),n=p.combo=this.stage(u),k=this.pace(u),P=VP().P;s.swing={n,start:now(),wind:w,dur:P.swing[n]/k,t};s.combo=n;s.comboUntil=now()+P.swing[n]/k+P.window},
-  attackPacket(u,t,p){const n=p.combo??=0;p.damage*=VP().P.ad_ratio[n];this.advance(u,n)},
+  // 三连斩每一下的攻击力倍率：1 级到 ad_full 级逐级提高，之后不变
+  ratio(u,n){const p=VP().P,[a,b]=p.ad_ratio[n];return a+(b-a)*Math.min(1,((u.level||1)-1)/(p.ad_full-1))**p.ad_curve},
+  attackPacket(u,t,p){const n=p.combo??=0;p.damage*=this.ratio(u,n);this.advance(u,n)},
   attackHit(u,t,p){const n=p.combo||0;this.cleave(u,t,p.angle??ang(u,t),n,p.damage,p.event,p.critical)},
   // 攻击距离：竖直劈斩更远；举着招架时按剑气的射程算；半空中再加上前跃的距离
   bonusRange(u){if(u.hero!=='vendetta')return 0;const s=u.v22State,p=VP();if(!s)return 0;if(s.guard&&this.energy(u)>=p.W.slash_cost&&!s.plunge)return Math.max(0,p.W.range-u.range);if(this.flying(u)||s.air||s.plunge)return p.P.heavy_range+p.P.lunge-u.range;return this.stage(u)===2?p.P.heavy_range-u.range:0},
@@ -153,7 +156,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
      const want=b.lock?ang(u,b.lock):facing(u),d=wrap(want-b.a),lim=p.R.turn*dt;b.a=wrap(b.a+Math.max(-lim,Math.min(lim,d)));
     }u.angle=b.a;if(b.early&&T>=b.start+p.R.startup-EPS||T>=b.until-EPS)this.unleash(u)}
    if(!this.own(u))return;
-   if(u.pendingAttack)u.pendingAttack.rapid=true;// 挥剑时照常走动
+   if(u.pendingAttack)u.pendingAttack.rapid=true;// 举剑时照常走动，落剑前站定（plantPct）
    if(s.stacks&&!(s.stackUntil>T)){s.stacks=0;m.recalc(u)}
    if(s.whiff&&T>=s.whiff.at-EPS)this.whiffHit(u);
    if(s.plunge&&T>s.plungeEnd)s.plunge=false;
@@ -249,7 +252,6 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   tick(u,dt){const s=S(u),T=now(),p=AP();
    if(s.asc){const z=s.asc,drag=u.player&&m.manualUltAim?.(u);if(drag)z.p={x:drag.x,y:drag.y};const q=this.aimPoint(u);if(dist(u,q)>4)u.angle=ang(u,q);if(z.queued&&T>=z.rise-EPS)this.launch(u,z.queued);else if(T>=z.until-EPS)this.launch(u,null)}
    if(!this.own(u))return;
-   if(u.pendingAttack)u.pendingAttack.rapid=true;// 边走边打
    if(s.fanNext){if(T>s.fanNext.at+p.P.interval+.1||this.busy(u)||locked(u)||s.reloadUntil)s.fanNext=null;else if(!(u.attackCd>EPS)&&!u.pendingAttack&&!(u.castWindup>0)){const z=s.fanNext;s.fanNext=null;const q=alive(z.p?.target)&&!z.p.dragged?{x:z.p.target.x,y:z.p.target.y,target:z.p.target}:z.p;m.requestCast(u,0,q,{buffer:false})}}
    if(s.rush)this.rushStep(u,dt);
    if(s.dance)this.danceStep(u);

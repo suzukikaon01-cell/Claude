@@ -44,7 +44,7 @@ function runeView(u,id,t){
      count=Math.max(count,n||0);
    }
  }
- return {cd:Math.max(0,cd-t),left:Math.max(0,end-t),count:Math.floor(count),unit,active:active||end>t}
+ return {cd:Math.max(0,cd-t),left:Math.max(0,end-t),count:Math.floor(count),cap:Number(cfg.stacks||cfg.maxStacks||cfg.hits)||(id==='FleetFootwork'?100:0),unit,active:active||end>t}
 }
 function itemView(u,id,t){
  const s=u.itemState||{},d=s.v22||{},z=s.cooldowns||{},v=d.cd||{},p=s.v12||{};
@@ -102,7 +102,7 @@ const fmt=t=>t>=10?Math.ceil(t)+'秒':t.toFixed(1)+'秒';
 function status(row,t,verbose){
  const q=row.value||{},s=[];
  if(q.muted)return '同名被动受限';
- if(q.count)s.push(q.count+' '+q.unit);if(verbose&&q.note)s.push(q.note);
+ if(q.count)s.push(q.count+(q.cap?'/'+q.cap:'')+' '+q.unit+(q.cap&&q.count>=q.cap?' · 已叠满':''));if(verbose&&q.note)s.push(q.note);
  if(q.left>0)s.push('持续 '+fmt(q.left));else if(q.active)s.push('生效中');
  if(q.cd>0)s.push('冷却 '+fmt(q.cd));
  if(row.last>t-.9)s.push('已触发');
@@ -132,7 +132,11 @@ function makeHud(){
  function button(r){
    const b=D.createElement('button');b.className='procBadge';b.type='button';b.title=r.name;b.ariaLabel=r.name;
    b.style.setProperty('--tint',r.color);const im=D.createElement('img');im.src=r.icon;im.alt='';im.draggable=false;
-   b.append(im,D.createElement('em'),D.createElement('span'));b.onclick=()=>open(r);return b
+   b.append(im,D.createElement('em'),D.createElement('span'));let timer;
+   const cancel=()=>clearTimeout(timer);
+   b.onpointerdown=()=>{cancel();timer=setTimeout(()=>open(r),360)};
+   b.onpointerup=b.onpointercancel=b.onpointerleave=cancel;b.oncontextmenu=e=>e.preventDefault();
+   b.onclick=()=>{cancel();open(r)};return b
  }
  function rebuild(list){
    const prev=focus;rows=list;tabs.replaceChildren();badges.replaceChildren();buttons.clear();last='';focus=null;
@@ -148,6 +152,15 @@ function makeHud(){
  function paint(b,r){
    const v=r.value,cd=v.cd,hot=r.last>now-.85;
    b.classList.toggle('on',hot||!!v.active);
+   b.classList.toggle('full',!!v.cap&&v.count>=v.cap);
+   if(v.left>0){
+    b.dataset.timer='1';b.style.setProperty('--remain',Math.round(360*v.left/(r.duration||v.left))+'deg');
+   }else delete b.dataset.timer;
+   b.title=r.name+' · '+status(r,now,false);b.ariaLabel=b.title;
+   if(v.count>b._count||hot&&r.last!==b._activated){
+    b.classList.remove('procPop');void b.offsetWidth;b.classList.add('procPop');
+   }
+   b._count=v.count;b._activated=r.last;
    b.classList.toggle('muted',!!v.muted);
    let label=cd>0?String(Math.ceil(cd)):v.left>0?String(Math.ceil(v.left)):'';
    if(b.lastElementChild.textContent!==label)b.lastElementChild.textContent=label;
@@ -164,7 +177,7 @@ function makeHud(){
    tick(t){
      now=t;
      let live=rows.filter((r,i)=>!i||r.value.active||r.last>t-1.5||r.value.cd>0||r.value.count>0)
-       .sort((a,b)=>(b.last||0)-(a.last||0)||Number(b.value.active)-Number(a.value.active)).slice(0,5);
+       .sort((a,b)=>(b.last||0)-(a.last||0)||Number(b.value.active)-Number(a.value.active)).slice(0,6);
      const sig=live.map(v=>v.key).join(',');
      if(sig!==last){
        const nodes=live.map(r=>{if(!buttons.has(r.key))buttons.set(r.key,button(r));return buttons.get(r.key)});
@@ -254,7 +267,7 @@ function update(u,t){
      (v.active&&!p.active)||v.cd>p.cd+.25||
      v.count>p.count&&!['充能','待结算'].includes(v.unit)&&r.id!=='Electrocute'&&r.id!=='PressTheAttack'||
      v.unit==='充能'&&v.count>=100&&p.count<100))signal(u,null,r.id,r.kind);
-   r.peak=v.cd>0?Math.max(r.peak||0,v.cd):0;r.value=v;
+   r.duration=v.left>0?Math.max(r.duration||0,v.left):0;r.peak=v.cd>0?Math.max(r.peak||0,v.cd):0;r.value=v;
  }
  hud.tick(t);
 }
@@ -276,18 +289,37 @@ function prepare(game){
  }
  bursts.length=n;return bursts;
 }
-// Keep badges readable above a crowd. One portrait-sized crest per unit,
-// strongest/latest first. Skill geometry is rendered separately in WebGL.
-const marked=new Set();
+// 小屏同一位置最多显示三种效果。使用短的几何动画区分触发类别，避免团战反复分配贴图。
+function procMark(ctx,b,f){
+ const r=18+24*f;
+ ctx.save();ctx.translate(b.x,b.y-8);ctx.globalAlpha=(1-f)*.88;
+ ctx.strokeStyle=b.color;ctx.fillStyle=b.color;ctx.lineWidth=3.1-f*2;ctx.lineCap='round';
+ ctx.beginPath();
+ if(b.shape===4){
+  ctx.moveTo(0,-r);ctx.lineTo(r*.8,-r*.55);ctx.quadraticCurveTo(r*.84,r*.55,0,r);
+  ctx.quadraticCurveTo(-r*.84,r*.55,-r*.8,-r*.55);ctx.closePath();
+ }else if(b.shape===1){
+  ctx.moveTo(4,-r*1.8);ctx.lineTo(-10,-r*.36);ctx.lineTo(8,-r*.44);ctx.lineTo(-3,r*.65);
+ }else{
+  ctx.rotate(b.phase+f*1.2);
+  const n=b.shape===0?3:b.shape===2?6:4;
+  for(let i=0;i<n;i++){ctx.rotate(2*Math.PI/n);ctx.moveTo(r,0);ctx.arc(0,0,r,0,Math.PI/n);ctx.lineTo(r*.70*Math.cos(Math.PI/n),r*.70*Math.sin(Math.PI/n))}
+ }
+ ctx.stroke();ctx.restore();
+}
+const marked=new Map();
 function draw(ctx,t,inFrame){
  marked.clear();
  for(let i=bursts.length-1;i>=0;i--){
-   const b=bursts[i],u=b.unit;if(!b.img?.naturalWidth||marked.has(u.id)||!inFrame(u,180))continue;
-   marked.add(u.id);
-   const f=(t-b.at)/.52,sz=14+3*Math.sin(Math.PI*f);
-   ctx.save();ctx.translate(u.x+42,u.y-94*(u.visualScale||1)-f*26);ctx.globalAlpha=Math.min(1,(1-f)*3);
-   ctx.beginPath();ctx.arc(0,0,sz,0,Math.PI*2);ctx.fillStyle='#07111e';ctx.fill();ctx.strokeStyle=b.color;ctx.lineWidth=2;ctx.stroke();ctx.clip();
-   ctx.drawImage(b.img,-sz+1,-sz+1,sz*2-2,sz*2-2);ctx.restore();
+  const b=bursts[i],u=b.unit;if(!b.img||!inFrame(u,180))continue;
+  const slot=marked.get(u.id)||0;if(slot>=3)continue;
+  marked.set(u.id,slot+1);
+  const f=Math.max(0,Math.min(1,(t-b.at)/.52)),sz=15+4*Math.sin(Math.PI*f);
+  procMark(ctx,b,f);
+  if(!b.img.naturalWidth)continue;
+  ctx.save();ctx.translate(u.x+42+slot*35,u.y-94*(u.visualScale||1)-f*26);ctx.globalAlpha=Math.min(1,(1-f)*3);
+  ctx.beginPath();ctx.arc(0,0,sz,0,Math.PI*2);ctx.fillStyle='#07111e';ctx.fill();ctx.strokeStyle=b.color;ctx.lineWidth=2;ctx.stroke();ctx.clip();
+  ctx.drawImage(b.img,-sz+1,-sz+1,sz*2-2,sz*2-2);ctx.restore();
  }
 }
 window.BattleReadout={prepare,draw,describe,itemView,runeView,get rows(){return rows},bursts};
