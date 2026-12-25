@@ -584,7 +584,7 @@ const minionPathCache=new Map,navEdgeCache=new Map;let navEdgeStamp='';function 
 function findMinionPathRaw(u,p){
  let r=u.radius||30,goal=minionLegalPoint(p,r,u);if(!goal)return[];if(directPath(u,goal,r))return[goal];
  const size=100,n=Math.ceil(C.world/size),key=(x,y)=>y*n+x,cell=q=>[clamp(Math.floor(q.x/size),0,n-1),clamp(Math.floor(q.y/size),0,n-1)],start=cell(u),target=cell(goal),startKey=key(...start),open=[{x:start[0],y:start[1],g:0,f:0}],best=new Map([[startKey,0]]),came=new Map;let end=null;
- for(let tries=0;open.length&&tries<6000;tries++){
+ for(let tries=0;open.length&&tries<30000;tries++){
   let cur=navHeapPop(open),k=key(cur.x,cur.y);if(cur.g!==best.get(k))continue;let from=k===startKey?u:{x:(cur.x+.5)*size,y:(cur.y+.5)*size};
   if(dist(from,goal)<=size*1.5&&directPath(from,goal,r)){end=cur;break}
   for(let [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
