@@ -39,7 +39,7 @@ export function createMatch({mode='SR',difficulty='sovereign',roster=[],seed,now
   for(const m of host.takeMessages())for(const c of clients.values())if(c.h===m.to&&c.online&&c.texts.at(-1)!==m.text)c.texts.push(m.text);
   const eyes=[];for(const c of clients.values())if(c.view){const u=hero(c.h);if(u)eyes.push(u)}const frame=coder.capture(HZ,eyes),out=[];
   for(const [id,c]of clients){if(!c.view)continue;const undo=c.h.control.shopUndo,key=undo.length?undo.length+'|'+undo.at(-1).name:'';let extra='';if(key!==c.undo){c.undo=key;extra+=',"y":'+JSON.stringify(undo.length)}if(ended&&!c.told){c.told=true;extra+=',"end":'+JSON.stringify(ended)}
-   let text=coder.message(c.view,frame,{team:c.seat.team,unitId:c.seat.unitId,texts:c.texts.splice(0)});if(extra)text=text.slice(0,-1)+extra+'}';out.push([id,text])}
+   let text=coder.message(c.view,frame,{team:c.seat.team,unitId:c.seat.unitId,texts:c.texts.splice(0)});if(extra)text=text.slice(0,-1)+extra+'}';out.push([id,text,c.view.fast])}
   return out}
  return{host,seats,clients,errors,input,connect,disconnect,advance,get ended(){return ended},get time(){return g.time},get humansOnline(){return[...clients.values()].filter(c=>c.online).length}};
 }
