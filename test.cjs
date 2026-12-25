@@ -144,3 +144,4 @@ require('./test-v26-balance.cjs');
 require('./test-v26-sound-loops.cjs');
 require('./test-v26-stealth.cjs');
 require('./test-v26-crystal-dash.cjs');
+require('./test-v26-damage.cjs');
