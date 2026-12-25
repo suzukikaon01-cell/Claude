@@ -14,7 +14,8 @@ for(const mode of ['SR','ARAM','TRAINING']){
    p.x=f.x;p.y=f.y;p.displacement=null;
    assert(a.m.core.startDisplacement(p,g,{type,duration:.35}));
    const end=p.displacement?.to||p;
-   assert(d(end,n)>=n.collisionRadius+21.99&&d(end,f)<d(f,n),mode+type);
+   // 位移技能穿过水晶落在另一侧；被击退仍会被水晶挡住
+   assert(d(end,n)>=n.collisionRadius+21.99&&(type==='KNOCKBACK'?d(end,f)<d(f,n):d(end,f)>d(f,n)),mode+type);
   }
   p.displacement=null;p.x=f.x;p.y=f.y;
   if(mode!=='TRAINING'){
