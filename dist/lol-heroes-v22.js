@@ -2,16 +2,18 @@
  * 机制、伤害、冷却、消耗、前后摇取端游 26.24 的数值；技能距离、宽度、弹速、位移速度按联盟技能比例 lolSkillScale（函数 k，见 config-v9.js），时间不变；
  * 普攻射程加成、移速和全图大招的弹速用地图比例 ×0.65（函数 g）。
  * 普攻 attack=[端游攻击距离, 前摇占比, 弹速, 攻速对前摇的影响]。造型、图标、说明文字均为本作自绘自写。
- * 端游没有公布、按手感取的值：阿卡丽烟雾展开后的外半径（按 1175 直径算）、艾克 E 的翻滚速度 1150、菲兹 Q 的突进速度 1400、菲兹 E 起跳时间 0.25 秒、嚼火者手雷的间距 150。 */
+ * 阿卡丽的烟雾和移速一样按地图比例算（函数 g），走过烟雾要的时间就和端游相同；端游每团烟初速 150、阻力 0.5、半径 205，从 350 散开，5 秒后外半径约 625，按这个取。
+ * 光圈按用户要求以敌方英雄为中心，半径等于寒影末端开始的距离（端游 500-120）。
+ * 端游没有公布、按手感取的值：艾克 E 的翻滚速度 1150、菲兹 Q 的突进速度 1400、菲兹 E 起跳时间 0.25 秒、嚼火者手雷的间距 150。 */
 (()=>{'use strict';
 const TAU=Math.PI*2,rad=v=>v*Math.PI/180,SCALE=window.GAME_CONFIG?.lolSkillScale??.65,k=v=>+(v*SCALE).toFixed(3),g=v=>+(v*.65).toFixed(3);
 const DEF={
 // ───────────────────────── 刺客 ─────────────────────────
 akali:{name:'阿卡丽',title:'离群之刺',role:'近战刺客',kind:'ASSASSIN',res:'ENERGY',color:'#3ecf8e',tag:'出圈强化普攻 · 烟雾隐身 · 两段突进收割',magic:true,hit:'blade',
  stats:[600,119,0,0,62,3.3,23,4.7,37,2.05,.625,.032,9,.9,0,0,224,0],attack:[125,.139],
- P:{ring:k(500),offset:k(120),ring_duration:4,speed:[.3,.4,.5,.6],speed_duration:2,window:4,range:g(125),damage:[35,38,41,44,47,50,53,62,71,80,89,98,107,122,137,152,167,182],bonus_ad_ratio:.6,ap_ratio:.55},
+ P:{ring:k(500-120),ring_duration:4,speed:[.3,.4,.5,.6],speed_duration:2,window:4,range:g(125),damage:[35,38,41,44,47,50,53,62,71,80,89,98,107,122,137,152,167,182],bonus_ad_ratio:.6,ap_ratio:.55},
  Q:{energy_cost:[110,100,90,80,70],cooldown:[1.5,1.5,1.5,1.5,1.5],range:k(500),tip:k(120),cone:rad(40),damage:[45,70,95,120,145],ad_ratio:.65,ap_ratio:.6,slow:.5,slow_duration:.5,cast:[.25,.225,.2,.175]},
- W:{energy_cost:[0,0,0,0,0],cooldown:[20,19,18,17,16],throw:k(250),radius:k(350),radius_max:k(587.5),smoke:k(430),grow:5,duration:[5,5.5,6,6.5,7],restore:100,restore_time:.4,extra_energy:100,speed:[.3,.35,.4,.45,.5],speed_duration:2,reveal:[1,.9,.825,.725,.625]},
+ W:{energy_cost:[0,0,0,0,0],cooldown:[20,19,18,17,16],throw:k(250),radius:g(350),radius_max:g(625),smoke:g(491),grow:5,drag:.5,duration:[5,5.5,6,6.5,7],restore:100,restore_time:.4,extra_energy:100,speed:[.3,.35,.4,.45,.5],speed_duration:2,reveal:[1,.9,.825,.725,.625]},
  E:{energy_cost:[30,30,30,30,30],cooldown:[16,14.5,13,11.5,10],range:k(825),width:k(120),speed:k(1800),flip:k(400),flip_time:.3,damage:[21,42,63,84,105],ad_ratio:.3,ap_ratio:.33,mark:3,dash_speed:k(1500),recast_damage:[49,98,147,196,245],recast_ad_ratio:.7,recast_ap_ratio:.77},
  R:{energy_cost:[0,0,0],cooldown:[120,90,60],range:k(675),dash:k(750),past:k(150),dash_max:k(900),dash_speed:k(1500),width:k(220),damage:[110,220,330],bonus_ad_ratio:.5,ap_ratio:.3,delay:2.5,window:10,range2:k(800),dash_speed2:k(3000),damage2:[70,140,210],ap_ratio2:.3,missing_bonus:2,missing_cap:.7},
  passive:['潜龙印','技能命中英雄后走出光圈，下次普攻强化。'],
@@ -117,8 +119,8 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
   transient:['dive'],
   ringOf:u=>S(u).ring?.until>now()?S(u).ring:null,
   smoke:u=>S(u).zones.find(z=>z.kind==='smoke'&&!z.done),
-  // 烟雾先是一整团，再向外扩成一圈
-  smokeRadius(u,z){const w=Pr(u).W,f=Math.min(1,(now()-z.start)/w.grow);return w.radius+(w.radius_max-w.radius)*f},
+  // 烟雾先是一整团，再向外扩成一圈：开头散得快，越往后越慢
+  smokeRadius(u,z){const w=Pr(u).W,far=t=>1-Math.exp(-w.drag*t);return w.radius+(w.radius_max-w.radius)*far(Math.min(w.grow,Math.max(0,now()-z.start)))/far(w.grow)},
   // 烟圈厚度固定，扩得比厚度还大时中间才慢慢空出来，最大时空隙半径约 87
   inSmoke(u,z,p,pad=0){const R=this.smokeRadius(u,z),d=dist(p,z);return d<=R+pad&&d>=R-Pr(u).W.smoke-pad},
   revealFor(u){const w=Pr(u).W;S(u).revealed=now()+tier(u,w.reveal,[1,7,10,13,16]);reveal(u)},
@@ -137,7 +139,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
   projectile(u,p,t){const q=Pr(u).E;if(!strike(u,t,power(u,2,q),2,p.event,'e1'))return;S(u).mark={t,until:now()+q.mark,start:now()};fx(u,{kind:'ring',x:t.x,y:t.y,r:34,life:.3})},
   expire(u,p){if(p.v22==='flip'&&p.smoke)S(u).mark={x:p.smoke.x,y:p.smoke.y,until:now()+Pr(u).E.mark,start:now()}},
   leave(u){const s=S(u),p=Pr(u).P,T=now();s.ring=null;s.kama={until:T+p.window,start:T};s.hunt=T+p.speed_duration;fx(u,{kind:'ring',x:u.x,y:u.y,r:46,life:.35})},
-  landed(u,t,i){const s=S(u),p=Pr(u).P;if(!hero(t)||s.kama)return;const q=Pr(u).Q;if(i===0&&dist(u,t)>q.range-q.tip)return this.leave(u);/* 超远 Q（末端，会减速的那一段）命中直接算出圈 */const c=polar(t,ang(t,u),Math.min(p.offset,dist(t,u)));s.ring={x:c.x,y:c.y,r:p.ring,start:now(),until:now()+p.ring_duration}},
+  landed(u,t,i){const s=S(u),p=Pr(u).P;if(!hero(t)||s.kama)return;if(dist(u,t)>p.ring)return this.leave(u);/* 命中时已经在圈外（超远 Q 的末端、E 后跳）直接算出圈 */s.ring={x:t.x,y:t.y,r:p.ring,start:now(),until:now()+p.ring_duration}},
   extraEnergy(u){return S(u).zones.some(z=>z.kind==='smoke'&&!z.done)?Pr(u).W.extra_energy:0},
   tick(u,dt){const s=S(u),T=now(),p=Pr(u),mv=heading(u,s),z=this.smoke(u),ring=s.ring;
    if(s.mark&&(s.mark.until<=T||s.mark.t&&!alive(s.mark.t)))s.mark=null;if(s.r&&s.r.until<=T)s.r=null;
