@@ -97,6 +97,7 @@ window.installChainbreaker=function(m,env){
  const active=u=>u.chainState?.borrow;
  const pilot=u=>active(u)?.hero==='dva'&&u.v11State?.form==='pilot';
  const transformed=u=>active(u)?.hero==='claude';
+ const peaGun=u=>active(u)?.hero==='peashooter'&&!!u.v22State?.gat;
  const blade=u=>active(u)?.hero==='genji'&&u.genjiState?.bladeUntil>now();
  const stateKeys={yasuo:'championState',masteryi:'championState',sett:'championState',khazix:'championState',
   darius:'v9State',illaoi:'v9State',ana:'v11State',dva:'v11State',zarya:'v11State',dio:'dioState',
@@ -362,7 +363,7 @@ window.installChainbreaker=function(m,env){
   if(!b)return;
   run(u,b,()=>m.heroHooks[b.hero]?.interrupt?.(u,reason));
  }
- function formAttack(u){return transformed(u)||pilot(u)||blade(u)}
+ function formAttack(u){return transformed(u)||pilot(u)||blade(u)||peaGun(u)}
  // 外圈只读战斗时钟，暂停、二段释放和刷新窗口都会随真实状态变更。
  function timer(u,b){
   const T=now(),left=(end,start)=>end>start?Math.min(1,Math.max(0,(end-T)/(end-start))):0;
@@ -475,7 +476,7 @@ window.installChainbreaker=function(m,env){
   moveScale(u){return delegate(u,'moveScale')??1},
   reduceDamage(u,value,...args){return delegate(u,'reduceDamage',value,...args)??value},
   beforeAttack(u){return canAct(u)},
-  isMelee(u){return !transformed(u)&&!pilot(u)},
+  isMelee(u){return !transformed(u)&&!pilot(u)&&!peaGun(u)},
   attackRange(u){if(formAttack(u))return delegate(u,'attackRange')},
   effectiveAS(u){if(formAttack(u))return delegate(u,'effectiveAS')},
   attackInterval(u,v){if(formAttack(u))return delegate(u,'attackInterval',v)},

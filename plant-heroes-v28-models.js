@@ -51,9 +51,11 @@ const build={peashooter(b,K,P){const{box,G}=K,b0=b.body,man=new G,pl=new G;for(c
  // 头顶一根新芽
  const t=P.sprig=new G;t.position.set(0,17,14);h.add(t);box(2.4,12,2.4,DEEP,0,5,0,t);for(const s of[-1,1])box(9,2,6,LIME,s*5,12,0,t,0,0,s*.5);
  P.w=[];P.scale=1.06}};
-function pose(H,P,p,S,I,U){const body=P.b.body,g=S.gat,an=S.anim,T=an?I-an.at:99,run=(U.moving||U.dest)&&!g?1:0,step=Math.sin(I*11)*run,br=Math.sin(I*2.4);
+function pose(H,P,p,S,I,U){const body=P.b.body,gun=S.gat,g=gun?.on?gun:null,an=S.anim,T=an?I-an.at:99,run=(U.moving||U.dest)&&!g?1:0,step=Math.sin(I*11)*run,br=Math.sin(I*2.4);
  let pitch=.03*br,kick=p.dz*.9,lean=0,dip=0,leaf=.12*br,open=1;
- if(g){const q=c01((I-g.start)/.2),k=Math.sin(I*46);kick=2.4+2.2*Math.abs(k);pitch=-.04*k*q;lean=.07*q;dip=-3*q;leaf=.5*q+.1*k;open=1.35;p.fire=.6+.4*k}
+ if(g){const q=c01((I-g.start)/.2),k=Math.sin(I*15.7);kick=2.4+2.2*Math.abs(k);pitch=-.04*k*q;lean=.07*q;dip=-3*q;leaf=.5*q+.1*k;open=1.35;p.fire=.6+.4*k}
+ // 机枪架好但没有开火：豆荚压低，花口张开，两片叶子撑住
+ else if(gun&&!(an?.kind==='shoot'||an?.kind==='plant')){const q=eo((I-gun.start)/.3);pitch=.05*q+.02*br;lean=.05*q;dip=-2.4*q;leaf=.42*q+.06*br;open=1+.28*q;kick=1.2*q}
  else if(an?.kind==='plant'&&T<an.dur){const q=bell(T/an.dur);dip=-7*q;pitch=-.5*q;leaf=-1*q}
  else if(an?.kind==='shoot'&&T<an.dur){const q=T/an.dur;kick=7*bell(c01(q/.5));open=1+.5*bell(q);pitch=.1*bell(q)}
  else if(U.castWindup>0)open=.72;
@@ -63,9 +65,9 @@ function pose(H,P,p,S,I,U){const body=P.b.body,g=S.gat,an=S.anim,T=an?I-an.at:99
  P.stem.rotation.x=.05*br+.05*run+kick*.012;P.stem.rotation.z=.04*Math.sin(I*1.7)+step*.05;P.pod.position.z=kick;P.pod.rotation.x=pitch;
  P.leaf.forEach((l,i)=>{const s=i?1:-1;l.rotation.z=s*(leaf+.12*step*s)});
  P.flower.scale.set(open,open,1);P.muzzle.scale.setScalar(.35+1.5*p.fire);
- P.peas.forEach((o,i)=>{const w=g?Math.sin(I*30+i*2.1):Math.sin(I*3+i*1.4);o.position.y=12+w*(g?1.8:.5)});
+ P.peas.forEach((o,i)=>{const w=g?Math.sin(I*30+i*2.1):Math.sin(I*(gun?9:3)+i*1.4);o.position.y=12+w*(g?1.8:gun?1:.5)});
  P.sprig.rotation.x=.12*br-.35*run+.2*(g?Math.sin(I*24):0)}
-const glow=(H,S,I)=>S.gat?1.2:S.anim&&I-S.anim.at<.3?.9:.35;
+const glow=(H,S,I)=>S.gat?(S.gat.on?1.3:.85):S.anim&&I-S.anim.at<.3?.9:.35;
 
 const line=(ctx,x,y,x1,y1,c,w)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x1,y1);ctx.stroke()};
 // 一簇火苗：尖头朝上，seed 让每簇摆动不同
@@ -88,6 +90,7 @@ const fx={
  sprout(ctx,f,k){ctx.translate(f.x,f.y);ctx.globalAlpha=1-k;const n=f.small?6:10,R=f.small?26:42;for(let j=0;j<n;j++){const a=j*TAU/n+.3,r=R*eo(k*1.6);circle(ctx,Math.cos(a)*r,Math.sin(a)*r*.7-16*bell(k),4*(1-k)+1,j%2?'#6a4a30':'#8a6a44')}if(!f.small)for(const a of[-2.3,-.8])leafAt(ctx,0,0,24*eo(k*2),a,LIME)},
  wither(ctx,f,k){ctx.translate(f.x,f.y);ctx.globalAlpha=1-k;for(let j=0;j<8;j++){const a=j*TAU/8,r=10+30*k;leafAt(ctx,Math.cos(a)*r,Math.sin(a)*r*.7-24*(1-k),12,a+k*3,'#b08a3a')}},
  glimmer(ctx,f,k){ctx.translate(f.x,f.y-34);ctx.globalAlpha=1-k;circle(ctx,0,0,10+26*eo(k*1.6),rgba(SUN,.3*(1-k)),SUN,3*(1-k)+.5)},
+ arm(ctx,f,k){ctx.translate(f.x,f.y);ctx.globalAlpha=1-k;const r=22+46*eo(k*1.5);circle(ctx,0,0,r,rgba(LIME,.22*(1-k)),'#e6ffc4',6*(1-k)+1);for(let j=0;j<8;j++){const a=j*TAU/8+k*1.6;leafAt(ctx,Math.cos(a)*r*.7,Math.sin(a)*r*.7,20*(1-k*.5),a,j%2?LEAF:LIME)}},
  sunup(ctx,f,k){ctx.save();ctx.globalAlpha=1-k;ctx.translate(f.x,f.y-34*eo(k*1.3));sunDisk(ctx,13*(1-.5*k),k*4);ctx.restore();ctx.globalAlpha=1-k;ctx.font='bold 20px sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#4a2f00';ctx.fillStyle='#ffe27a';ctx.strokeText('+'+f.n,f.x+30,f.y-30*k);ctx.fillText('+'+f.n,f.x+30,f.y-30*k)},
  kindle(ctx,f,k){ctx.translate(f.x,f.y);ctx.globalAlpha=1-k;for(let j=0;j<5;j++){const a=j*TAU/5+f.x;flame(ctx,Math.cos(a)*22*eo(k*1.4),Math.sin(a)*14*eo(k*1.4)-18-16*k,24*(1-k*.5),k*2+j,j,1-k)}},
  chip(ctx,f,k){ctx.translate(f.x+Math.cos(f.a)*30,f.y+Math.sin(f.a)*30-14);ctx.globalAlpha=1-k;for(let j=0;j<6;j++){const a=f.a-1+j*.4,r=30*eo(k*1.4);ctx.save();ctx.translate(Math.cos(a)*r,Math.sin(a)*r-10*bell(k));ctx.rotate(a+k*6+j);poly(ctx,[[-6,-2],[6,-1],[5,2],[-5,3]],j%2?'#8a5a34':'#c08a54');ctx.restore()}},
@@ -99,7 +102,7 @@ const zone={
  sun(ctx,z,T,c,ally){const k=c01((T-z.start)/Math.max(.05,z.at-z.start)),left=z.until-T;if(left<=0||z.done)return;const x=mix(z.x0,z.x,k),y=mix(z.y0,z.y,k)-46*bell(k)*(k<1?1:0),bob=k<1?0:Math.sin(T*3.4+z.id)*3;ctx.globalAlpha=(ally?1:.55)*(left<1.2?.45+.55*Math.abs(Math.sin(T*9)):1);ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,z.y+4,13,6,0,0,TAU);ctx.fill();const g=ctx.createRadialGradient?.(x,y-12,2,x,y-12,38);if(g){g.addColorStop(0,'rgba(255,226,122,.55)');g.addColorStop(1,'rgba(255,207,58,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y-12,38,0,TAU);ctx.fill()}if(ally&&k>=1){ctx.strokeStyle='rgba(255,226,122,.85)';ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,z.y,20,-Math.PI/2,-Math.PI/2+TAU*c01(left/(z.until-z.at)));ctx.stroke()}ctx.translate(x,y-12+bob);sunDisk(ctx,12,T+z.id)},
  // 树桩：点燃范围和火焰；木桩本体是 3D 模型
  torch(ctx,z,T,c,ally){const left=z.until-T;if(left<=0||z.done)return;const k=eo((T-z.start)/.25),a=Math.min(1,left/.5);ctx.translate(z.x,z.y);ctx.globalAlpha=a;const g=ctx.createRadialGradient?.(0,0,8,0,0,z.r);if(g){g.addColorStop(0,rgba(EMBER,.3));g.addColorStop(1,rgba(EMBER,.04));ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,z.r*k,0,TAU);ctx.fill()}ctx.setLineDash?.([10,8]);ctx.lineDashOffset=-T*22;circle(ctx,0,0,z.r*k,null,ally?rgba(FLAME,.8):'rgba(255,90,80,.8)',2.4);ctx.setLineDash?.([]);const h=(44+(T-(z.flare??-9)<.15?18:0))*k;for(const[x,y,q,s]of[[-13,-34,.62,1],[13,-34,.66,2],[0,-40,1,3]])flame(ctx,x,y,h*q,T,s+z.id,a)},
- mine(ctx,z,T,c,ally){if(z.done)return;const r=GAME_CONFIG.heroParams.peashooter.E,p=c01((T-z.start)/(z.armed-z.start)),up=T>=z.armed;ctx.translate(z.x,z.y);if(!ally)circle(ctx,0,2,27,'rgba(255,70,60,.16)','rgba(255,90,80,.75)',2);
+ mine(ctx,z,T,c,ally){if(z.done)return;const r=GAME_CONFIG.heroParams.peashooter.E,p=c01((T-z.start)/(z.armed-z.start)),up=T>=z.armed;ctx.translate(z.x,z.y);/* 触发圈：长好之前很淡，长好后走进来就会炸 */const tr=r.trigger+20;if(ally){ctx.setLineDash?.([9,9]);circle(ctx,0,0,tr,null,rgba(SUN,up?.5:.18),2);ctx.setLineDash?.([])}else circle(ctx,0,0,tr,rgba('#ff463c',up?.13:.05),rgba('#ff5a50',up?.8:.3),2.5);
   ctx.fillStyle='#4a3022';ctx.beginPath();ctx.ellipse(0,4,19,10,0,0,TAU);ctx.fill();ctx.fillStyle='#6a4a30';for(let j=0;j<7;j++){const a=j*TAU/7;ctx.beginPath();ctx.ellipse(Math.cos(a)*17,4+Math.sin(a)*9,6,4,a,0,TAU);ctx.fill()}
   if(!up){leafAt(ctx,0,0,12+4*p,-2.2,LEAF);leafAt(ctx,0,0,12+4*p,-.9,LIME);ctx.strokeStyle=rgba(ally?'#a6ee5c':'#ff6a5a',.9);ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,2,25,-Math.PI/2,-Math.PI/2+TAU*p);ctx.stroke();return}
   // 长出来的土豆：鼓着脸，头上一根红芽一闪一闪
@@ -107,7 +110,10 @@ const zone={
   if(ally){ctx.setLineDash?.([5,9]);circle(ctx,0,0,r.radius,null,'rgba(166,238,92,.28)',2);ctx.setLineDash?.([])}}
 };
 function over(ctx,u,s,T,{seen,viewer,units}){ctx.save();
- if(seen&&s.gat){const r=GAME_CONFIG.heroParams.peashooter.R,ally=!viewer||u.team===viewer.team;ctx.save();ctx.translate(u.x,u.y);ctx.rotate(s.gat.a);const g=ctx.createLinearGradient?.(30,0,r.range,0),c=ally?LIME:'#ff6a5a';if(g){g.addColorStop(0,rgba(c,.28));g.addColorStop(1,rgba(c,.04))}ctx.fillStyle=g||rgba(c,.15);ctx.beginPath();ctx.moveTo(30,-10);ctx.lineTo(r.range,-r.width*.62);ctx.lineTo(r.range,r.width*.62);ctx.lineTo(30,10);ctx.closePath();ctx.fill();line(ctx,30,-10,r.range,-r.width*.62,rgba(c,.5),2);line(ctx,30,10,r.range,r.width*.62,rgba(c,.5),2);ctx.restore()}
+ // 机枪模式：脚下一圈剩余时间，自己能看到射程；锁定的目标身上套准星
+ if(seen&&s.gat){const g=s.gat,r=GAME_CONFIG.heroParams.peashooter.R,ally=!viewer||u.team===viewer.team,c=ally?LIME:'#ff6a5a',left=c01((g.until-T)/r.duration),reach=viewer===u?(u.hero==='peashooter'?u.range:GAME_CONFIG.heroes.peashooter.stats.range)+r.range_bonus:0;
+  ctx.save();ctx.translate(u.x,u.y);circle(ctx,0,0,36,null,rgba(c,.22),5);ctx.strokeStyle=rgba(c,.95);ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,0,36,-Math.PI/2,-Math.PI/2+TAU*left);ctx.stroke();if(reach){ctx.setLineDash?.([14,12]);ctx.lineDashOffset=-T*24;circle(ctx,0,0,reach,null,rgba(c,.4),2.5);ctx.setLineDash?.([])}ctx.restore();
+  const t=g.on!==null&&g.on!==undefined?units().find(v=>v.id===g.on&&v.hp>0):null;if(t){const R=(t.radius||22)+13+2*Math.sin(T*16);ctx.save();ctx.translate(t.x,t.y);ctx.rotate(T*1.4);ctx.strokeStyle=c;ctx.lineWidth=4;for(let j=0;j<4;j++){ctx.beginPath();ctx.arc(0,0,R,j*TAU/4+.25,j*TAU/4+1.05);ctx.stroke()}ctx.restore()}}
  // 自己的向日葵：走出范围时画出边界，提醒要站回来
  if(viewer===u&&units().some(f=>f.plant==='sunflower'&&f.owner===u&&f.hp>0&&Math.hypot(f.x-u.x,f.y-u.y)>GAME_CONFIG.heroParams.peashooter.P.near))for(const f of units())if(f.plant==='sunflower'&&f.owner===u&&f.hp>0){const d=Math.hypot(f.x-u.x,f.y-u.y),R=GAME_CONFIG.heroParams.peashooter.P.near;if(d<=R||d>R*2)continue;ctx.setLineDash?.([14,12]);circle(ctx,f.x,f.y,R,null,'rgba(255,207,58,.4)',3);ctx.setLineDash?.([])}
  ctx.restore()}

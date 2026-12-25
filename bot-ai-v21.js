@@ -44,10 +44,10 @@ window.createBotAI=function(m,env){
   genji:[(u,t)=>m.raw(u,0,t)*(dist(u,t)<190?2:1.3),()=>0,null,u=>3*(75+25*u.skillRanks[3]+1.35*bonusAD(u))],
   garen:[null,()=>0,(u,t)=>m.raw(u,2,t)*Math.max(5,m.spinCount?.(u)||7)*.8,(u,t)=>{let r=PR('garen').R,k=u.skillRanks[3];return at(r.base_true_damage,k)+at(r.missing_hp_ratio,k)*Math.max(0,t.maxHp-t.hp)}]};
  function dmg(u,i,t){if(!(u.skillRanks[i]>0))return 0;let f=EST[u.hero]?.[i],v=0;try{v=f?f(u,t):m.raw(u,i,t)}catch{v=0}if(!Number.isFinite(v)||v<0)v=0;return v*mit(u,t,u.skills[i].damageType)}
- function aaDps(u,t){let as=m.effectiveAS?.(u)||u.attackSpeed||.7,crit=1+(u.crit||0)*((window.ChampionRules?.critBase?.(u)??C.baseCritMultiplier??1.75)-1);return u.attack*as*crit*mit(u,t,'physical')*(u.hero==='tracer'?.8:u.hero==='cassidy'?PR('cassidy').P.aa_ad_ratio:1)}
+ function aaDps(u,t){let as=m.effectiveAS?.(u)||u.attackSpeed||.7,crit=1+(u.crit||0)*((window.ChampionRules?.critBase?.(u)??C.baseCritMultiplier??1.75)-1);return u.attack*as*crit*mit(u,t,'physical')*(u.hero==='tracer'?.8:u.hero==='cassidy'?PR('cassidy').P.aa_ad_ratio:m.v22?.HERO[m.v22.wielder(u)]?.aaScale?.(u)??1)}
  if(m.v22&&window.BOT_V22){Object.assign(EST,BOT_V22.est(m))}
  const cdOf=(u,i)=>m.abilityCooldownRemaining(u,i);
- function canPay(u,i){if(C.heroes[u.hero]?.resource&&(u.energy||0)+1e-6<at(PR(u.hero)['QWER'[i]]?.energy_cost,u.skillRanks[i]))return false;/* 豌豆射手的阳光不会自己恢复 */let cost=at(u.skills[i].mana,u.skillRanks[i]);return !u.maxMana||u.resourceType==='ENERGY'||(u.mp??0)>=(cost||0)}
+ function canPay(u,i){if(C.heroes[u.hero]?.resource&&(u.energy||0)+1e-6<at(PR(u.hero)['QWER'[i]]?.energy_cost,u.skillRanks[i]))return false;/* 豌豆射手的阳光回得慢，付不起就先不放 */let cost=at(u.skills[i].mana,u.skillRanks[i]);return !u.maxMana||u.resourceType==='ENERGY'||(u.mp??0)>=(cost||0)}
  function burst(u,t,seconds=2.5){let total=aaDps(u,t)*seconds;for(let i=0;i<4;i++)if(u.skillRanks[i]>0&&cdOf(u,i)<=.3&&canPay(u,i))total+=dmg(u,i,t);return total}
  // ---------- 预判 ----------
  function lead(u,t,{speed=0,delay=0,exact=false}={}){let k=level(u),v=vel(t),p={x:t.x,y:t.y},hold=still(t);for(let n=0;n<3;n++){let time=Math.max(0,delay+(speed?dist(u,p)/speed:0)-hold);p={x:t.x+v.vx*time*k.lead,y:t.y+v.vy*time*k.lead}}
