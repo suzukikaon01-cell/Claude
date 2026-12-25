@@ -2,6 +2,11 @@
 const make=require('./test-harness.cjs'),assert=require('node:assert/strict');
 const h=make(),{C,env}=h,old=make(null,{v26:true});
 const fragile=C.balance27.fragile;
+const caster=h.reset('chainbreaker');
+assert.equal(C.heroParams.chainbreaker.BASE.hero_name,'塞拉斯');
+assert.equal(C.heroes.chainbreaker.name,'塞拉斯');
+assert.equal(caster.name,'塞拉斯');
+assert(h.a.m.describe(caster,2).includes('随后塞拉斯冲到'));
 const fighter=h.reset('anvil');
 assert.equal(C.heroParams.anvil.BASE.hero_name,'末日铁拳');
 assert.equal(C.heroes.anvil.name,'末日铁拳');

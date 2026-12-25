@@ -1,8 +1,8 @@
-// V21 原创英雄「缚链者」与三件原创装备（雷涌短刃 / 攻城重锤 / 回环之弧）
+// V21 锁链战士与三件原创装备（雷涌短刃 / 攻城重锤 / 回环之弧）
 const make=require('./test-harness.cjs'),assert=require('assert');let n=0;const test=(s,f)=>{f();n++;console.log('PASS '+s)};
 const fx=()=>{let h=make(),u=h.a.reset('chainbreaker');for(let i=0;i<4;i++)u.skillRanks[i]=1;let t=h.a.enemy('garen',u.x+300,u.y);t.hp=t.maxHp=1e5;t.mr=0;t.stun=0;return{h,u,t}};
 const dmg=(h,t,idx)=>h.a.m.core.history().filter(e=>e.type==='DamageApplied'&&e.targetId===t.id&&(!idx||e.hitIndex===idx)).reduce((a,e)=>a+e.amount,0);
-test('registered with mana and scaled stats',()=>{let{u}=fx();assert.equal(u.name,'缚链者');assert.equal(u.maxHp,525);assert.equal(u.maxMana,280);assert.equal(u.range,185)});
+test('registered with mana and scaled stats',()=>{let{u}=fx();assert.equal(u.name,'塞拉斯');assert.equal(u.maxHp,525);assert.equal(u.maxMana,280);assert.equal(u.range,185)});
 test('Q: no windup, 0.40s animated flight, 0.60s explosion delay',()=>{
  const {h,u,t}=fx();t.x=u.x+400;t.stun=99;h.ready(u,0);
  const start=h.a.time;assert(h.a.cast(u,0,{x:t.x,y:t.y}));
