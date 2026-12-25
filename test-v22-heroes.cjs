@@ -1,6 +1,6 @@
 'use strict';
 // V22 十名端游英雄：每个技能的机制和真实伤害。node test-v22-heroes.cjs [英雄id…] 只测指定英雄
-const assert=require('assert'),make=require('./test-fixture-v26.cjs')('caitlyn','jinx','ezreal','ekko','talon','fizz','akali','katarina');
+const assert=require('assert'),make=require('./test-harness.cjs');
 let pass=0,fail=0;const only=process.argv.slice(2),test=(n,f)=>{if(only.length&&!only.some(k=>n.startsWith(k)))return;try{f();pass++;console.log('PASS',n)}catch(e){fail++;console.error('FAIL',n,'\n   ',e.message.split('\n').slice(0,3).join(' '),(e.stack||'').split('\n').find(l=>l.includes('test-v22-heroes'))||'')}};
 const near=(a,b,eps=1.5,why='')=>assert(Math.abs(a-b)<=eps,`${why} ${a} ≈ ${b}`);
 // 场地：沿中路斜线的局部坐标，(0,0) 是英雄起点，x 轴沿路，两侧没有墙
