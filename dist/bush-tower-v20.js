@@ -34,28 +34,20 @@ function valid(b,i,j){
  }
  return !M.bushes.some((a,k)=>k!==i&&k!==j&&Math.hypot(a.x-b.x,a.y-b.y)<1500&&overlap(poly,polyOf(a)));
 }
-// 在塔间预留空隙。边线沿弯道排布，河口顺河岸、野区沿相邻岔口定向。
-const outer=[[950,4890,255,385,9],[888,5375,265,400,4],[890,5855,250,385,-6],
- [4190,1050,490,230,-12],[4800,975,490,235,-5],[5410,950,490,225,4]];
-const angles=[9,4,-6,-12,-5,4,22,-19,-25,30,-17,-30,-35,-38,32,26,-18,-25,25,16,-35,25];
-for(let i=0;i<angles.length;i++){
- const j=i+angles.length,a=M.bushes[i],b=M.bushes[j];
- if(!b||Math.abs(a.x+b.x-S)>40||Math.abs(a.y+b.y-S)>40)continue;
- const [x,y,w,h,angle]=outer[i]||[a.x,a.y,a.w,a.h,angles[i]];
+// V26：草丛的位置、尺寸和朝向都写在 world.js 的布局表里，这里只按朝向旋转轮廓并核对。
+// 核对不过的草丛会就近挪一点（两边一起挪，保持中心对称），挪动记录在 srMoved。
+const half=M.bushes.length/2;
+for(let i=0;i<half;i++){
+ const j=i+half,a=M.bushes[i],b=M.bushes[j],angle=a.degrees??0;
  let found=false;
- for(const factor of [1,.75,.5,.25,0]){
-   for(let d=0;d<=(i<6?400:120)&&!found;d+=40)for(let k=0;k<(d?12:1);k++){
-     const p=reshape(a,x+d*Math.cos(k*Math.PI/6),y+d*Math.sin(k*Math.PI/6),w,h,angle*factor);
-     const q={...p,x:S-p.x,y:S-p.y,polygonVertices:p.polygonVertices.map(v=>({x:S-v.x,y:S-v.y}))};
-     if(!valid(p,i,j)||!valid(q,i,j))continue;
-     for(const [src,dst] of [[a,p],[b,q]]){
-       if(src.x!==dst.x||src.y!==dst.y)srMoved.push({id:src.id,dx:dst.x-src.x,dy:dst.y-src.y});
-       Object.assign(src,dst);
-     }
-     found=true;break;
-   }
-   if(found)break;
+ for(let d=0;d<=240&&!found;d+=20)for(let k=0;k<(d?12:1);k++){
+   const p=reshape(a,a.x+d*Math.cos(k*Math.PI/6),a.y+d*Math.sin(k*Math.PI/6),a.w,a.h,angle);
+   const q={...p,x:S-p.x,y:S-p.y,polygonVertices:p.polygonVertices.map(v=>({x:S-v.x,y:S-v.y}))};
+   if(!valid(p,i,j)||!valid(q,i,j))continue;
+   if(d)for(const [src,dst] of [[a,p],[b,q]])srMoved.push({id:src.id,dx:dst.x-src.x,dy:dst.y-src.y});
+   Object.assign(a,p);Object.assign(b,q);found=true;break;
  }
+ if(!found)srMoved.push({id:a.id,failed:true});
 }
 for(const light of M.faelights||[]){
  const b=M.bushes.find(b=>b.id===light.brushId);

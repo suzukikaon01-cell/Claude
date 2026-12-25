@@ -60,7 +60,7 @@ window.createRiftGround=function(C){
  const slabs=['#918565','#887e62','#827c64','#988b6e','#82775f','#a19370'];
  for(let [i,path] of M.paths.entries()){
    let p=line(path);poly(p);
-   const w=i===1?92:80;
+   const w=i===1?98:100;
    for(let j=10;j>=0;j--)stroke(w-35+j*9,'#b29b6f24');
    between(p,(x,y,d,u,v)=>{
      g.save();g.translate(x,y);g.rotate(Math.atan2(v,u));
