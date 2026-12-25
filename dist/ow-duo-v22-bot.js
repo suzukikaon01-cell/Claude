@@ -5,7 +5,7 @@ addBotsV22({
  order:{vendetta:[0,2,1],anran:[0,2,1]},
  wind:{vendetta:{0:{k:'line',len:560,w:90},2:{k:'line',len:700,w:90,v:2400}},anran:{0:{k:'line',len:480,w:300}}},// 两个大招的蓄力和落点由 dangers 报告给对方人机
  est(m){const at=(v,r)=>Array.isArray(v)?v[Math.max(0,Math.min(v.length,r)-1)]:v||0,bad=u=>Math.max(0,u.attack-(u.baseAttack??u.attack)),V=()=>C.heroParams.vendetta,A=()=>C.heroParams.anran;return{
-  vendetta:[u=>at(V().Q.damage,u.skillRanks[0])+V().Q.bonus_ad_ratio*bad(u),u=>at(V().W.damage,u.skillRanks[1])+V().W.bonus_ad_ratio*bad(u),u=>at(V().E.damage,u.skillRanks[2])+V().E.bonus_ad_ratio*bad(u)+V().P.ad_ratio[2]*u.attack,u=>.75*(at(V().R.damage,u.skillRanks[3])+V().R.bonus_ad_ratio*bad(u))],
+  vendetta:[u=>at(V().Q.damage,u.skillRanks[0])+V().Q.bonus_ad_ratio*bad(u),u=>at(V().W.damage,u.skillRanks[1])+V().W.bonus_ad_ratio*bad(u),u=>at(V().E.damage,u.skillRanks[2])+V().E.bonus_ad_ratio*bad(u)+(m.v22?.HERO.vendetta.ratio(u,2)??V().P.ad_ratio[2][1])*u.attack,u=>.75*(at(V().R.damage,u.skillRanks[3])+V().R.bonus_ad_ratio*bad(u))],
   anran:[(u,t)=>{const q=A().Q,hot=m.v22?.HERO.anran.burning(u,t);return(hot?2.5:1.4)*(at(q.damage,u.skillRanks[0])+at(q.ad_ratio,u.skillRanks[0])*u.attack)*(hot?q.burning:1)},u=>at(A().W.damage,u.skillRanks[1])+A().W.bonus_ad_ratio*bad(u),u=>at(A().E.damage,u.skillRanks[2])+A().E.bonus_ad_ratio*bad(u),u=>.85*(at(A().R.damage,u.skillRanks[3])+A().R.bonus_ad_ratio*bad(u))]}},
  combos(k){
   const {m,now,dist,ang,ehp,aaDps,env,lead}=k,M=m.v22,S=u=>M.state(u),V=M.HERO.vendetta,A=M.HERO.anran,vp=()=>C.heroParams.vendetta,ap=()=>C.heroParams.anran;

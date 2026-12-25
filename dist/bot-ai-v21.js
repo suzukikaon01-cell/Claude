@@ -26,7 +26,7 @@ window.createBotAI=function(m,env){
  function taken(u){let k=tracks.get(u);return k?k.taken.reduce((n,e)=>n+e.n,0)/Math.max(1,u.maxHp):0}
  // 目标还会被定住多久
  function locked(t){return Math.max(t.stun||0,t.root||0,t.airborne||0,t.sleep||0,t.suppression||0,0)}
- function still(t){return Math.max(locked(t),t.pendingAttack&&!t.pendingAttack.rapid?t.pendingAttack.remaining||0:0,t.castWindup>0&&!m.heroHooks[t.hero]?.moveWhileCasting?.(t)?t.castWindup:0)}
+ function still(t){return Math.max(locked(t),m.planted?.(t)?t.plantUntil-now():0,t.pendingAttack&&!t.pendingAttack.rapid?t.pendingAttack.remaining||0:0,t.castWindup>0&&!m.heroHooks[t.hero]?.moveWhileCasting?.(t)?t.castWindup:0)}
  const ehp=t=>t.hp+(t.shield||0);
  function mit(u,t,type){if(type==='true')return 1;if(type==='magic')return 100/(100+Math.max(0,(t.mr||0)*(1-(u.magicPenPct||0))-(u.magicPenFlat||0)));return 100/(100+Math.max(0,(t.armor||0)*(1-(u.armorPenPct||0))-(u.armorPenFlat||0)))}
  // 一个技能打满时的减免后伤害（自带公式的英雄在 EST 里给出）
@@ -435,7 +435,7 @@ window.createBotAI=function(m,env){
  // 与目标交战时的完整一帧：返回 true 表示这一帧的移动和普攻已经处理
  function fight(u,t,dt){let b=sync(u),c=context(u,t,dt),h=H[u.hero]||DEFAULT;b.ctx=c;c.list=noticed(u,b);h.tick?.(c,c.list);
   if(m.core.hardLocked(u))return true;spells(c);
-  let busy=u.castWindup>0||u.pendingAttack&&!u.pendingAttack.rapid,meditating=u.championState?.meditate&&u.hero==='masteryi',esc=escapeStep(u,c.list,ang(t,u));
+  let busy=u.castWindup>0||u.pendingAttack&&!u.pendingAttack.rapid||!!m.planted?.(u),meditating=u.championState?.meditate&&u.hero==='masteryi',esc=escapeStep(u,c.list,ang(t,u));
   // 1. 躲技能：走得出去就走；走不出去或是点名技能，用保命手段
   let point=c.list.filter(x=>x.kind==='homing'&&(x.big||x.skill&&x.t<.45)),urgent=esc?.late?esc.bad.sort((p,q)=>(q.big?1:0)-(p.big?1:0)||p.t-q.t)[0]:point[0];
   if(urgent&&h.def&&now()>=b.next&&!busy&&h.def(c,urgent))return true;

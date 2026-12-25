@@ -1,4 +1,4 @@
-const assert=require('assert'),make=require('./test-harness.cjs');let n=0;function test(name,f){f();n++;console.log('PASS HP/Q25 '+name)}const close=(a,b,e=.03)=>assert(Math.abs(a-b)<e,`${a} != ${b}`);
+const assert=require('assert'),make=require('./test-fixture-v26.cjs')('dva','dio','zarya');let n=0;function test(name,f){f();n++;console.log('PASS HP/Q25 '+name)}const close=(a,b,e=.03)=>assert(Math.abs(a-b)<e,`${a} != ${b}`);
 function fixture(items=[]){let h=make(),u=h.reset('dio'),m=h.a.m,t=h.a.enemy('lux',u.x+70,u.y);u.items=items;m.recalc(u);h.ready(u,0,5);t.hp=t.maxHp=100000;t.hpRegen=t.armor=t.mr=0;t.player=true;u.attack=200;return{...h,u,m,t}}
 const events=f=>f.m.core.history().filter(e=>e.type==='DamageApplied'&&e.sourceId===f.u.id&&e.targetId===f.t.id);
 test('DVA/DIO/Zarya follow LoL-level base HP with nonlinear growth',()=>{for(let id of['dva','dio','zarya'])for(let level of[1,2,10,18]){let h=make(),u=h.reset(id),[base,growth]=h.C.lolBaseStats[id];u.level=level;h.a.m.recalc(u);close(u.maxHp,base+growth*h.R.growthFactor(level))}});

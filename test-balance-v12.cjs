@@ -1,4 +1,4 @@
-'use strict';const assert=require('assert'),make=require('./test-harness.cjs');let n=0;
+'use strict';const assert=require('assert'),make=require('./test-fixture-v26.cjs')('ana');let n=0;
 function test(s,f){f();n++;console.log('PASS balance V12 '+s)}
 test('Darius live sizes x0.55: Q253 with 240/460 ratio, E82.5 and 40% landing slow, R261.25/.3667/0',()=>{let h=make(),u=h.reset('darius'),p=h.C.heroParams.darius;h.close(p.Q.outer_radius,253);h.close(p.Q.inner_radius,132);assert.equal(p.E.pull_distance_in_front,82.5);assert.equal(p.E.landing_slow_pct,.4);h.close(u.skills[3].range,261.25);h.close(u.skills[3].windup,.3667);assert.equal(u.skills[3].recovery,0)});
 test('Darius R leaps to 82.5 from a distant target and damages only at landing',()=>{let h=make(),u=h.reset('darius'),t=h.a.enemy('lux',u.x+261,u.y);t.hp=10000;h.ready(u,3);let x=u.x,hp=t.hp;assert(h.a.cast(u,3,t));h.step(.2);assert(u.x>x);assert(t.hp===hp);assert(u.dariusLeapVisual);h.step(.18);h.close(Math.hypot(t.x-u.x,t.y-u.y),82.5,.1);assert(t.hp<hp)});

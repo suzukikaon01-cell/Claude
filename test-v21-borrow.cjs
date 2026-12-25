@@ -1,5 +1,5 @@
 // Verify gameplay through the public combat loop. No mock ultimate handlers.
-const make=require('./test-harness.cjs'),assert=require('node:assert/strict');
+const old=require('./test-fixture-v26.cjs'),make=old(...Object.keys(old.OLD)),assert=require('node:assert/strict');
 const cases=new Map(),extra=[];
 function hero(id,fn){assert(!cases.has(id));cases.set(id,fn)}
 function test(name,fn){extra.push([name,fn])}

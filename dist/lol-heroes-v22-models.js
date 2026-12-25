@@ -27,7 +27,11 @@ akali(b,K,P){const{box}=K,b0=b.body;K.recolor(b0,'776089','#1f7a58');K.recolor(b
  box(7,6,7,'#3ecf8e',0,75,11,b0);tailOf(K,P,b0,0,76,14,[[8,18,7,'#1c1a24',-.5],[7,20,6,'#262330',.3],[4.5,16,4,'#1c1a24',.15]]);
  P.ribbons=[];for(const s of[-1,1]){const g=new K.G;g.position.set(s*4,29,12);b0.add(g);box(4,22,1.5,'#3ecf8e',0,-11,2,g,-.2,0,s*.12,'#14543c');P.ribbons.push(g)}for(const s of[-1,1])box(8,8,9,'#1c1a24',s*17,38,0,b0);
  const k=hand(K,b,1);box(3,14,3,'#14543c',0,1,0,k);box(3,8,2,'#dfe8ec',0,-10,0,k);box(3.4,13,1.8,'#dfe8ec',0,-15,-6,k,1.1,0,0);box(2.4,9,1.6,'#aeb9c0',0,-12,-14,k,1.9,0,0);
- const q=hand(K,b,0);box(2.4,8,2.4,'#14543c',0,0,0,q);box(5,14,1.6,'#dfe8ec',0,-11,0,q);box(2.4,6,1.6,'#dfe8ec',0,-20,0,q);box(5,5,1.6,'#3ecf8e',0,6,0,q,0,0,0,'#14543c');P.w=[q,k]},
+ const q=hand(K,b,0);box(2.4,8,2.4,'#14543c',0,0,0,q);box(5,14,1.6,'#dfe8ec',0,-11,0,q);box(2.4,6,1.6,'#dfe8ec',0,-20,0,q);box(5,5,1.6,'#3ecf8e',0,6,0,q,0,0,0,'#14543c');P.w=[q,k];
+ // 忍镰强化：刀刃裹上绿光，后面拖一段弧形光尾
+ P.edge=new K.G;k.add(P.edge);for(const[w,h,d,y,z,rx]of[[4.4,9,3.2,-10,0,0],[4.8,14.5,3.2,-15,-6,1.1],[3.8,10,2.8,-12,-14,1.9]])box(w,h,d,'#6dffae',0,y,z,P.edge,rx,0,0,'#17b862');
+ P.trail=new K.G;k.add(P.trail);for(let j=0;j<9;j++){const f=.62-.24*j,r=19;box(2.4-.12*j,8.5-.8*j,5.2,j<3?'#6dffae':'#3ecf8e',0,-r*Math.cos(f),-r*Math.sin(f),P.trail,f,0,0,j<3?'#17b862':'#0f8f4e')}
+ P.edge.visible=P.trail.visible=false},
 zed(b,K,P){const{box}=K,b0=b.body;K.recolor(b0,'776089','#23232b');K.recolor(b0,'e3c983','#17171d');sleeves(K,b,'#2b2b34');for(const a of b.arms)box(11,13,11,'#7d8490',0,-14,0,a);
  box(27,23,19,'#2b2b34',0,41,0,b0);box(20,15,3,'#7d8490',0,45,-10,b0);box(3,15,3.6,'#5d646f',0,45,-10.4,b0);box(28,4,21,'#a32a24',0,31,0,b0);box(9,22,2,'#a32a24',0,21,-12,b0);box(9,20,2,'#a32a24',0,21,12,b0);skirt(K,b,4,'#1d1d24','#2b2b34',15,20,11);
  for(const s of[-1,1]){box(13,8,16,'#8b93a0',s*19,57,0,b0,0,0,s*-.3);box(4,10,4,'#c3cad6',s*23,64,0,b0,0,0,s*-.5)}
@@ -85,13 +89,14 @@ ezreal(b,K,P){const{box,G}=K,b0=b.body;K.recolor(b0,'776089','#7a4e2a');K.recolo
 };
 // 随状态变化的部件：换枪、时间装置、光弓
 function pose(H,P,p,S,I,U){
+ if(H==='akali'&&P.edge){P.edge.visible=!!(S.kama||p.kama);P.trail.visible=!!p.trail}
  if(H==='jinx'){P.mini.visible=!S.fish;P.fish.visible=!!S.fish;if(!S.fish)P.fish.rotation.x=0}
  if(H==='ekko'&&P.drive)P.drive.rotation.z=I*(S.rewind?-14:S.dive?6:1.4);
  if(H==='ezreal'&&P.bow){const o=Math.max(p.draw||0,p.fire||0);P.bow.scale.set(.15+.85*o,.15+.85*o,1);P.bow.visible=o>.04}
  if(H==='vayne'&&P.bolt)P.bolt.visible=!(p.fire>.1);
  if(H==='talon'&&P.cape){const out=!!S.assault;P.cape.forEach((g,i)=>{const blade=g.children?.[1];if(blade)blade.visible=!out})}
  if(H==='caitlyn'&&P.lens)P.lens.scale.setScalar(p.aim?1.8:1)}
-const glow=(H,S,I,p)=>H==='zed'?.6+(S.doom?1.2:0):H==='jinx'?(S.excited?.until>I?1.3:0)+(S.rev?S.rev.n*.2:0):H==='ekko'?(S.dive?1.2:0)+(S.rewind?1.6:0)+.2:H==='fizz'?(S.trident?1.5:0)+(S.frenzy>I?.7:0):H==='vayne'?(S.final?1.1:0)+(S.tumble?.6:0):H==='ezreal'?.3+(S.surge?.until>I?S.surge.n*.2:0)+p.fire:H==='akali'?(S.kama?1.4:0)+(S.r?.4:0):H==='caitlyn'?p.aim?2:.2:.3;
+const glow=(H,S,I,p)=>H==='akali'&&p.kama?1.8:H==='zed'?.6+(S.doom?1.2:0):H==='jinx'?(S.excited?.until>I?1.3:0)+(S.rev?S.rev.n*.2:0):H==='ekko'?(S.dive?1.2:0)+(S.rewind?1.6:0)+.2:H==='fizz'?(S.trident?1.5:0)+(S.frenzy>I?.7:0):H==='vayne'?(S.final?1.1:0)+(S.tumble?.6:0):H==='ezreal'?.3+(S.surge?.until>I?S.surge.n*.2:0)+p.fire:H==='akali'?(S.kama?1.4:0)+(S.r?.4:0):H==='caitlyn'?p.aim?2:.2:.3;
 
 // ═════════ 弹道 ═════════
 const spin=(p,k=34)=>(p.distance||0)/k;
@@ -149,6 +154,13 @@ const fx={
  boom(ctx,f,k,c,u,FX){if(f.style!=='water'&&f.style!=='shark')return FX.boom(ctx,f,k,c,u);const s=f.style==='shark';ctx.globalAlpha=1-k;circle(ctx,f.x,f.y,f.r*eo(k*2),`rgba(74,168,255,${.42*(1-k)})`,'rgba(216,240,255,.95)',7*(1-k)+1);for(let j=0;j<14;j++){const a=j*TAU/14+.3*j,r=f.r*.85*eo(k*1.5);circle(ctx,f.x+Math.cos(a)*r,f.y+Math.sin(a)*r-(s?70:34)*bell(k),(s?15:9)*(1-k),j%2?'#c8ecff':'#4aa8ff')}
   if(s){const h=150*bell(Math.min(1,k*1.25)),w=Math.min(120,f.r*.55);ctx.globalAlpha=Math.min(1,2.2*(1-k));poly(ctx,[[f.x-w*.5,f.y],[f.x-w*.42,f.y-h*.6],[f.x,f.y-h*1.25],[f.x+w*.42,f.y-h*.6],[f.x+w*.5,f.y]],'#3a78b4','#c8ecff',4);poly(ctx,[[f.x-w*.3,f.y-h*.25],[f.x-w*.25,f.y-h*.72],[f.x,f.y-h*.98],[f.x+w*.25,f.y-h*.72],[f.x+w*.3,f.y-h*.25]],'#7a1f2e');for(let j=-2;j<=2;j++)poly(ctx,[[f.x+j*w*.11-w*.05,f.y-h*.84],[f.x+j*w*.11+w*.05,f.y-h*.84],[f.x+j*w*.11,f.y-h*.66]],'#ffffff')}}
 };
+// 阿卡丽强化普攻的刀光：横扫是身前一大道弯月，上撩是贴着目标往上走的一道弯月
+const crescent=(ctx,R,a0,a1,w,c,alpha)=>{ctx.globalAlpha=alpha;ctx.beginPath();const n=16,pt=(j,o)=>{const f=j/n,a=mix(a0,a1,f),r=R-o*w*Math.sin(Math.PI*Math.min(1,.08+.92*f));return[Math.cos(a)*r,Math.sin(a)*r]};for(let j=0;j<=n;j++)ctx[j?'lineTo':'moveTo'](...pt(j,0));for(let j=n;j>=0;j--)ctx.lineTo(...pt(j,1));ctx.closePath();ctx.fillStyle=c;ctx.fill()};
+Object.assign(fx,{
+ sweep(ctx,f,k){ctx.translate(f.x,f.y);ctx.rotate(f.a);const go=eo(k*2.6),out=1-c01((k-.35)/.65),a0=1.25,a1=mix(1.25,-1.25,go);crescent(ctx,f.r+14,a0,a1,f.r*.26,'#1fae74',.45*out);crescent(ctx,f.r+10,mix(a0,a1,.15),a1,f.r*.14,'#5dffb8',.75*out);crescent(ctx,f.r+8,mix(a0,a1,.35),a1,9,'#f2fff9',out)},
+ rise(ctx,f,k){const x=f.x+Math.cos(f.a)*f.r*.72,y=f.y+Math.sin(f.a)*f.r*.72,d=Math.cos(f.a)<0?-1:1,go=eo(k*2.6),out=1-c01((k-.35)/.65);ctx.translate(x,y-26);ctx.scale(d,1);const a0=1.75,a1=mix(1.75,-1.45,go);crescent(ctx,62,a0,a1,26,'#1fae74',.55*out);crescent(ctx,59,mix(a0,a1,.15),a1,15,'#5dffb8',.85*out);crescent(ctx,57,mix(a0,a1,.35),a1,6,'#f2fff9',out)},
+ kamaHit(ctx,f,k,c){ctx.translate(f.x,f.y-22);ctx.rotate(f.style==='sweep'?f.a+Math.PI/2:-Math.PI/2+.35*(Math.cos(f.a)<0?-1:1));const L=f.r*(.45+.55*eo(k*3)),o=1-k;ctx.globalAlpha=o;poly(ctx,[[-L,0],[0,-9*o],[L,0],[0,9*o]],'#5dffb8');poly(ctx,[[-L*.8,0],[0,-3.6*o],[L*.8,0],[0,3.6*o]],'#ffffff');for(let j=0;j<6;j++){const a=j*TAU/6+.5,r=f.r*(.25+.7*eo(k*2));circle(ctx,Math.cos(a)*r,Math.sin(a)*r,4*(1-k)+.5,j%2?'#e6fff4':c)}}
+});
 // ═════════ 英雄身上与目标身上的状态 ═════════
 const arcLeft=(ctx,x,y,r,k,c,w=4)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.arc(x,y,r,-Math.PI/2,-Math.PI/2+TAU*c01(k));ctx.stroke()};
 function over(ctx,u,s,T,{near,seen,ally,alive,viewer,units}){ctx.save();const P=GAME_CONFIG.heroParams;
@@ -179,7 +191,15 @@ function marks(ctx,t,T,viewer,m){const y=t.y-(t.radius||22)-54,last=(o,f)=>{let 
  if(h){circle(ctx,t.x,t.y-34,17,null,'#ffb84a',3);streak2(ctx,t.x-24,t.y-34,t.x+24,t.y-34,'#ffb84a',2);streak2(ctx,t.x,t.y-58,t.x,t.y-10,'#ffb84a',2)}
  if(z){const R=(t.radius||22)+15;circle(ctx,t.x,t.y,R,'rgba(255,211,78,.16)','#ffd34e',3);for(let j=0;j<3;j++){const a=T*3+j*TAU/3;circle(ctx,t.x+Math.cos(a)*R,t.y+Math.sin(a)*R,6,'#fff6d0','#5ad0ff',2)}}
  ctx.restore()}
-return{portrait,style,build,shot,basic,fx,zone,over,marks,glow,pose,acting:(S,H)=>H==='fizz'&&S.trick?.phase==='jump'?'handstand':null,
+// 阿卡丽强化普攻（端游）：出圈后右手的忍镰带着绿光转 4 秒；出手时目标远就横扫，目标近就从下往上撩。
+// k<1 是前摇，k=1 正好是伤害落下的时候，1～2 是收势，所以快慢跟着攻速走
+const ready=(H,p,S,I)=>{if(H!=='akali'||!S.kama)return;const e=eo(c01((I-S.kama.start)/.18));p.ra=mix(p.ra,.55,e);p.rz=mix(p.rz,1.12,e);p.la+=.12*e;p.lz-=.1*e;p.lean-=.04*e;p.wr=(I-S.kama.start)*15;p.trail=1};
+const swinging=u=>{const w=u.v22State?.swing,t=u.attackTimeline;return u.hero==='akali'&&!!w&&t?.started!=null&&Math.abs(w.start-t.started)<.02};
+const strike=(H,p,S,k,tl)=>{const w=S.swing;if(H!=='akali'||!w||Math.abs(w.start-tl.started)>=.02)return false;p.kama=1;p.trail=k>.4&&k<1.55?1:0;const c=eo(c01(k/.45)),s=c01((k-.45)/1),e=s*s*(3-2*s),back=k>1.45?eo((k-1.45)/.55):0;
+ if(w.kind==='sweep'){p.ra=mix(.55,1.46,c)-.7*back;p.rz=mix(mix(1.12,1.95,c),-1.15,e)+1.1*back;p.yaw=mix(-.55*c,.75,e)*(1-back);p.wy=1.45*c*(1-back);p.wr=.12;p.la=.3-.9*c;p.lz=-.45;p.lean=-.12*c*(1-back);p.dy=-5*c*(1-back);p.dz=-9*e*(1-back)}
+ else{p.ra=mix(mix(.55,-1.05,c),2.75,e)-1.5*back;p.rz=mix(mix(1.12,.3,c),.05,e);p.yaw=mix(-.35*c,.3,e)*(1-back);p.wr=.1;p.la=.35-.7*e*(1-back);p.lz=-.4;p.lean=mix(-.24*c,.16,e)*(1-back);p.dy=mix(-9*c,9,e)*(1-back);p.dz=-7*e*(1-back)}
+ return true};
+return{portrait,style,build,shot,basic,fx,zone,over,marks,glow,pose,ready,strike,swinging,acting:(S,H)=>H==='fizz'&&S.trick?.phase==='jump'?'handstand':null,
  // 菲兹第一段 E 翻身倒立，跳下来或第二段 E 时翻回来
  flip(H,S,I){const k=H==='fizz'&&S.trick;if(!k)return 0;return k.phase==='jump'?eo(c01((I-k.start)/.2)):1-eo(c01((I-(k.turn??I))/.2))},hidden:S=>!!S.vanish}});
 })();

@@ -1,5 +1,5 @@
 // V19 原创装备：山岳巨颚、熔铸心甲。
-const make=require('./test-harness.cjs'),assert=require('assert');let count=0;
+const make=require('./test-fixture-v26.cjs')('dio'),assert=require('assert');let count=0;
 const test=(name,f)=>{f();console.log('PASS V19I '+name);count++};
 function scene(hero='garen'){let h=make();h.a.reset(hero,true);let p=h.a.p,m=h.a.m;p.level=13;let q=h.C.map.nearestLegal({x:7500,y:7500},30);p.x=q.x;p.y=q.y;for(let u of h.a.units)if(u.type==='hero'&&u!==p){u.x=200;u.y=200}return{h,p,m,q}}
 test('items exist in shop with recipes and prices',()=>{let h=make();for(let [id,c] of [['GIANT_MAW',3300],['FORGED_HEART',3200],['CHOCO_ICE',3000],['VOID_SPEAR',3000],['GARGOYLE_MASK',3000],['DIMENSION_BLADE',3500]]){let it=h.C.items.find(i=>i.id===id);assert(it&&it.cost%50===0&&it.cost>=2000&&it.recipe.length,id+' '+it?.cost)}});

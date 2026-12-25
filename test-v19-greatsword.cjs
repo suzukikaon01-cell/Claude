@@ -1,5 +1,5 @@
 // V19 大剑侠：蓄力等级/过蓄、三段派生、输入缓冲、Q3双段、E肩撞保留蓄力、W相杀与十字斩、格挡/精准防御、R、打断冷却、稳定性。
-const make=require('./test-harness.cjs'),assert=require('assert');let count=0;
+const make=require('./test-fixture-v26.cjs')('great_sword'),assert=require('assert');let count=0;
 const test=(name,f)=>{f();console.log('PASS V19 大剑侠 '+name);count++};
 const near=(a,b,tol=.6,msg='')=>assert(Math.abs(a-b)<=tol,msg+' got '+a+' want '+b);
 function setup(){let h=make();{let st=h.step;h.step=(s,dt=.02)=>st(s,dt)}h.a.reset('great_sword',true);let p=h.a.p,m=h.a.m,G=m.greatsword;p.skillRanks=[5,5,5,3];p.level=18;m.recalc(p);for(let i=0;i<4;i++)p.cd[i]=0;p.mp=p.maxMana;p.hpRegen=0;

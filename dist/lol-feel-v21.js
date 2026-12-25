@@ -12,8 +12,10 @@ const L=C.lolFeelV21={factor:K,body:BODY,ids:['ashe','garen','lux','yasuo','mast
 // 普攻：[端游距离, 前摇占比, 弹速, 攻速对前摇的影响]
 const ATTACK={...C.lolAttackV22,ashe:[600,.2193,2500],garen:[175,.18,0,.5],lux:[550,.15625,1600],yasuo:[175,.22],masteryi:[175,.24375],khazix:[125,.2005],sett:[125,.2143],darius:[175,.2,0,.5],illaoi:[125,.375/1.75]};
 // 其余英雄端游没有原型：普攻前摇（站定时间）按占普攻间隔的比例计算，取同类端游英雄的常见值；间隔随攻速缩短，前摇同比缩短。
-// 射击间隔短于 RAPID 秒的连射（猎空、D.Va 机甲）每发前摇不到一帧到三帧，改为开火期间按同样比例减速，平均移动距离相同、不会一顿一顿。
-L.rapid=.35;L.windupPct={zero:.18,genji:.18,ana:.2,dva:.2,zarya:.2,dio:.2,longsword_hunter:.2,herrscher_of_the_void:.18,xuefeng:.2,anvil:.2,great_sword:.24,claude:.18,cassidy:.2,chainbreaker:.18,tracer:.2,...C.windupPctV22};
+// 射击间隔短于 rapid 秒的连射（猎空、D.Va 机甲、D.Mon 驾驶员）每发前摇不到一帧到三帧：按“一轮”合并，每轮开头站定 一轮时长 × 比例，这段时间照常开火。
+// volley 是一轮的秒数：猎空＝打空弹匣 0.75 ＋ 换弹 0.6；D.Va、D.Mon 驾驶员没有弹匣节奏，取 1 秒（与端游普通射手的攻击间隔相近）。
+// plantPct：斩仇的挥剑节奏照守望先锋，举剑很长；只在落剑前站定 挥剑时长 × 比例（与同样用大剑的大剑侠相同）。安燃按普通射手的比例站定。
+L.rapid=.3;L.volley={tracer:1.35,dva:1,dmon:1};L.plantPct={vendetta:.24};L.windupPct={zero:.18,genji:.18,ana:.2,dva:.2,zarya:.2,dio:.2,longsword_hunter:.2,herrscher_of_the_void:.18,xuefeng:.2,anvil:.2,great_sword:.24,claude:.18,cassidy:.2,chainbreaker:.18,tracer:.2,anran:.18,...C.windupPctV22};
 const both=(id,slot,values)=>{for(const p of new Set([P[id],H[id]?.params]))if(p)Object.assign(p[slot]??={},values)};
 for(const [id,[range,pct,missile,modifier]] of Object.entries(ATTACK)){const h=H[id];if(!h)continue;
  h.stats.range=missile||!C.meleeReach?g(range)+BODY:C.meleeReach(range);both(id,'BASE',{attack_range:h.stats.range});

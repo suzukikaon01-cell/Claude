@@ -1,4 +1,4 @@
-'use strict';const assert=require('assert'),make=require('./test-harness.cjs');let n=0;const close=(a,b,e=1e-5)=>assert(Math.abs(a-b)<=e,`${a} != ${b}`);function test(name,fn){try{fn();n++;console.log('PASS V16.1 '+name)}catch(e){console.error('FAIL V16.1 '+name);throw e}}
+'use strict';const assert=require('assert'),make=require('./test-fixture-v26.cjs')('herrscher_of_the_void');let n=0;const close=(a,b,e=1e-5)=>assert(Math.abs(a-b)<=e,`${a} != ${b}`);function test(name,fn){try{fn();n++;console.log('PASS V16.1 '+name)}catch(e){console.error('FAIL V16.1 '+name);throw e}}
 function fixture(id='herrscher_of_the_void'){let h=make(),u=h.reset(id),m=h.a.m,t=h.a.enemy('lux',u.x+100,u.y);for(let i=0;i<4;i++)h.ready(u,i,i===3?3:5);u.hpRegen=0;t.player=true;t.armor=t.mr=t.stun=t.hpRegen=0;t.hp=t.maxHp=1e6;return{...h,u,t,m,z:id==='herrscher_of_the_void'?m.hov.state(u):null}}
 function fire(f){f.u.castRecovery=0;f.m.attackReset(f.u);assert(f.m.attack(f.u,f.t));f.m.tickAttack(f.u,1);f.step(.2,1/60)}
 const hits=f=>f.m.core.history().filter(e=>e.type==='DamageApplied'&&e.sourceId===f.u.id&&e.targetId===f.t.id);

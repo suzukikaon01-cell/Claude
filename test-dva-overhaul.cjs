@@ -1,4 +1,4 @@
-'use strict';const assert=require('assert'),make=require('./test-harness.cjs');let passed=0;function test(n,f){try{f();passed++;console.log('PASS DVA overhaul '+n)}catch(e){console.error('FAIL DVA overhaul '+n);throw e}}
+'use strict';const assert=require('assert'),make=require('./test-fixture-v26.cjs')('dva');let passed=0;function test(n,f){try{f();passed++;console.log('PASS DVA overhaul '+n)}catch(e){console.error('FAIL DVA overhaul '+n);throw e}}
 const close=(a,b,e=.06)=>assert(Math.abs(a-b)<e,`${a} != ${b}`);
 function fixture(distance=100){let h=make(),u=h.reset('dva'),m=h.a.m,t=h.a.enemy('lux',u.x+distance,u.y);t.hp=t.maxHp=50000;t.hpRegen=t.mr=t.armor=0;t.player=true;return{...h,u,m,t,z:m.v11.state(u)}}
 function fire(f){f.m.attackReset(f.u);assert(f.m.attack(f.u,f.t));f.m.tickAttack(f.u,1)}
