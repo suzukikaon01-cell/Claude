@@ -100,14 +100,16 @@
    }
    case 'great_sword':{
     const s=u.greatswordState;
-    if(i!==0||!s||s.charging||s.swing||s.tackle)return;
-    if(s.crossUntil>t)return timed(t,'cross','十字斩',s.crossUntil-p.W.offset_followup_window,s.crossUntil,'派生');
+    if(!s)return;
+    // W 举剑中提前上捞、E 架剑中顶出去、R 举剑中提前落剑
+    if(i===1&&s.offset&&!s.offset.swung)return timed(t,'sweep','提前上捞',s.offset.start,s.offset.readyAt,'W2',s.offset.start+p.W.early_release);
+    if(i===2&&s.guard)return timed(t,'fist','铁山靠',s.guard.start,s.guard.end,'E2');
+    if(i===3&&s.r?.phase==='slam')return timed(t,'heavy3','提前落剑',s.r.slamAt,s.r.chargeAt,'R2');
+    if(i!==0||s.charging||s.swing||s.tackle)return;
+    if(s.crossUntil>t)return timed(t,'cross','十字追击',s.crossUntil-p.W.offset_followup_window,s.crossUntil,'派生');
     const c=s.combo;
-    if(c&&c.next>1){
-     const end=Math.max(c.until,s.followUntil||0);
-     return timed(t,c.next===2?'heavy':'heavy3',c.next===2?'强蓄力斩':'真蓄力斩',c.start??end-p.Q1.input_window,end,'Q'+c.next)
-    }
-    if(s.quickUntil>t)return timed(t,'heavy','精准反击',s.quickUntil-p.GUARD.quick_counter_window,s.quickUntil,'反击');
+    if(c?.nextStage>1)return timed(t,c.nextStage===2?'heavy':'heavy3',c.nextStage===2?'强蓄力斩':'真·蓄力斩',c.start,c.until,'Q'+c.nextStage);
+    if(s.perfectUntil>t&&!(u.cd[0]>0))return timed(t,'heavy','二级起蓄',s.perfectUntil-p.GUARD.perfect_chain_window,s.perfectUntil,'反击');
     break
    }
    case 'anvil':{

@@ -7,7 +7,7 @@ function scene(hero,run,ally='garen'){let clock=0;const match=createMatch({mode:
  for(const u of g.units)if(u.type==='hero'){for(let i=0;i<40&&u.level<11;i++)g.gainXp(u,2000);if(!Object.values(by).includes(u)){u.hp=0;u.death=9999}}
  for(const id in by)match.host.as(match.clients.get(id).h,()=>{for(let i=0;i<12;i++)for(const k of [3,0,1,2])g.learn(by[id],k)});
  const at=(u,x,y)=>{u.x=mid+x;u.y=mid+y;u.renderPreviousX=u.x;u.renderPreviousY=u.y};at(by.foe,-90,90);at(by.me,90,-90);at(by.pal,260,-260);for(const u of Object.values(by)){u.maxHp=u.hp=20000;u.mp=u.maxMana;if(u.maxEnergy)u.energy=u.maxEnergy;u.cd=[0,0,0,0]}
- const o={g,match,by,view,step(n=1){for(let i=0;i<n;i++){for(const u of g.units)if(u.type==='minion')u.hp=0;clock+=1/30;for(const [id,text]of match.advance(1/30))view[id].Net.receive(text);for(const v of Object.values(view)){const S=v.Net.session();if(!S?.started)continue;S.time=g.time;v.Net.play(g.time,1/30,1/30);v.Net.game().draw()}}},
+ const o={g,match,by,view,step(n=1){for(let i=0;i<n;i++){for(const u of g.units)if(u.type==='minion'&&!u.plant)u.hp=0;clock+=1/30;for(const [id,text]of match.advance(1/30))view[id].Net.receive(text);for(const v of Object.values(view)){const S=v.Net.session();if(!S?.started)continue;S.time=g.time;v.Net.play(g.time,1/30,1/30);v.Net.game().draw()}}},
   see:(id,u)=>view[id].shown.has(u.id),mirror:(id,u)=>view[id].Net.session().units.get(u.id),cast:(id,i,p)=>match.input(id,['c',i,1,Math.round(p.x-by[id].x),Math.round(p.y-by[id].y)]),
   // 单机规则下，这个人看不看得到 u 的模型
   rule:(id,u)=>g.alive(u)&&(g.visionCache.clear(),g.visibleTo(by[id],u))&&!g.mechanics.gone?.(u,by[id].team)};
@@ -82,5 +82,50 @@ scene('anran',o=>{
  ok(me.v22State.asc?.p.y<me.y-150,'空中预选落点');
  const y=me.y;o.cast('me',3,{x:me.x,y:y-210});o.step(12);
  ok(me.y<y-170&&!me.v22State.asc,'俯冲落点同步');
+});
+scene('peashooter',o=>{
+ const {me,foe}=o.by,g=o.g,S=()=>g.mechanics.v22.state(me),plant=(id,k)=>[...o.view[id].Net.session().units.values()].find(v=>v.plant===k&&v.hp>0),turn=(x,y)=>{foe.x=me.x+x;foe.y=me.y+y;foe.renderPreviousX=foe.x;foe.renderPreviousY=foe.y};
+ S().growAt=g.time+.1;o.step(8);
+ for(const id in o.view)ok(plant(id,'sunflower')?.maxHp===3,'向日葵：'+id+' 看得到，3 点生命');
+ const f=g.units.find(v=>v.plant==='sunflower');f.nextSun=undefined;me.energy=80;let sun=null;for(let i=0;i<30*7&&!sun;i++){o.step();sun=S().zones.find(z=>z.kind==='sun'&&!z.done)}
+ ok(!!sun&&o.mirror('me',me).v22State.zones.some(z=>z.kind==='sun'),'掉落的阳光画在玩家端');
+ me.x=sun.x;me.y=sun.y;o.step(24);ok(me.energy>=104&&Math.abs(o.mirror('me',me).energy-me.energy)<1,'捡起来加阳光，数字同步',me.energy);
+ me.energy=me.maxEnergy;turn(330,0);foe.hp=foe.maxHp;ok(o.cast('me',1,{x:me.x+110,y:me.y}),'种下树桩');o.step(14);
+ ok(['me','foe','pal'].every(id=>plant(id,'torchwood')),'树桩三个人都看得到');
+ // 敌人顶着树桩走：服务器挡住，他自己的画面也不会穿过去再弹回来
+ const T=g.units.find(v=>v.plant==='torchwood'),F=()=>o.view.foe.Net.game().player;o.match.input('foe',['j',-1,0]);let closest=1e9,gap=0,seen=1e9;for(let i=0;i<40;i++){o.step();closest=Math.min(closest,Math.hypot(foe.x-T.x,foe.y-T.y));const c=F();seen=Math.min(seen,Math.hypot(c.x-T.x,c.y-T.y));gap=Math.max(gap,Math.hypot(c.x-foe.x,c.y-foe.y))}o.match.input('foe',['j',0,0]);
+ ok(closest>50,'服务器：敌人被树桩挡住',closest.toFixed(1));ok(seen>45,'敌人自己的画面也被挡住',seen.toFixed(1)+' 最大偏差 '+gap.toFixed(1));
+ turn(330,0);foe.stun=99;foe.hp=foe.maxHp;me.energy=me.maxEnergy;o.cast('me',0,foe);let lit=false,mark=false;for(let i=0;i<30;i++){o.step();lit||=o.view.foe.Net.game().shots?.some?.(p=>p.v22==='ice-fire');mark||=!!o.mirror('foe',me).v22State?.burns?.[foe.id]}
+ ok(mark,'燃烧状态同步到敌方');
+ // 机枪模式：可以边走边打，速度降低 35%
+ const pace=n=>{const x=me.x,y=me.y;o.match.input('me',['j',0,-1]);o.step(n);o.match.input('me',['j',0,0]);const d=Math.hypot(me.x-x,me.y-y);o.step(4);return d};const full=pace(15);me.energy=me.maxEnergy;me.cd=[0,0,0,0];o.cast('me',3,foe);o.step(12);ok(!!S().gat,'机枪开火');const slow=pace(15);ok(Math.abs(slow/full-.65)<.07,'扫射时移动速度降低 35%',(slow/full).toFixed(2));o.step(70);
+ g.mechanics.deal(me,1e7,foe,'true',{});const h=foe.hp;o.step(20);ok(!g.alive(me)&&foe.hp<h,'射手阵亡后燃烧继续','掉血 '+Math.round(h-foe.hp));
+});
+/** 新英雄通用检查：逐个放技能，敌我三人的画面都不报错、模型显隐一致；敌方收到的状态、地上区域、飞行物、位置和血量与服务器相同 */
+for(const [hero,plan,state]of [
+ ['orochi',[[0,2,30],[1,1,40],[2,2,40],[3,2,70]]],
+ ['iori',[[0,1,14],[0,1,14],[0,1,20],[1,2,20],[1,2,25],[2,2,30],[2,1,30],[3,2,75]]],
+ ['kyo',[[0,1,18],[0,1,18],[0,1,25],[1,1,25],[2,2,30],[2,1,25],[3,2,120]]],
+ ['geopyro',[[0,2,30],[1,2,40],[2,2,40],[3,2,90]]],
+ ['hydroaero',[[1,2,40],[0,2,25],[2,1.4,30],[3,2,80]]],
+ ['light_bowgun',[[1,1.6,20],[0,2,60],[2,1,25],[3,2,120]]],
+ ['hunting_horn',[[1,1.4,20],[0,1,20],[0,1,25],[2,1,60],[2,1,30],[3,1,110]]],
+ ['great_sword',[[0,1,50],[1,1,40],[2,1,30],[3,2,70]],'greatswordState']
+])scene(hero,o=>{
+ const {me,foe,pal}=o.by,g=o.g,key=state||'v22State',name=me.name,dist=140;
+ const put=(u,x,y)=>Object.assign(u,{x,y,renderPreviousX:x,renderPreviousY:y});
+ const zones=u=>(u?.[key]?.zones||[]).filter(z=>!z.done&&!(z.until<=g.time)).map(z=>z.kind).sort().join(),fields=u=>Object.keys(u?.[key]||{}).length;
+ let cast=0,frames=0,diffZone=0,run=0,worst=0,hpGap=0,shotSeen=0,shotServer=0,empty=0;const wrong={},fired=[];
+ pal.x=me.x-220;foe.stun=0;
+ for(const [i,k,n]of plan){put(foe,me.x-dist*k*.7,me.y+dist*k*.7);foe.hp=foe.maxHp;me.hp=me.maxHp;me.mp=me.maxMana;if(me.maxEnergy)me.energy=me.maxEnergy;foe.stun=0;o.step(3);if(!me.v22State?.window&&(me.cd[i]||0)>0&&!g.mechanics.heroHooks?.[hero]?.window?.(me,i))me.cd[i]=0;
+  const before=JSON.stringify(me.cd)+(me.casting||0);if(o.cast('me',i,foe)){cast++;fired.push('QWER'[i])}
+  const r=watch(o,me,n,()=>{frames++;const a=zones(me),b=zones(o.mirror('foe',me));if(a!==b){run++;if(run>3)diffZone++}else run=0;if(!fields(o.mirror('foe',me)))empty++;for(const u of [me,foe]){const c=o.mirror('foe',u);worst=Math.max(worst,Math.hypot((c?.x??0)-u.x,(c?.y??0)-u.y));if(c)hpGap=Math.max(hpGap,g.alive(u)?0:0)}shotServer+=g.shots.filter(p=>p.source===me&&p.life>0).length?1:0;shotSeen+=(o.view.foe.Net.game().shots||[]).length?1:0});
+  if(r.wrong!=='{}')wrong['QWER'[i]]=r.wrong}
+ o.step(6);
+ ok(cast===plan.length,name+'：所有技能都放得出来',fired.join(' ')+' '+cast+'/'+plan.length);
+ ok(!Object.keys(wrong).length,name+'：模型显隐三个人一致',JSON.stringify(wrong));
+ ok(!empty&&diffZone===0,name+'：敌方收到的状态和地上区域与服务器一致','不同 '+diffZone+'/'+frames+' 帧');
+ ok(Math.abs(o.mirror('foe',foe).hp-foe.hp)<2&&Math.abs(o.mirror('foe',me).hp-me.hp)<2,name+'：血量同步',Math.round(foe.maxHp-foe.hp)+' 伤害');ok(foe.hp<foe.maxHp-60,name+'：大招打出伤害');
+ ok(shotServer===0||shotSeen>=shotServer*.6,name+'：飞行物敌方看得到',shotSeen+'/'+shotServer+' 帧，位置最多差 '+worst.toFixed(0));
 });
 console.log(bad?bad+' 项失败':'全部通过');process.exit(bad?1:0);

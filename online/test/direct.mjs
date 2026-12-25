@@ -14,9 +14,10 @@ if(!only||only==='main'){
  const a=await open('甲'),code=(await a.room()).code,b=await open('乙',code),c=await open('丙',code);
  ok(await until(async()=>(await links(a)).filter(x=>/^直连/.test(x)).length===2),'两名玩家都直连上房主',JSON.stringify(await links(a)));ok(await until(()=>a.page.evaluate(()=>RiftNet.direct.ready),30000),'房主程序就绪');console.log('  线路说明：',await b.page.evaluate(()=>document.getElementById('netRoute').textContent));
  await start(a);for(const p of [a,b,c])ok(await until(async()=>{const s=await p.state();return s.started&&s.active}),p.name+' 直连开局',JSON.stringify(await p.state()));
+ await wait(4000);// 刚开局时网页还在忙着建模型，消息先积压着，等它追上再量
  const T0=(await b.state()).T,w0=Date.now();const before=await b.state();await b.page.evaluate(()=>{RiftNet.game().joystick={x:.7,y:-.7}});await wait(4000);const after=await b.state();
  ok(Math.hypot(after.x-before.x,after.y-before.y)>300,'乙推摇杆能走',Math.round(Math.hypot(after.x-before.x,after.y-before.y)));await c.page.evaluate(()=>{RiftNet.game().joystick={x:0,y:-1}});await wait(1500);await c.page.evaluate(()=>{RiftNet.game().joystick={x:0,y:0}});await wait(1200);const seenC=await a.page.evaluate(()=>{const h=[...RiftNet.session().units.values()].find(u=>u.playerName==='丙');return h&&{x:h.x,y:h.y}}),own=await c.state();ok(seenC&&Math.hypot(seenC.x-own.x,seenC.y-own.y)<60,'房主看到的丙和丙自己看到的在同一处',seenC&&Math.round(Math.hypot(seenC.x-own.x,seenC.y-own.y)));
- ok(Math.abs(((await b.state()).T-T0)-(Date.now()-w0)/1000)<.5,'对局和现实一样快');console.log('  乙：',after.ping,' 甲：',(await a.state()).ping);
+ {const off=((await b.state()).T-T0)-(Date.now()-w0)/1000;ok(Math.abs(off)<.5,'对局和现实一样快','差 '+off.toFixed(2)+' 秒')}console.log('  乙：',after.ping,' 甲：',(await a.state()).ping);
  const quick=await b.page.evaluate(()=>RiftNet.session().stats);ok(quick.fast>60,'位置另走了不等重传的通道',quick.fast+' 份，保证送达的 '+quick.messages+' 份');ok(await a.page.evaluate(()=>!RiftReport.errors.length&&/直连，我是房主/.test(RiftReport.text())),'对局记录能生成，没有画面出错');
  // 乙断开直连，再自动连回来
  await b.page.evaluate(()=>{RiftNet.game().joystick={x:0,y:0}});await b.again();ok(await until(async()=>{const s=await b.state();return s.started&&s.active},25000),'乙刷新页面后回到本局',JSON.stringify(await b.state()));

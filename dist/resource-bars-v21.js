@@ -26,7 +26,7 @@ for(const pack of window.HERO_UI_V22||[])Object.assign(HERO,pack.bars({P,ammo}))
 function rows(u,m,time){
  if(!u||u.type!=='hero'||u.dvaBomb||u.spiritOwner||u.tentacle||!C.heroes[u.hero])return[];
  let list=[];
- if(u.resourceType==='ENERGY')list.push({name:'能量',value:u.energy||0,max:u.maxEnergy||100,color:YELLOW});
+ if(u.resourceType==='ENERGY'){const r=C.heroes[u.hero].resource;/* 换了名字的能量：豌豆射手的阳光 */list.push({name:r?.name||'能量',value:u.energy||0,max:u.maxEnergy||100,color:r?.color||YELLOW})}
  else if(u.maxMana>0)list.push({name:'法力',value:u.mp||0,max:u.maxMana,color:BLUE,mana:true});
  list.push(...(HERO[u.hero]?.(u,m,time)||[]));
  let borrowed=u.chainState?.borrow?.hero;if(['cassidy','genji'].includes(borrowed)&&u[borrowed+'State'])list.push(...HERO[borrowed](u,m,time));

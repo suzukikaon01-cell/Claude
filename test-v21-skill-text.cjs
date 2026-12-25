@@ -34,7 +34,7 @@ const once=[['ashe',1,'伤害'],['ashe',3,'伤害'],['garen',3,'伤害'],['lux',
  ['tracer',0,'伤害'],['tracer',3,'伤害'],['chainbreaker',0,'锁链'],['chainbreaker',1,'伤害']];
 test('主动技能：说明里的当前数值等于实际伤害（'+once.length+' 个技能）',()=>{
  for(const [id,i,label] of once){const u=fresh(id),t=dummy(u,id==='chainbreaker'&&!i?200:id==='tracer'&&!i?60:110),find=()=>T.rows(u,i).find(r=>r.label===label);const first=find();assert(first,id+KEYS[i]+' 找不到 '+label);let row=null;m.core.on('DamageApplied',e=>{if(!row&&e.sourceId===u.id&&e.targetId===t.id&&e.abilityId===i&&!e.itemEffect)row=find()/* 命中那一刻的说明 */});
-  const got=hits(u,t);assert(a.cast(u,i,{x:t.x,y:t.y,target:t}),id+KEYS[i]+' 放不出来');for(let k=0;k<300&&!got.some(e=>e.abilityId===i);k++)h.step(.0125,.0125);
+  const got=hits(u,t);assert(a.cast(u,i,{x:t.x,y:t.y,target:t}),id+KEYS[i]+' 放不出来');if(id==='great_sword'){/* 先架剑，再按一次才顶出去 */h.step(.2,.0125);assert(a.cast(u,i,{x:t.x,y:t.y,target:t}))}for(let k=0;k<300&&!got.some(e=>e.abilityId===i);k++)h.step(.0125,.0125);
   const e=got.find(e=>e.abilityId===i);assert(e,id+KEYS[i]+' 没有命中');/* 零命中后会立刻加一层熵增，施放时和命中时的说明有一个相等即可 */near(e.rawAmount,Math.abs(e.rawAmount-first.total)<.01?first.total:row.total,.01,id+KEYS[i]+' '+label);assert.equal(e.damageType,row.type,id+KEYS[i]+' 伤害类型')}});
 // 强化普攻：开技能前后各打一下，多出来的部分等于说明里的数值
 const swing=(id,i,setup)=>{const run=on=>{const u=fresh(id),t=dummy(u,60);u.maxHp=u.hp;if(id!=='masteryi')u.skillRanks[2]=0;setup?.(u,t,on);if(on&&i!=='P'){assert(a.cast(u,i,{x:t.x,y:t.y,target:t}),id+' 放不出来');h.step(.05)}u.attack=u.baseAttack+100;u.castWindup=u.castRecovery=u.attackCd=0;u.pendingCast=null;const got=hits(u,t);u.pendingAttack=null;assert(m.attack(u,t,{buffer:false}),id+' 打不出普攻');

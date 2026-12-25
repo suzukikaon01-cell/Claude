@@ -16,13 +16,13 @@ C.windupPctV22=Object.fromEntries(IDS.filter(id=>DEF[id].windupPct).map(id=>[id,
 /* def.stats：生命,成长, 法力,成长, 攻击力,成长, 护甲,成长, 魔抗,成长, 基础攻速,攻速成长, 生命回复/5秒,成长, 法力回复/5秒,成长, 移速, 攻击距离；asRatio 是攻速加成的基数，默认等于基础攻速 */
 C.heroStatsV22=Object.fromEntries(IDS.map(id=>{const [hp,hpG,mp,mpG,ad,adG,ar,arG,mr,mrG,as,asG,r5,r5G,m5,m5G]=DEF[id].stats;return[id,[hp,hpG,mp||null,mpG,ad,adG,ar,arG,mr,mrG,as,DEF[id].asRatio||as,asG,r5,r5G,m5,m5G]]}));
 for(const id of IDS){const d=DEF[id],[hp,hpG,mp,mpG,ad,adG,ar,arG,mr,mrG,as,asG,r5,r5G,m5,m5G,speed,range]=d.stats,asR=d.asRatio||as;
- const P={BASE:{resource_type:d.res,...(d.res==='ENERGY'?{max_energy:200,energy_regen:10}:{}),hp_base:hp,hp_growth:hpG,mana_base:mp,mana_growth:mpG,ad_base:ad,ad_growth:adG,armor_base:ar,armor_growth:arG,mr_base:mr,mr_growth:mrG,as_base:as,as_ratio:asR,as_growth:asG,move_speed:speed,attack_range:range,is_ranged:d.ranged?1:0,hero_name:d.name},P:d.P,Q:d.Q,W:d.W,E:d.E,R:d.R};
+ const P={BASE:{resource_type:d.res,...(d.res==='ENERGY'?{max_energy:d.energy?.max??200,energy_regen:d.energy?.regen??10}:{}),hp_base:hp,hp_growth:hpG,mana_base:mp,mana_growth:mpG,ad_base:ad,ad_growth:adG,armor_base:ar,armor_growth:arG,mr_base:mr,mr_growth:mrG,as_base:as,as_ratio:asR,as_growth:asG,move_speed:speed,attack_range:range,is_ranged:d.ranged?1:0,hero_name:d.name},P:d.P,Q:d.Q,W:d.W,E:d.E,R:d.R};
  C.heroParams[id]=P;
  const skills=d.skills.map(([name,icon,target,o],i)=>{const key='QWER'[i],p=P[key],pick=v=>typeof v==='string'?p[v]:v;
   return{key,name,icon,target,cd:p.cooldown,maxRank:i===3?3:5,windup:o.windup||0,recovery:0,damageType:o.type||(d.magic?'magic':'physical'),heroOnly:!!o.heroOnly,mana:p.mana||0,
    ...(p.damage?{damage:p.damage}:{}),...(p.ad_ratio?{adRatio:p.ad_ratio}:{}),...(p.bonus_ad_ratio?{bonusAdRatio:p.bonus_ad_ratio}:{}),...(p.ap_ratio?{apRatio:p.ap_ratio}:{}),
    ...(o.range?{range:pick(o.range)}:{}),...(o.radius?{radius:pick(o.radius)}:{}),...(o.width?{width:pick(o.width)}:{}),...(o.cone?{cone:pick(o.cone)}:{}),...(p.speed>10?{projectileSpeed:p.speed}:{}),...(o.fixedCd?{ignoreHaste:true}:{}),desc:''}});
- C.heroes[id]={hitStyle:d.hit,name:d.name,title:d.title,role:d.role,tagline:d.tag,primaryRole:d.kind,color:d.color,resourceType:d.res,
+ C.heroes[id]={hitStyle:d.hit,name:d.name,title:d.title,role:d.role,tagline:d.tag,primaryRole:d.kind,color:d.color,resourceType:d.res,...(d.energy?.name?{resource:d.energy}:{}),
   stats:{hp,mana:mp,attack:ad,ap:0,armor:ar,mr,baseAS:as,asRatio:asR,speed,range,hpRegen:r5,manaRegen:m5,growth:{hp:hpG,mana:mpG,attack:adG,armor:arG,mr:mrG,as:asG,hpRegen:r5G,manaRegen:m5G}},
   passive:{name:d.passive[0],desc:d.passive[1],params:P.P},skills};
  if(window.ChampionStats)ChampionStats[id]=C.heroes[id].stats;if(window.ChampionAbilities)ChampionAbilities[id]=skills;

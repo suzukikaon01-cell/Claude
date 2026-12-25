@@ -120,7 +120,12 @@ console.log('PASS Q lock, mirror selection, E2 at 425 / 426, stun before pull an
  check('darius',3,{v9State:{rFreeUntil:5}},'execute');
  check('cassidy',3,{cassidyState:{dead:{start:1,until:6}}},'cancel');
  check('longsword_hunter',3,{longswordState:{action:{kind:'IAI_STANCE',started:1,endAt:5}}},'draw');
- check('great_sword',0,{greatswordState:{combo:{next:2,start:1,until:3}}},'heavy');
+ check('great_sword',0,{greatswordState:{combo:{nextStage:2,start:1,until:3}}},'heavy');
+ check('great_sword',0,{greatswordState:{combo:{nextStage:3,start:1,until:3}}},'heavy3');
+ check('great_sword',0,{greatswordState:{crossUntil:1.5}},'cross');
+ check('great_sword',1,{greatswordState:{offset:{start:1,readyAt:1.65}}},'sweep');
+ check('great_sword',2,{greatswordState:{guard:{start:1,end:2.1}}},'fist');
+ check('great_sword',3,{greatswordState:{r:{phase:'slam',slamAt:1,chargeAt:1.8}}},'heavy3');
  check('anvil',3,{anvilState:{flight:{start:1,land:2}}},'land');
  check('zero',0,{zeroOverlimitUntil:2},'spark')
 }

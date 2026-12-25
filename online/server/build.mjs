@@ -5,7 +5,7 @@ import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} fro
 const here=path.dirname(fileURLToPath(import.meta.url)),root=path.resolve(here,'../..'),dist=path.join(root,'dist');
 const require=createRequire(process.env.ONLINE_TOOLS?path.join(process.env.ONLINE_TOOLS,'x.js'):import.meta.url);let esbuild;
 // 只负责画面、声音和菜单的脚本，服务器不需要
-const SKIP=new Set(['user-item-icons','battle-readout','arena-icons','renderer','hero-pose-v20','heroes-v22-models','lol-heroes-v22-models','ow-heroes-v22-models','ow-duo-v22-models','v8-ui','runes-sync-v19','audio-v10','hero-voices-v22','hero-sounds-v22','fullscreen-v20','scroll-v20','scoreboard-v20','death-recap-v20','skill-fx-v21','map-debug-v14']);
+const SKIP=new Set(['user-item-icons','battle-readout','arena-icons','renderer','hero-pose-v20','heroes-v22-models','lol-heroes-v22-models','ow-heroes-v22-models','ow-duo-v22-models','plant-heroes-v28-models','mh-lightbowgun-v28-models','mh-huntinghorn-v28-models','dos-geopyro-v28-models','kof-kyo-v28-models','kof-iori-v28-models','kof-orochi-v28-models','dos-hydroaero-v28-models','v8-ui','runes-sync-v19','audio-v10','hero-voices-v22','hero-sounds-v22','fullscreen-v20','scroll-v20','scoreboard-v20','death-recap-v20','skill-fx-v21','map-debug-v14']);
 // 测试用的完整版：除了 WebGL 和菜单，画面脚本也打包进来，用来核对两边画得一样
 const FULL=process.env.RIFT_FULL==='1';if(FULL)for(const n of ['hero-pose-v20','audio-v10','hero-voices-v22','hero-sounds-v22','death-recap-v20','skill-fx-v21'])SKIP.delete(n);
 export function scripts(){const html=fs.readFileSync(path.join(dist,'index.html'),'utf8');return [...html.matchAll(/<script src="([\w./-]+)\.js(?:\?[^"]*)?"/g)].map(m=>m[1]).filter(n=>!SKIP.has(n)&&!n.startsWith('net-'))}
