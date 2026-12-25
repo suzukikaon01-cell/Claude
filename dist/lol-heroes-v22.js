@@ -221,7 +221,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
   pickup(u,z){const p=Pr(u).P,e=m.event(u,'passive');drop(z);anim(u,'spin',.35);fx(u,{kind:'arc',x:u.x,y:u.y,a:u.angle,r:p.radius,cone:TAU,life:.35,big:1});u.cd[2]=Math.max(0,u.cd[2]-tier(u,p.reset)*m.abilityCooldown(u,2));const v=byLevel(u,p.damage)+p.bonus_ad_ratio*bad(u)+tier(u,p.ap_ratio)*ap(u);for(const t of foes(u,u,p.radius).sort((a,b)=>dist(a,u)-dist(b,u)))if(extra(u,t,v,'magic','sinister'+t.id,e)&&hero(t))onHit(u,t,e,'sinister')},
   tick(u){const s=S(u),T=now(),p=Pr(u);for(const z of this.daggers(u)){if(z.until<=T)drop(z);else if(T>=z.at-EPS&&!z.landed){z.landed=true;fx(u,{kind:'ring',x:z.x,y:z.y,r:24,life:.25})}if(z.landed&&!z.done&&dist(u,z)<=p.P.pickup)this.pickup(u,z)}
    const L=s.lotus;if(L){const go=m_moving(u);if(!go)L.still=true;if(core.hardLocked(u)||u.silence>0||T>=L.until-EPS||go&&L.still&&T>L.start+.25){s.lotus=null;s.anim=null;return}
-    while(T>=L.next-EPS&&L.n<15){L.n++;L.next+=p.R.interval;for(const t of foes(u,u,p.R.radius).filter(v=>hero(v)&&!m.vanished(u,v)/* 隐身的人不会被莲华锁定 */).sort((a,b)=>dist(a,u)-dist(b,u)).slice(0,p.R.targets))proj(u,{target:t,homing:true,index:3,event:L.event,speed:p.R.speed,v22:'lotus',n:L.n})}}},
+    while(T>=L.next-EPS&&L.n<15){L.n++;L.next+=p.R.interval;for(const t of foes(u,u,p.R.radius).filter(hero).sort((a,b)=>dist(a,u)-dist(b,u)).slice(0,p.R.targets))proj(u,{target:t,homing:true,index:3,event:L.event,speed:p.R.speed,v22:'lotus',n:L.n})}}},
   canMove:u=>!S(u).lotus,
   takedown(u){const r=Pr(u).P.refund;for(let i=0;i<4;i++)u.cd[i]=Math.max(0,u.cd[i]-r)},
   dangers(v,add,p){if(S(v).lotus)add({key:'lotus',x:v.x,y:v.y,r:p.R.radius,at:now(),big:1})},
