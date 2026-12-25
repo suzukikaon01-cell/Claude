@@ -1,4 +1,4 @@
-/* V19 原创英雄「砧岳 · 崩山拳」：近战重拳战士。
+/* V19 原创英雄「末日铁拳 · 崩山拳」：近战重拳战士。
  *
  * 本文件分两部分：
  *  1. 载入时把英雄数据注入 GAME_CONFIG（不改 Excel，便于单独调整）；
@@ -11,10 +11,10 @@
  * P 余震：技能命中敌方英雄时获得短暂护盾（每次施法最多一次）。
  */
 (()=>{'use strict';
-const ID='anvil',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
+const ID='anvil',NAME='末日铁拳',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
 const lv=(a,b,n=5)=>Array.from({length:n},(_,i)=>+(a+(b-a)*i/(n-1)).toFixed(3));
 const P={
- BASE:{resource_type:'ENERGY',max_energy:200,energy_regen:10,hp_base:690,hp_growth:118,mana_base:0,mana_growth:0,ad_base:64,ad_growth:3.8,armor_base:40,armor_growth:4.8,mr_base:34,mr_growth:2.1,as_base:.65,as_ratio:.65,as_growth:.02,move_speed:218,attack_range:150,is_ranged:0,hero_name:'砧岳'},
+ BASE:{resource_type:'ENERGY',max_energy:200,energy_regen:10,hp_base:690,hp_growth:118,mana_base:0,mana_growth:0,ad_base:64,ad_growth:3.8,armor_base:40,armor_growth:4.8,mr_base:34,mr_growth:2.1,as_base:.65,as_ratio:.65,as_growth:.02,move_speed:218,attack_range:150,is_ranged:0,hero_name:NAME},
  P:{energy_on_attack:20,energy_attack_window:4,energy_on_block:50,energy_on_empowered_slam:60,shield_base:30,shield_per_level:9,shield_maxhp_pct:.03,shield_duration:2.5},
  Q:{charge_max:1,min_charge_ratio:.45,min_damage_ratio:.6,min_knockback:150,charge_self_slow:.3,splash_radius:250,damage:[80,100,120,140,160],ad_ratio:0,bonus_ad_ratio:.8,maxhp_ratio:.08,missing_hp_base_pct:.08,missing_hp_pct_per_100_bonus_ad:.03,missing_hp_monster_cap:300,dash_range:425,dash_duration:.3,knockback:300,knockback_duration:.25,knockback_lock:.25,wall_stun:1.25,wall_damage_multiplier:2,hit_radius:55,cooldown:lv(9,5),energy_cost:lv(50,30),
     empowered_damage:[80,100,120,140,160],empowered_bonus_ad_ratio:.8,empowered_maxhp_ratio:.08,empowered_range:425,empowered_knockback:360,empowered_window:6},
@@ -23,7 +23,7 @@ const P={
  R:{range:0,flight:2.5,descent:.75,backswing:.35,move_speed_bonus:1,radius:600,core_radius:275,damage:[250,350,450],bonus_ad_ratio:.5,maxhp_ratio:.1,min_falloff:.3,knockup:.5,core_slow:.4,outer_slow:.3,slow_duration:2,cooldown:[110,90,70],energy_cost:100}
 };
 const skill=(o)=>({maxRank:5,windup:0,recovery:.1,damageType:'physical',heroOnly:false,...o});
-C.heroes[ID]={name:'砧岳',title:'崩山拳',role:'重装战士 / 先手',resource:'energy',color:'#c7873f',
+C.heroes[ID]={name:NAME,title:'崩山拳',role:'重装战士 / 先手',resource:'energy',color:'#c7873f',
  stats:{hp:P.BASE.hp_base,mana:P.BASE.mana_base,attack:P.BASE.ad_base,ap:0,armor:P.BASE.armor_base,mr:P.BASE.mr_base,baseAS:P.BASE.as_base,asRatio:P.BASE.as_ratio,speed:P.BASE.move_speed,range:P.BASE.attack_range,hpRegen:8,manaRegen:0,
   growth:{hp:P.BASE.hp_growth,mana:P.BASE.mana_growth,attack:P.BASE.ad_growth,armor:P.BASE.armor_growth,mr:P.BASE.mr_growth,as:P.BASE.as_growth,hpRegen:.6,manaRegen:0}},
  passive:{name:'余震',desc:'能量英雄（上限200，每秒回复10）。技能命中敌方英雄时获得30+9×等级+3%最大生命护盾，持续2.5秒，每次施法最多触发一次。技能命中敌人后4秒内，普攻命中回复20能量；W格挡伤害达到阈值时回复50能量；强化Q把敌人锤到墙体/防御塔上眩晕时回复60能量。能量消耗：Q 50/45/40/35/30，W 60/55/50/45/40，E 60/55/50/45/40，R 固定100。',params:P.P},
@@ -33,7 +33,7 @@ C.heroes[ID]={name:'砧岳',title:'崩山拳',role:'重装战士 / 先手',resou
   skill({key:'W',name:'镇岳格挡',icon:'挡',target:'direction',range:0,cd:P.W.cooldown,mana:0,damage:0,
    desc:'朝指定方向格挡1.5秒（施放其他技能会结束格挡；可打断普攻后摇、E跳跃和技能后摇，Q冲刺中和R升空时不可施放），期间移速-40%，移动不会改变朝向。来自正面120°的伤害降低50%（真实伤害除外）。格挡期间正面受到的伤害（按护甲/减伤前的数值计算）累计达到「100 + 敌方英雄平均等级×12」（1级112，18级316）时，立刻获得强化Q（持续6秒，Q冷却直接刷新，仍需消耗能量）。会被控制技能打断；打断时那一下的伤害若已使累计达到所需数值，仍会获得强化Q。施放Q会提前结束格挡。'}),
   skill({key:'E',name:'裂地坠击',icon:'砸',target:'area',range:450,radius:320,cd:P.E.cooldown,mana:0,damage:P.E.damage,
-   desc:'跃向目标点并锤击地面（跳跃途中施放任何技能会取消E，取消后不造成任何效果），对落地前方90°扇形、475码内的敌人造成50/80/110/140/170+50%额外AD物理伤害（扇形命中3名或以上敌方英雄时获得强化Q），减速30%持续1.5秒，敌方英雄被拉近50码、小兵和野怪被拉到砧岳身前，并击飞0.4秒；落地后砧岳有0.25秒后摇；落地点160码圆形范围内（扇形以外）的敌人受到60%伤害。'}),
+   desc:'跃向目标点并锤击地面（跳跃途中施放任何技能会取消E，取消后不造成任何效果），对落地前方90°扇形、475码内的敌人造成50/80/110/140/170+50%额外AD物理伤害（扇形命中3名或以上敌方英雄时获得强化Q），减速30%持续1.5秒，敌方英雄被拉近50码、小兵和野怪被拉到末日铁拳身前，并击飞0.4秒；落地后末日铁拳有0.25秒后摇；落地点160码圆形范围内（扇形以外）的敌人受到60%伤害。'}),
   skill({key:'R',name:'天陨',icon:'陨',target:'self',range:0,radius:600,maxRank:3,heroOnly:false,cd:P.R.cooldown,mana:0,damage:P.R.damage,
    desc:'升空最多2.5秒，期间不可选中、免疫伤害与控制，移动速度提高100%，可用摇杆或方向键控制落点；飞行中按普攻可立即开始坠落。坠落阶段0.75秒，位置锁定，落点对敌我双方都可见：600码内敌人受到250/350/450+50%额外AD+10%自身最大生命物理伤害并减速。中心275码内100%伤害、击飞0.5秒、减速40%；275码外伤害随距离线性递减至最低30%，不击飞，仅减速30%，减速持续2秒。落地后0.35秒后摇，并获得强化Q（Q冷却直接刷新）。'})
  ],params:P};
