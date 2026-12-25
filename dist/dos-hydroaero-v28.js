@@ -6,6 +6,8 @@
  *        带电的水按固定间隔电人，同一个人吃满几下就眩晕；冰面持续冻伤并减速，残血的英雄踏上去会被冻住（一片冰面只能冻一次）。
  *        结了冰的地方不导电，电流也过不去。水从落点往外一段一段地变，走得比人快，但看得见、来得及躲。
  *        后下的雨碰到带电或结冰的水面，也会从相接的地方接着传。每传导一次，带电 / 结冰的时间和连着的积水都重新计时。
+ *   带电 / 带霜：被自己的雷或冰打中的人，减速期间身上带着电或霜（后来的盖掉先来的）。带着它站到水面上，脚下的水一样会带电或结冰，触发一次就没了。
+ *   祈雨存 2 层，本身伤害不高，伤害重心在带电的水和冰面上。
  *   Q 连锁闪电（雷）  W 祈雨（水）  E 冰扇（冰）  R 闪电风暴（雷）
  * 数值、手感和造型都是本作自己定的。换算同 lol-heroes-v22.js：技能距离 = 端游尺度 × 0.55，普攻距离由框架换算。 */
 (()=>{'use strict';
@@ -14,9 +16,9 @@ const DEF={
 hydroaero:{name:'水雷法',title:'唤雨引雷者',role:'远程控制法师',kind:'MAGE',res:'MANA',color:'#4fc3f0',tag:'下雨积水 · 冻住水面或让它带电',magic:true,ranged:true,hit:'magic',
  stats:[575,98,480,25,53,3,21,4,30,1.1,.658,.035,5.5,.55,8,.8,214,0],attack:[525,.1754,1450],
  P:{wet:5,freeze:1,shock:.75,guard:5,slow:.3,slow_duration:1,arcs:3,arc_range:300,arc_ratio:.5,
-  flow:900,reach:1200,puddle:3,pools:3,volt:[9,28],volt_ap:.035,volt_tick:.25,volt_hits:3,volt_time:3,ice:[22,70],ice_ap:.09,ice_tick:.5,ice_slow:.3,ice_time:4.5,ice_hp:.5,ice_freeze:1.25},
+  flow:900,reach:1200,puddle:3,pools:3,volt:[11,34],volt_ap:.0475,volt_tick:.25,volt_hits:3,volt_time:3,ice:[27,86],ice_ap:.125,ice_tick:.5,ice_slow:.3,ice_time:4.5,ice_hp:.5,ice_freeze:1.25},
  Q:{cooldown:[7,6.5,6,5.5,5],mana:[50,55,60,65,70],range:k(1000),width:k(120),speed:k(2200),damage:[60,90,120,150,180],ap_ratio:.55,slow:.2,slow_duration:1},
- W:{cooldown:[14,13,12,11,10],mana:[70,75,80,85,90],range:k(900),radius:369,delay:.2,duration:5,tick:.5,damage:[45,70,95,120,145],ap_ratio:.3,slow:.2,slow_duration:.75,heal:[40,60,80,100,120],heal_ap:.25,max:2},
+ W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[14,13,12,11,10],mana:[70,75,80,85,90],range:k(900),radius:369,delay:.2,duration:5,tick:.5,damage:[22.5,35,47.5,60,72.5],ap_ratio:.15,slow:.2,slow_duration:.75,heal:[40,60,80,100,120],heal_ap:.25,max:2},
  E:{cooldown:[10,9.5,9,8.5,8],mana:[60,65,70,75,80],range:k(850),width:k(60),speed:k(1900),cone:50*Math.PI/180,shards:5,max_hits:3,repeat:.25,damage:[50,80,110,140,170],ap_ratio:.45,slow:.35,slow_duration:1.5},
  R:{cooldown:[100,85,70],mana:100,range:k(1000),radius:k(450),delay:.5,interval:.6,bolts:8,targets:3,damage:[45,75,105],ap_ratio:.18,slow:.2,slow_duration:.8,max:2},
  passive:['潮湿与水面','淋湿的敌人再吃冰会冻住，再吃雷会电晕。水面能被冻住，也能带电。'],
@@ -35,10 +37,19 @@ window.HydroaeroV28={course,along,onRiver,beyond};
  const {m,C,core,now,units,EPS,HERO,alive,dist,ang,wrap,polar,at,lvl,S,foe,foes,hero,power,fx,anim,strike,once,zone,drop,proj}=K;
  // 缚链者借走大招时 u.hero 也会变成水雷法，参数一律直接读这份表
  const PP=()=>C.heroParams[ID],lent=u=>!!m.chainbreaker?.inRole?.(u);
+ // 每名水雷法最近让谁带了电 / 霜。状态本身挂在目标身上，这里只是免得每一步去翻所有单位
+ const tagged=new WeakMap;
  const open=(u,kind)=>S(u).zones.filter(z=>z.kind===kind&&!z.done);
  HERO[ID]={
-  // 阵亡后留在场上的雨和风暴照常走完
-  keep:['zones'],
+  // 阵亡后留在场上的雨和风暴照常走完，存着的雨继续充能
+  keep:['zones','clouds','cloudAt'],
+  // ───── 祈雨存 2 层 ─────
+  // clouds 没有值就是满的，cloudAt 是下一层备好的时刻
+  clouds:u=>(u.skillRanks?.[1]||0)>0?S(u).clouds??PP().W.charges:0,
+  reload(u){const s=u.v22State,p=PP().W,T=now();while(s.clouds!==undefined&&T>=s.cloudAt-EPS){if(++s.clouds>=p.charges){s.clouds=undefined;s.cloudAt=0}else s.cloudAt+=m.adjustCooldown(u,1,at(p.recharge,u,1))}},
+  restore(u){const s=S(u);s.clouds=undefined;s.cloudAt=0},
+  validate(u,i){if(i===1&&!lent(u)&&this.clouds(u)<1){if(u.player)env.toast?.('雨云还没有聚好');return false}},
+  ready(u,i){if(i===1&&!lent(u)&&(u.skillRanks?.[1]||0)>0&&this.clouds(u)<1)return Math.max(u.cd[1]||0,S(u).cloudAt-now())},
   // ───── 潮湿 ─────
   wet:t=>core.statuses(t,'HYDRO_WET').length>0,
   guarded:t=>core.statuses(t,'HYDRO_GUARD').length>0,
@@ -47,8 +58,13 @@ window.HydroaeroV28={course,along,onRiver,beyond};
   lock(u,t,kind,i,time){const p=PP().P;if(!alive(t))return false;
    if(!this.guarded(t)){const d=m.control(t,'stun',time??(kind==='ice'?p.freeze:p.shock),u,{abilityId:i,tag:'hydro-'+kind});if(d){core.apply(t,'HYDRO_GUARD',p.guard,u,{abilityId:'passive',tenacity:false,uniqueKey:'hydro-guard'});fx(u,{kind:kind==='ice'?'freeze':'jolt',x:t.x,y:t.y,r:(t.radius||22)+16,life:.5});core.emit(kind==='ice'?'HydroFrozen':'HydroShocked',u,t,{abilityId:i});return true}}
    m.slow(t,p.slow,p.slow_duration,u);return false},
+  // ───── 身上带电 / 带霜 ─────
+  mark(u,t,kind,time){const key='hydro-mark:'+u.id;core.remove(t,s=>s.uniqueKey===key,'refresh');if(!core.apply(t,'HYDRO_MARK',time,u,{abilityId:'passive',tenacity:false,uniqueKey:key,tag:kind}))return;let set=tagged.get(u);if(!set)tagged.set(u,set=new Set);set.add(t)},
+  marked:(u,t)=>core.statuses(t,'HYDRO_MARK').find(s=>s.sourceId===u.id),
+  // 带着电 / 霜的人站到水面上：脚下的水跟着变。脚下已经是自己同一种水面时不重复触发
+  react(u){const set=tagged.get(u);if(!set)return;for(const t of set){const s=alive(t)&&this.marked(u,t);if(!s){set.delete(t);continue}const kind=s.tag;if(!this.water(t)||open(u,kind).some(z=>this.covers(z,t,true)))continue;if(this.flood(u,kind,t,null)){core.remove(t,o=>o===s,'consumed');set.delete(t)}}if(!set.size)tagged.delete(u)},
   // 一道雷：伤害；潮湿的目标电晕，否则只减速。返回命中时目标是不是湿的，用来决定要不要继续传
-  bolt(u,t,value,i,e,idx,p){const wet=!lent(u)&&this.wet(t);if(!strike(u,t,value,i,e,idx))return false;if(alive(t)){if(wet)this.lock(u,t,'volt',i);else m.slow(t,p.slow,p.slow_duration,u)}return wet},
+  bolt(u,t,value,i,e,idx,p){const wet=!lent(u)&&this.wet(t);if(!strike(u,t,value,i,e,idx))return false;if(alive(t)){if(!lent(u))this.mark(u,t,'volt',p.slow_duration);if(wet)this.lock(u,t,'volt',i);else m.slow(t,p.slow,p.slow_duration,u)}return wet},
   // 从湿的目标出发，每次跳向最近的另一个湿敌人；一次施放里每个目标只会被电一次
   arc(u,from,value,i,e,tag,done){const p=PP().P;let a=from;for(let n=0;n<p.arcs;n++){const t=foes(u,a,p.arc_range).filter(t=>!done.has(t.id)&&this.wet(t)).sort((x,y)=>dist(x,a)-dist(y,a))[0];if(!t)return;done.add(t.id);fx(u,{kind:'spark',x:a.x,y:a.y,x1:t.x,y1:t.y,seed:n+1,life:.34});this.bolt(u,t,value*p.arc_ratio,i,e,tag,PP().Q);a=t}},
   // ───── 水面 ─────
@@ -126,14 +142,14 @@ window.HydroaeroV28={course,along,onRiver,beyond};
   // ───── 闪电风暴 ─────
   // 每一轮最多劈三个目标：先英雄后小兵，英雄里先劈湿的，再按离中心的远近
   storm(u){const p=PP().R,T=now();for(const z of open(u,'storm')){while(!z.done&&T>=z.next-EPS){z.next+=p.interval;const n=z.n++,rank=t=>(hero(t)?0:2)+(this.wet(t)?0:1),list=foes(u,z,p.radius).sort((a,b)=>rank(a)-rank(b)||dist(a,z)-dist(b,z)).slice(0,p.targets),done=new Set(list.map(t=>t.id)),wet=[];
-    if(!list.length){const a=n*2.4+z.id,r=p.radius*(.25+.6*((n*37%10)/10));fx(u,{kind:'strike',...polar(z,a,r),r:26,seed:n,idle:1,life:.32});this.flood(u,'volt',polar(z,a,r),z.event)}
+    if(!list.length){/* 红方的落点跟着地图转半圈，两边看到的一样 */const a=n*2.4+z.id+(u.team===1?Math.PI:0),r=p.radius*(.25+.6*((n*37%10)/10));fx(u,{kind:'strike',...polar(z,a,r),r:26,seed:n,idle:1,life:.32});this.flood(u,'volt',polar(z,a,r),z.event)}
     for(const t of list){fx(u,{kind:'strike',x:t.x,y:t.y,r:34,seed:n+t.x%7,life:.4});if(this.bolt(u,t,z.value,3,z.event,'r'+n,p))wet.push(t);this.flood(u,'volt',t,z.event)}
     for(const t of wet)this.arc(u,t,z.value,3,z.event,'r'+n,done);
     if(z.n>=p.bolts)drop(z)}}},
   // ───── 施法 ─────
   cast(u,c,e){const p=PP(),T=now(),a=c.angle;
    if(c.i===0){anim(u,'throw',.4);u.angle=a;proj(u,{x:u.x+Math.cos(a)*22,y:u.y+Math.sin(a)*22,dx:Math.cos(a),dy:Math.sin(a),index:0,event:e,v22:'volt',speed:p.Q.speed,radius:p.Q.width/2,maxRange:p.Q.range-22,color:'#ffe37a'})}
-   if(c.i===1){anim(u,'raise',.6);const old=open(u,'rain');if(old.length>=p.W.max)drop(old[0]);zone(u,{kind:'rain',x:c.p.x,y:c.p.y,r:p.W.radius,next:T+p.W.delay,until:T+p.W.delay+p.W.duration-p.W.tick,n:0,event:e});
+   if(c.i===1){anim(u,'raise',.6);const s=S(u);s.clouds=this.clouds(u)-1;if(!(s.cloudAt>T))s.cloudAt=T+m.adjustCooldown(u,1,at(p.W.recharge,u,1));const old=open(u,'rain');if(old.length>=p.W.max)drop(old[0]);zone(u,{kind:'rain',x:c.p.x,y:c.p.y,r:p.W.radius,next:T+p.W.delay,until:T+p.W.delay+p.W.duration-p.W.tick,n:0,event:e});
     // 积水会被传导续上，所以总数有上限，超出时最早的那片先干
     const pools=open(u,'puddle');if(pools.length>=p.P.pools){this.keepWet(pools[0],T);drop(pools[0])}zone(u,{kind:'puddle',x:c.p.x,y:c.p.y,r:p.W.radius,until:T+this.life()})}
    if(c.i===2){anim(u,'cast',.4);u.angle=a;fx(u,{kind:'chill',x:u.x,y:u.y,a,r:120,cone:p.E.cone,life:.3});for(let n=0;n<p.E.shards;n++){const b=a+p.E.cone*(n/(p.E.shards-1)-.5);proj(u,{x:u.x+Math.cos(b)*20,y:u.y+Math.sin(b)*20,dx:Math.cos(b),dy:Math.sin(b),index:2,event:e,v22:'shard',n,speed:p.E.speed,radius:p.E.width/2,maxRange:p.E.range-20,color:'#bff0ff'})}}
@@ -141,12 +157,12 @@ window.HydroaeroV28={course,along,onRiver,beyond};
   projectile(u,p,t){const P=PP();
    if(p.v22==='volt'){const v=power(u,0,P.Q);fx(u,{kind:'jab',x:t.x,y:t.y,r:30,seed:t.x%9,life:.3});if(this.bolt(u,t,v,0,p.event,'q',P.Q))this.arc(u,t,v,0,p.event,'q',new Set([t.id]));this.flood(u,'volt',t,p.event)}
    // 几枚冰锥打中同一个人：第一枚结算控制，后面的只补一点伤害
-   if(p.v22==='shard'){const e=p.event,hit=(e.v22Hits??={}),n=hit[t.id]=(hit[t.id]||0)+1;fx(u,{kind:'chip',x:t.x,y:t.y,a:Math.atan2(p.dy,p.dx),life:.3});this.flood(u,'ice',t,e);if(n>P.E.max_hits)return;const wet=n===1&&this.wet(t);if(!strike(u,t,power(u,2,P.E)*(n===1?1:P.E.repeat),2,e,'e'+n)||n>1||!alive(t))return;if(wet)this.lock(u,t,'ice',2);else m.slow(t,P.E.slow,P.E.slow_duration,u);this.soak(u,t)}},
+   if(p.v22==='shard'){const e=p.event,hit=(e.v22Hits??={}),n=hit[t.id]=(hit[t.id]||0)+1;fx(u,{kind:'chip',x:t.x,y:t.y,a:Math.atan2(p.dy,p.dx),life:.3});this.flood(u,'ice',t,e);if(n>P.E.max_hits)return;const wet=n===1&&this.wet(t);if(!strike(u,t,power(u,2,P.E)*(n===1?1:P.E.repeat),2,e,'e'+n)||n>1||!alive(t))return;this.mark(u,t,'ice',P.E.slow_duration);if(wet)this.lock(u,t,'ice',2);else m.slow(t,P.E.slow,P.E.slow_duration,u);this.soak(u,t)}},
   // 没打中人：落在水面上一样有用
   expire(u,p){if(p.v22==='volt'||p.v22==='shard')this.flood(u,p.v22==='volt'?'volt':'ice',p,p.event)},
   // 借来的大招由施放者自己推进；自己的雨和风暴走世界时钟，阵亡也照走
   tick(u){if(lent(u))this.storm(u)},
-  world(){for(const u of [...units()]){if(u.type!=='hero'||u.hero!==ID||u.clone||!u.v22State||!(u.v22State.zones.length||u.v22State.shocks||u.v22State.chills)||m.temporal?.isFrozen?.(u))continue;this.rain(u);this.storm(u);this.surface(u);if(!alive(u)&&u.v22State.zones.some(z=>z.done))u.v22State.zones=u.v22State.zones.filter(z=>!z.done)}},
+  world(){for(const u of [...units()]){if(u.type!=='hero'||u.hero!==ID||u.clone||!u.v22State||m.temporal?.isFrozen?.(u))continue;const s=u.v22State;if(s.clouds!==undefined)this.reload(u);if(tagged.has(u))this.react(u);if(!(s.zones.length||s.shocks||s.chills))continue;this.rain(u);this.storm(u);this.surface(u);if(!alive(u)&&u.v22State.zones.some(z=>z.done))u.v22State.zones=u.v22State.zones.filter(z=>!z.done)}},
   // 报给对方人机的时刻写成“散去的时间”：只要能在散掉之前走出去就值得走。编号每隔几轮换一次，没反应过来的人机会再有一次机会
   dangers(v,add,p){for(const z of S(v).zones){if(z.done)continue;if(z.kind==='storm')add({key:z.id+':'+Math.floor(z.n/2),x:z.x,y:z.y,r:p.R.radius,at:z.until,big:1});if(z.kind==='rain')add({key:z.id+':'+Math.floor(z.n/4),x:z.x,y:z.y,r:p.W.radius,at:z.until});
    if(z.kind==='volt'||z.kind==='ice'){const T=now();for(const[j,q]of z.seeds.entries()){if(!q.on)continue;const l=Math.min(this.went(z,q)+120,z.reach-q.d);if(q.r)add({key:z.id+'p'+j,x:q.ox,y:q.oy,r:q.r,at:T,field:1});else{const A=course(C.map),[from,to]=A.parts[q.k],lo=Math.max(from,q.s-Math.min(l,q.back??Infinity)),hi=Math.min(to,q.s+Math.min(l,q.fore??Infinity));for(let s=Math.ceil(lo/500);s<=Math.floor(hi/500);s++)add({key:z.id+'r'+s,...onRiver(C.map,s*500),r:A.half,at:T,field:1})}}}}},

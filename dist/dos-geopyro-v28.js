@@ -4,6 +4,7 @@
  *   毒：持续伤害；碰到火就爆炸。
  *   油和毒的爆炸各算各的：同一种短时间内只算一次，两种一起炸时两下都吃。
  *   火：持续伤害；会顺着碰到的油和毒继续蔓延，所以先铺后点、先点后铺都行。每蔓延一次，连在一起的火焰都重新计时。
+ *   身上着火的敌人踩到油或毒，也会把脚下那片点着。
  *   同类地表重叠时效果不叠加；地表总数有上限，超出时最早的那片消失。
  *   伤害重心在反应上：油和毒遇火爆炸、油炸完燃烧占大头，技能本身的伤害只是小头。
  *   化石打击存 2 层。激光射线像原作那样从身前往远处推过去，比别的技能远得多。
@@ -71,7 +72,7 @@ window.GeopyroV28={meteors(p,a=0){const key=[a,p.radius,p.waves,p.count].join();
    // 火顺着碰到的油和毒蔓延
    for(const b of s.zones)if(b.kind==='blaze'&&!b.done)for(const z of s.zones)if(!z.done&&SOIL[z.kind]&&dist(b,z)<b.r+z.r-10)this.fuse(z,b.event);
    for(const z of[...s.zones])if(!z.done&&z.fuse!==undefined&&T>=z.fuse-EPS)this.light(u,z,z.spark);
-   for(const z of[...s.zones]){if(z.done||!SURFACE[z.kind])continue;for(const t of foes(u,z,z.r)){if(z.kind==='oil')m.slow(t,lvl(u,p.oil_slow),.2,u,null,'geopyro-oil:'+u.id);else if(z.kind==='venom')this.taint(u,'sick',t,p.tick);else this.taint(u,'burns',t,0)}}},
+   for(const z of[...s.zones]){if(z.done||!SURFACE[z.kind])continue;for(const t of foes(u,z,z.r)){/* 身上着火的人把脚下的油和毒点着 */if(SOIL[z.kind]&&this.burning(u,t))this.fuse(z,z.event);if(z.kind==='oil')m.slow(t,lvl(u,p.oil_slow),.2,u,null,'geopyro-oil:'+u.id);else if(z.kind==='venom')this.taint(u,'sick',t,p.tick);else this.taint(u,'burns',t,0)}}},
   // ───── 化石打击 ─────
   // 存 2 层：stones 没有值就是满的，stoneAt 是下一块备好的时刻
   stones:u=>(u.skillRanks?.[1]||0)>0?S(u).stones??PP().W.charges:0,

@@ -130,10 +130,10 @@ const zone={
   for(let j=0;j<3;j++){const q=Math.floor(T*11+j*3),b=q*2.1+j*2,s=.5;volt(ctx,Math.cos(b)*r*.96,Math.sin(b)*r*.96,Math.cos(b+s)*r*.96,Math.sin(b+s)*r*.96,1.7,q+j,.75,8)}
   ctx.save();ctx.translate(0,-r*.5);for(let i=0;i<13;i++){const b=i*TAU/13+T*(i%2?.22:-.16),d=r*(i%3===0?.22:.62),x=Math.cos(b)*d*k,y=Math.sin(b)*d*.42*k,q=r*(.2+.07*(i%3))*k;circle(ctx,x,y,q,i%2?`rgba(74,92,122,${.2+.04*flick})`:`rgba(120,140,172,${.17+.07*flick})`)}if(flick>.62)glowDisk(ctx,r*.3*Math.sin(T*3),0,r*.5,'#bfe2ff',.3);ctx.restore()}
 };
-// 正被带电的水电着：身上窜电弧，脚下几格表示再吃几下就会眩晕；站在冰面上：脚边结霜
-function shocked(ctx,t,T,m){const H=m.v22?.HERO?.hydroaero;if(!H?.casters)return;let b=null,cold=false;for(const u of H.casters()){const s=u.v22State;if(s?.shocks?.[t.id])b=s.shocks[t.id];if(s?.chills?.[t.id])cold=true}if(!b&&!cold)return;const R=t.radius||22;ctx.save();ctx.translate(t.x,t.y);
+// 正被带电的水电着：身上窜电弧，脚下几格表示再吃几下就会眩晕；站在冰面上：脚边结霜。身上带着电 / 霜时是同样的电弧 / 霜，只是没有格子
+function shocked(ctx,t,T,m){const H=m.v22?.HERO?.hydroaero;if(!H?.casters)return;let b=null,cold=false;for(const u of H.casters()){const s=u.v22State;if(s?.shocks?.[t.id])b=s.shocks[t.id];if(s?.chills?.[t.id])cold=true}const own=t.statuses?.size?m.core.statuses(t,'HYDRO_MARK'):[];if(own.some(s=>s.tag==='ice'))cold=true;const live=own.some(s=>s.tag==='volt');if(!b&&!cold&&!live)return;const R=t.radius||22;ctx.save();ctx.translate(t.x,t.y);
  if(cold)for(let j=0;j<7;j++){const a=j*TAU/7+.3,x=Math.cos(a)*(R+3),y=Math.sin(a)*(R+3)*.62+6;poly(ctx,[[x-4,y+3],[x+Math.cos(a)*5,y-12-5*(j%2)],[x+4,y+3]],j%2?FOAM:'#a6e2f8','rgba(40,120,160,.65)',1.2)}
- if(b){const q=Math.floor(T*18),n=GAME_CONFIG.heroParams.hydroaero.P.volt_hits;for(let j=0;j<2;j++){const a=q*1.3+j*Math.PI;volt(ctx,Math.cos(a)*(R+2),Math.sin(a)*(R+2),Math.cos(a+1)*(R+7),Math.sin(a+1)*(R+7),1.7,q+j*5,.9,7)}for(let j=0;j<n;j++)circle(ctx,(j-(n-1)/2)*12,R+14,4.2,j<b.n?VOLT:'rgba(20,34,60,.75)',j<b.n?'#ffffff':rgba(VOLT,.8),1.4)}
+ if(b||live){const q=Math.floor(T*18),n=b?GAME_CONFIG.heroParams.hydroaero.P.volt_hits:0;for(let j=0;j<2;j++){const a=q*1.3+j*Math.PI;volt(ctx,Math.cos(a)*(R+2),Math.sin(a)*(R+2),Math.cos(a+1)*(R+7),Math.sin(a+1)*(R+7),1.7,q+j*5,.9,7)}for(let j=0;j<n;j++)circle(ctx,(j-(n-1)/2)*12,R+14,4.2,j<b.n?VOLT:'rgba(20,34,60,.75)',j<b.n?'#ffffff':rgba(VOLT,.8),1.4)}
  ctx.restore()}
 // 目标身上：潮湿的水滴和倒计时；能触发控制时水滴是亮的，保护期内变成空心。冰冻和电晕各有一层罩子
 function marks(ctx,t,T,viewer,m){const core=m.core;shocked(ctx,t,T,m);if(!t.statuses?.size)return;const wet=core.statuses(t,'HYDRO_WET')[0],lock=core.statuses(t,'STUN').find(s=>s.tag==='hydro-ice'||s.tag==='hydro-volt');if(!wet&&!lock)return;const R=t.radius||22;ctx.save();ctx.translate(t.x,t.y);

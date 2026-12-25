@@ -18,6 +18,8 @@ addBotsV22({
   function through(u,t,i){const p=P(),q=i?p.E:p.Q;if(!K.water(t))return null;const base=ang(u,t);let best=null;for(const d of[0,.25,-.25,.5,-.5,.8,-.8]){const a=base+d,end=polar(u,a,q.range),hit=units().filter(v=>v!==u&&v.team!==u.team&&v.hp>0&&['minion','monster','hero'].includes(v.type)&&m.segmentDistance(v,u,end)<q.width/2+(v.radius||20)&&dist(u,v)<q.range).sort((x,y)=>dist(u,x)-dist(u,y))[0],spot=hit||end;if(!K.water(spot))continue;const l=dist(spot,t);if(l<p.P.reach*.75&&joined(spot,t)&&(!best||l<best.l))best={l,p:lane(u,end,Math.min(q.range,dist(u,spot)))}}return best?.p||null}
   // 两点是不是在同一片水里：都在河道，或者都在同一片积水
   const joined=(a,b)=>{const V=k.env?.HydroaeroV28||window.HydroaeroV28,A=V.along(C.map,a),B=V.along(C.map,b);return!!(A?.wet&&B?.wet&&A.part===B.part)||K.puddles().some(w=>dist(w,a)<=w.r&&dist(w,b)<=w.r)};
+  // 身上的电还够不够等到雨落下来
+  const charged=(u,t)=>{const s=K.marked(u,t);return s?.tag==='volt'&&s.endTime-now()>.35};
   const H={};
   H.hydroaero={farm:{1:4,2:3},noFarm:[0,1,2,3],gap:.92,
    combo(c){const{u,t}=c,p=P(),wet=K.wet(t),free=!K.guarded(t),low=c.isHero&&t.hp<t.maxHp*p.P.ice_hp&&K.water(t),near=c.tMelee&&c.d<260,keep=c.stance==='kill'||c.hp<.3||near?0:ultSave(u);
@@ -25,8 +27,8 @@ addBotsV22({
     if(c.on(3)&&c.isHero&&c.go&&c.d<=p.R.range+40&&c.mine>.2){const crowd=c.foes(p.R.radius-30,t).length,setup=wet&&free||c.lock>.5||raining(u,t);if(setup&&(c.lethal([0,2,3],aaDps(u,t)*2)||crowd>1||c.hp<.55)||crowd>2)return c.cast(3,c.lead({delay:.7}))}
     // 残血的人站在水里：把水冻住，踩上去就动不了
     if(low&&free&&c.on(2)&&c.d<=p.E.range+p.E.cone*60){if(c.d<=p.E.range-50)return c.cast(2,c.lead({speed:p.E.speed,delay:.25}));const v=through(u,t,2);if(v)return c.cast(2,v)}
-    // 旁边的水正带着电、人站在岸上：把雨下到他脚下，电会接过去
-    if(c.isHero&&c.on(1)&&free&&c.d<=p.W.range+60&&spare(u,1,0)&&!K.water(t)&&K.linked(u,t))return c.cast(1,c.lead({delay:.45}));
+    // 旁边的水正带着电，或者他身上还带着电，人站在岸上：把雨下到他脚下，水就会带电
+    if(c.isHero&&c.on(1)&&free&&c.d<=p.W.range+60&&spare(u,1,0)&&!K.water(t)&&(K.linked(u,t)||charged(u,t)))return c.cast(1,c.lead({delay:.45}));
     // 人在水里、但直接打不到：借水面把电传过去
     if(c.isHero&&c.on(0)&&free&&spare(u,0,keep)&&(c.go||c.mana>.55)&&(c.d>p.Q.range-20||blockers(u,t,wide())>0)&&c.d<p.Q.range+p.P.reach*.6){const v=through(u,t,0);if(v)return c.cast(0,v)}
     // 湿着、还能被控：近处先冻，远处先电；站在积水里时先电，免得冰把水冻住就不导电了

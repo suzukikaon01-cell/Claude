@@ -103,6 +103,12 @@ scene('peashooter',o=>{
  const slow=pace(15);ok(Math.abs(slow/full-.65)<.07,'边走边打，移动速度降低 35%',(slow/full).toFixed(2));const hp1=foe.hp;o.step(10);ok(foe.hp<hp1,'走完继续打');o.match.input('me',['u']);o.step(20);const hp2=foe.hp;ok(!S().gat.on&&S().gat,'松开普攻就停火');o.step(30*6);ok(!S().gat,'8 秒后结束');turn(330,0);foe.hp=foe.maxHp;me.energy=me.maxEnergy;me.cd=[0,0,0,0];const T2=g.units.find(v=>v.plant==='torchwood'&&v.hp>0);if(!T2){o.cast('me',1,{x:me.x+110,y:me.y});o.step(14)}else{T2.x=me.x+110;T2.y=me.y}o.cast('me',0,foe);o.step(25);
  g.mechanics.deal(me,1e7,foe,'true',{});const h=foe.hp;o.step(20);ok(!g.alive(me)&&foe.hp<h,'射手阵亡后燃烧继续','掉血 '+Math.round(h-foe.hp));
 });
+scene('hydroaero',o=>{
+ const {me,foe}=o.by,g=o.g,K=g.mechanics.v22.HERO.hydroaero,S=()=>g.mechanics.v22.state(me);foe.stun=99;foe.x=me.x+230;foe.y=me.y;me.mp=me.maxMana;
+ ok(K.clouds(o.mirror('me',me))===2,'水雷法：祈雨存 2 层');o.cast('me',0,foe);let seen=false;for(let i=0;i<30&&!seen;i++){o.step();seen=o.mirror('foe',foe).statuses&&o.g.mechanics.core.statuses(foe,'HYDRO_MARK').length>0&&[...o.mirror('foe',foe).statuses.values()].some(s=>s.type==='HYDRO_MARK'&&s.tag==='volt')}
+ ok(seen,'水雷法：身上带的电同步到敌方');ok(!S().zones.length,'干地上没有带电的水');me.mp=me.maxMana;o.cast('me',1,foe);o.step(14);
+ ok(S().clouds===1&&o.mirror('me',me).v22State.clouds===1,'水雷法：剩余层数同步',S().clouds);const vs=o.mirror('foe',me).v22State.zones.find(z=>z.kind==='volt'&&!z.done);ok(S().zones.some(z=>z.kind==='volt')&&vs?.seeds?.some(q=>q.on),'水雷法：雨下到带电的人脚下，双方都看到水带电');
+});
 /** 新英雄通用检查：逐个放技能，敌我三人的画面都不报错、模型显隐一致；敌方收到的状态、地上区域、飞行物、位置和血量与服务器相同 */
 for(const [hero,plan,state]of [
  ['orochi',[[0,2,30],[1,1,40],[2,2,40],[3,2,70]]],
