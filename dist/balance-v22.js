@@ -35,35 +35,59 @@
  tune('ana',{P:{enemy_magic_tick_ap_ratio:[.12,.18]}});
  tune('great_sword',{Q1:{damage:[[80,110,140,170,200],[105,145,185,225,265]]},Q2:{damage:[[110,150,190,230,270],[145,195,245,295,345]]},Q3:{damage:[[150,210,270,330,390],[195,270,345,420,495]]},Q:{cooldown:[[12,11,10,9,8],[9,8,7,6,5]]},R:{cooldown:[[110,90,70],[90,75,60]]}},{0:{cd:[[12,11,10,9,8],[9,8,7,6,5]]},3:{cd:[[110,90,70],[90,75,60]]}});
  // V26 全英雄平衡开始
- // 按 37 名英雄两两单挑加随机 5v5 的胜率曲线定：前期英雄前期偏强，后期英雄前期偏弱、后期追上。只动非联盟英雄；联盟英雄（缚链者按塞拉斯算）保持端游数值，用户自己定过的（D.Mon、源氏、斩仇、安燃、麦克雷、砧岳）也不在这里。
- // base：基础属性和成长，写法同 tune
- const base=(id,{growth={},...o})=>{const S=C.heroes?.[id]?.stats;if(!S)return;for(const s of new Set([S,window.ChampionStats?.[id]]))if(s){apply(s,o);if(s.growth)apply(s.growth,growth)}};
- base('dva',{attack:[60,56],hp:[650,590],armor:[37,33],growth:{hp:[109,96]}});
- tune('dva',{P:{pellet_ad_ratio:[.625,.36],wave_total_ad_ratio:[.826875,.42],wave_edge_ad_ratio:[.4725,.24],pilot_hp:[260,210],pilot_hp_growth:[35,30],pilot_item_hp_ratio:[.25,.2],call_hp_ratio:[.8,.6]}});
- base('tracer',{hp:[590,545],growth:{hp:[100,93]}});
- tune('tracer',{P:{rune_every:[4,8],bullet_base:[1,.75],bullet_per_level:[.25,.17],bullet_bonus_ad_ratio:[.05,.045]},Q:{damage:[[40,60,80,100,120],[34,51,70,85,100]],ad_ratio:[1,.85]},R:{damage:[[125,250,375],[100,200,300]],bonus_ad_ratio:[2,1.6]}},{'0':{damage:[[40,60,80,100,120],[34,51,70,85,100]]},'3':{damage:[[125,250,375],[100,200,300]]}});
- base('dio',{hp:[650,575],attack:[63,54],growth:{hp:[110,99]}});
- tune('dio',{Q:{damage_per_punch:[[5,8,11,14,17],[3,5,7,9,11]],on_hit_effectiveness_pct:[.33,.18]},W:{base_damage_per_knife:[[13,20,30,40,50],[7,12,18,25,33]]}},{'0':{damage:[[5,8,11,14,17],[3,5,7,9,11]]},'1':{damage:[[13,20,30,40,50],[7,12,18,25,33]]}});
- base('zarya',{hp:[650,690],growth:{hp:[109,101]}});
- tune('zarya',{Q:{laser_maxhp_ratio:[.035,.025],laser_dps:[[35,53,66,84,101],[42,55,63,71,80]]}});
- base('great_sword',{hp:[650,665],growth:{hp:[114,138],attack:[4.5,5.8],armor:[5,5.9]}});
- tune('great_sword',{Q1:{damage:[[105,145,185,225,265],[110,155,205,255,305]]},Q2:{damage:[[145,195,245,295,345],[150,210,270,330,395]]},Q3:{damage:[[195,270,345,420,495],[205,290,380,475,570]]},P:{charge_level_1_time:[.55,.45],charge_level_2_time:[1.1,.9],charge_level_3_time:[1.75,1.45],hit_root_ratio:[.75,.85],hit_mid_ratio:[.9,.95]},W:{damage:[[80,115,150,185,220],[85,125,165,210,255]]},Q:{cooldown:[[9,8,7,6,5],[8,7,6,5,4]]}},{'0':{cd:[[9,8,7,6,5],[8,7,6,5,4]]},'1':{damage:[[80,115,150,185,220],[85,125,165,210,255]]}});
- base('longsword_hunter',{hp:[620,575],attack:[66,62],growth:{hp:[99,117],attack:[3.3,4.9],as:[.032,.04]}});
- tune('longsword_hunter',{Q:{stage1_damage:[[30,40,50,60,70],[27,43,60,76,90]],stage2_damage:[[35,45,55,65,75],[32,49,67,83,100]],stage3_damage:[[40,50,60,70,80],[36,54,73,90,106]],stage4_damage:[[45,55,65,75,85],[41,59,78,96,112]],stage5_damage:[[60,75,90,105,120],[55,80,107,133,160]],stage_bonus_ad_ratio_pct:[[.45,.5,.55,.6,.75],[.585,.65,.715,.78,.975]]},R:{spirit_iai_base_damage:[[75,125,175,225],[90,165,225,270]]},W:{helm_tick_base_damage:[[20,25,30,35,40],[20,27,34,41,50]]}});
- base('xuefeng',{hp:[630,705],attack:[66,74],growth:{hp:[102,95],attack:[3.4,3]}});
- tune('xuefeng',{Q:{base_damage_per_strike:[[50,75,100,125,150],[90,118,140,158,170]],cooldown:[[12,11,10,9,8],[10,9.5,9,8.5,8]],health_cost_maxhp_pct:[.04,.02]},E:{activation_health_cost_maxhp_pct:[.02,.01],health_drain_maxhp_pct_per_second:[.025,.012]}},{'0':{cd:[[12,11,10,9,8],[10,9.5,9,8.5,8]]}});
- base('ana',{hp:[580,630],attack:[52,59],growth:{attack:[3,3.5],hp:[104,108]}});
- tune('ana',{P:{enemy_magic_tick_ap_ratio:[.18,.22]},W:{base_damage:[[50,100,150,200,250],[75,140,200,255,310]]},E:{healing:[[50,75,100,125,150],[60,90,115,140,160]]}},{'1':{damage:[[50,100,150,200,250],[75,140,200,255,310]]},'2':{damage:[[50,75,100,125,150],[60,90,115,140,160]],heal:[[50,75,100,125,150],[60,90,115,140,160]]}});
- base('zero',{hp:[600,650],attack:[55,60],growth:{hp:[104,107]}});
- tune('zero',{Q:{damage:[[80,115,150,185,220],[120,165,200,235,265]]},W:{damage:[[70,100,130,160,190],[100,135,165,195,225]]}},{'0':{damage:[[80,115,150,185,220],[120,165,200,235,265]]},'1':{damage:[[70,100,130,160,190],[100,135,165,195,225]]}});
- base('herrscher_of_the_void',{attack:[55,48],hp:[590,580],growth:{attack:[3,4.6],hp:[104,116]}});
- tune('herrscher_of_the_void',{AA:{total_ad_ratio_pct:[1.1,1.25],ap_onhit_ratio_pct:[.06,.08]},Q:{explosion_damage:[[60,90,120,150,180],[70,105,140,175,215]]},R:{damage_per_hit:[[20,30,40],[30,39,44]]}});
+ // 17 名非联盟英雄的基础属性：每人整套照搬一名定位最接近的端游英雄（英雄联盟 wiki，2026-12 的 26.24 版），用户 12-25 要求。
+ // 列：生命,成长, 生命回复/5秒,成长, 攻击力,成长, 护甲,成长, 魔抗,成长, 端游移速, 基础攻速,攻速系数,攻速成长（null＝射速跟武器走，不照搬）, 法力,成长, 法力回复/5秒,成长（没有法力的英雄不写）
+ // 移速乘地图比例 0.65；攻击距离跟武器走，不照搬。大剑侠有法力而亚托克斯没有，他的法力保持原样；安燃的出手间隔是武器射速，只照搬攻速成长。
+ const PC_BASE={
+  anran:[630,107, 3.25,.75, 60,3, 25,4.2, 33,1.1, 330, null,null,.039],// 霞
+  tracer:[580,98, 5.5,.4, 60,2.35, 23,4.6, 33,1.1, 330],// 薇恩
+  cassidy:[641,100, 3.75,.65, 60,2.9, 28,4.2, 33,1.1, 335, .638,.638,.025],// 卢锡安
+  ana:[605,88, 2.5,.5, 50,3, 32,5, 30,1.3, 325, null,null,null, 425,40, 11.5,.4],// 索拉卡
+  zero:[600,105, 8,.65, 53,3, 23,4.4, 30,1.3, 330, .658,.658,.0211, 405,45, 8,.8],// 维克托
+  herrscher_of_the_void:[670,92, 5,.5, 50,2.5, 26,4.2, 22,1.3, 335, .625,.667,.015],// 凯尔
+  claude:[580,109, 5.5,.55, 54,3.3, 21,4.7, 30,1.3, 330, .69,.658,.025],// 彗
+  dva:[655,102, 7.5,.7, 63,4, 36,5, 32,2.05, 330],// 厄加特
+  zarya:[610,112, 8.5,1, 55,3.2, 35,5, 32,2.05, 335],// 布隆
+  dmon:[646,101, 8.5,.85, 60,3, 38,4.8, 32,2.05, 335],// 蕾欧娜
+  anvil:[660,109, 9,.9, 69,3.5, 33,5.2, 32,2.05, 335, .625,.625,.02],// 奥恩
+  vendetta:[630,100, 8.5,.5, 64,3, 33,4.4, 32,2.05, 340],// 锐雯
+  genji:[654,99, 7,.65, 63,3.4, 32,4.7, 29,2.05, 345, .651,.651,.033],// 劫
+  longsword_hunter:[620,105, 8.5,.55, 66,3.3, 33,4.7, 32,2.05, 345, .69,.69,.032],// 菲奥娜
+  great_sword:[650,114, 3,.5, 60,5, 38,4.8, 32,2.05, 345, .651,.651,.025],// 亚托克斯
+  xuefeng:[620,105, 8.5,.55, 66,3.3, 33,4.7, 32,2.05, 345, .69,.69,.032],// 菲奥娜
+  dio:[670,114, 7,.5, 60,4, 33,4.7, 28,2.05, 340]// 瑟提
+ };
+ for(const id in PC_BASE){const H=C.heroes?.[id],[hp,hpG,r5,r5G,attack,adG,armor,arG,mr,mrG,ms,as,asR,asG,mana,manaG,m5,m5G]=PC_BASE[id];if(!H?.stats)continue;
+  for(const s of new Set([H.stats,window.ChampionStats?.[id]]))if(s){const g=s.growth??={};Object.assign(s,{hp,hpRegen:r5,attack,armor,mr,speed:Math.round(ms*.65)});Object.assign(g,{hp:hpG,hpRegen:r5G,attack:adG,armor:arG,mr:mrG});
+   if(as!=null){s.baseAS=as;s.asRatio=asR}if(asG!=null)g.as=asG;if(mana!=null){s.mana=mana;g.mana=manaG;s.manaRegen=m5;g.manaRegen=m5G}}
+  for(const b of new Set([C.heroParams?.[id]?.BASE,H.params?.BASE]))if(b){Object.assign(b,{hp_base:hp,hp_growth:hpG,ad_base:attack,ad_growth:adG,armor_base:armor,armor_growth:arG,mr_base:mr,mr_growth:mrG});if(as!=null)Object.assign(b,{as_base:as,as_ratio:asR,as_growth:asG});if(mana!=null&&b.mana_base!=null)Object.assign(b,{mana_base:mana,mana_growth:manaG})}
+  // 按 lolBaseStats 读面板的地方（列顺序见 lol-stats-v21.js）
+  const L=C.lolBaseStats?.[id];if(L)C.lolBaseStats[id]=[hp,hpG,mana??L[2],manaG??L[3],attack,adG,armor,arG,mr,mrG,as??L[10],asR??L[11],asG??L[12],r5,r5G,m5??L[15],m5G??L[16]]}
+ // 技能数字：换完基础属性后，按 37 名英雄两两单挑加随机 5v5 的胜率调。只动非联盟英雄；联盟英雄（缚链者按塞拉斯算）不动。
+ tune('dva',{P:{pellet_ad_ratio:[.625,.25],wave_total_ad_ratio:[.826875,.3],wave_edge_ad_ratio:[.4725,.17],pilot_hp:[260,210],pilot_hp_growth:[35,30],pilot_item_hp_ratio:[.25,.2],call_hp_ratio:[.8,.6]},R:{base_damage:[[300,400,500],[240,340,450]]}},{'3':{damage:[[300,400,500],[240,340,450]]}});
+ tune('tracer',{P:{rune_every:[4,8],bullet_base:[1,.65],bullet_per_level:[.25,.15],bullet_bonus_ad_ratio:[.05,.035],on_hit_scale:[.1,.08]},Q:{damage:[[40,60,80,100,120],[34,51,70,85,100]],ad_ratio:[1,.85]},R:{damage:[[125,250,375],[100,180,260]],bonus_ad_ratio:[2,1.3]}},{'0':{damage:[[40,60,80,100,120],[34,51,70,85,100]]},'3':{damage:[[125,250,375],[100,180,260]]}});
+ tune('dio',{Q:{damage_per_punch:[[5,8,11,14,17],[2,3,4.5,6,8]],on_hit_effectiveness_pct:[.33,.15],total_ad_ratio_pct:[.3,.23]},W:{base_damage_per_knife:[[13,20,30,40,50],[7,12,18,25,33]]},BASE:{basic_attack_total_ad_ratio_pct:[1.25,1.05]},P:{revive_hp_pct:[.4,.35]}},{'0':{damage:[[5,8,11,14,17],[2,3,4.5,6,8]]},'1':{damage:[[13,20,30,40,50],[7,12,18,25,33]]}});
+ tune('zarya',{Q:{laser_maxhp_ratio:[.035,.015],laser_dps:[[35,53,66,84,101],[55,72,82,83,84]]},P:{aa_base_max:[94,85],aa_maxhp_ratio:[.02,.015]}});
+ tune('great_sword',{Q1:{damage:[[105,145,185,225,265],[120,180,245,330,430]],bonus_ad_ratio:[1,1.3]},Q2:{damage:[[145,195,245,295,345],[165,245,330,425,540]],bonus_ad_ratio:[1.25,1.65]},Q3:{damage:[[195,270,345,420,495],[225,335,450,590,750]],bonus_ad_ratio:[1.75,2.3]},P:{charge_level_1_time:[.55,.45],charge_level_2_time:[1.1,.9],charge_level_3_time:[1.75,1.45],hit_root_ratio:[.75,.85],hit_mid_ratio:[.9,.95]},W:{damage:[[80,115,150,185,220],[95,145,200,260,325]]},Q:{cooldown:[[9,8,7,6,5],[8,7,6,5,4]]},E:{damage:[[35,50,65,80,95],[50,75,100,125,155]]},R:{damage:[[250,400,550],[280,480,700]],bonus_ad_ratio:[2,2.5]}},{'0':{cd:[[9,8,7,6,5],[8,7,6,5,4]]},'1':{damage:[[80,115,150,185,220],[95,145,200,260,325]]},'2':{damage:[[35,50,65,80,95],[50,75,100,125,155]]},'3':{damage:[[250,400,550],[280,480,700]]}});
+ tune('longsword_hunter',{Q:{stage1_damage:[[30,40,50,60,70],[18,38,68,90,112]],stage2_damage:[[35,45,55,65,75],[21,44,76,99,124]],stage3_damage:[[40,50,60,70,80],[24,49,84,108,133]],stage4_damage:[[45,55,65,75,85],[27,53,90,116,141]],stage5_damage:[[60,75,90,105,120],[36,72,122,160,200]],stage_bonus_ad_ratio_pct:[[.45,.5,.55,.6,.75],[.585,.65,.715,.78,.975]]},R:{spirit_iai_base_damage:[[75,125,175,225],[65,165,240,300]]},W:{helm_tick_base_damage:[[20,25,30,35,40],[14,24,37,48,60]],thrust_damage:[[25,40,55,70,85],[18,35,55,75,95]]}});
+ tune('xuefeng',{Q:{base_damage_per_strike:[[50,75,100,125,150],[125,133,141,149,157]],cooldown:[[12,11,10,9,8],[9.5,9.25,9,8.75,8.5]],health_cost_maxhp_pct:[.04,.02],second_strike_true_damage_base_maxhp_pct:[.05,.04]},E:{activation_health_cost_maxhp_pct:[.02,.01],health_drain_maxhp_pct_per_second:[.025,.012]},R:{vital_base_maxhp_true_damage_pct:[.02,.015],vital_base_maxhp_true_damage_max_pct:[.02,.015],vital_bonus_pct_per_100_bonus_ad:[.01,.008],heal_field_total_ad_ratio_pct:[1.25,.8]},W:{missing_hp_heal_pct:[[.2,.25,.3,.35,.4],[.2,.23,.26,.29,.32]]}},{'0':{cd:[[12,11,10,9,8],[9.5,9.25,9,8.75,8.5]]}});
+ tune('ana',{P:{enemy_magic_tick_ap_ratio:[.18,.3],enemy_physical_ad_ratio:[1,1.15]},W:{base_damage:[[50,100,150,200,250],[90,160,225,285,340]]},E:{healing:[[50,75,100,125,150],[60,90,115,140,160]],base_damage:[[50,75,100,125,150],[70,105,135,165,195]]}},{'1':{damage:[[50,100,150,200,250],[90,160,225,285,340]]},'2':{damage:[[50,75,100,125,150],[70,105,135,165,195]],heal:[[50,75,100,125,150],[70,105,135,165,195]]}});
+ tune('zero',{Q:{damage:[[80,115,150,185,220],[155,190,225,260,290]],cooldown:[[5.5,5,4.5,4,3.5],[5,4.6,4.2,3.8,3.4]]},W:{damage:[[70,100,130,160,190],[100,140,175,210,245]]},R:{damage:[[150,250,350],[180,290,390]]}},{'0':{damage:[[80,115,150,185,220],[155,190,225,260,290]],cd:[[5.5,5,4.5,4,3.5],[5,4.6,4.2,3.8,3.4]]},'1':{damage:[[70,100,130,160,190],[100,140,175,210,245]]},'3':{damage:[[150,250,350],[180,290,390]]}});
+ tune('herrscher_of_the_void',{AA:{total_ad_ratio_pct:[1.1,[1.2,1.55]],ap_onhit_ratio_pct:[.06,.08]},Q:{explosion_damage:[[60,90,120,150,180],[80,125,165,205,245]]},R:{damage_per_hit:[[20,30,40],[36,50,60]]}});
+ tune('cassidy',{Q:{damage:[[12,18,24,30,36],[16,26,36,44,52]],bonus_ad_ratio:[.5,.65]},E:{damage:[[60,90,120,150,180],[80,115,150,185,220]]}},{'0':{damage:[[12,18,24,30,36],[16,26,36,44,52]]},'2':{damage:[[60,90,120,150,180],[80,115,150,185,220]]}});
+ tune('claude',{'Q.haiku':{damage:[[35,52,69,86,103],[35,55,76,97,118]]},'Q.sonnet':{line_damage:[[45,65,85,105,125],[45,68,92,117,142]],burst_damage:[[60,90,120,150,180],[60,95,132,168,204]]},'Q.opus':{damage:[[110,160,210,260,310],[110,168,230,292,352]]},'Q.fable':{damage:[[50,75,100,125,150],[50,78,110,140,170]],link_damage:[[30,45,60,75,90],[30,47,66,84,102]]},E:{bonus:[[40,65,90,115,140],[45,72,102,132,162]]}});
+ tune('anvil',{Q:{maxhp_ratio:[.04,.03],empowered_maxhp_ratio:[.04,.03]},R:{damage:[[320,400,480],[270,350,430]],maxhp_ratio:[.12,.09]},P:{shield_per_level:[7,5]},E:{damage:[[80,120,160,200,240],[75,110,145,180,215]]}},{'2':{damage:[[80,120,160,200,240],[75,110,145,180,215]]},'3':{damage:[[320,400,480],[270,350,430]]}});
+ tune('genji',{Q:{damage:[[25,30,40,50,60],[30,36,44,54,64]],bonus_ad_ratio:[.6,.7]},E:{damage:[[65,100,135,170,205],[80,115,150,185,225]],bonus_ad_ratio:[.7,.9]}},{'0':{damage:[[25,30,40,50,60],[30,36,44,54,64]]},'2':{damage:[[65,100,135,170,205],[80,115,150,185,225]]}});
  // V26 全英雄平衡结束
- // V26 金币节奏回到端游（只改召唤师峡谷，大乱斗照旧）。原来被动每秒 3、每个小兵 55×0.7=38.5，10 分钟的成装比端游早一件，所以出伤快。
- // 被动：端游 1:05 起每 10 秒 20.4。
- apply(C,{passiveGold:[3,2.04],minionGoldMultiplier:[.7,.38]});C.passiveGoldStart??=65;
- // 小兵：端游一波 3 近战 21 + 3 远程 14，每三波一辆炮车 60，平摊到 6 个小兵约 21。端游 14、25、30 分钟后刷兵变快、炮车变多，本作一直 30 秒一波，按每分钟总额折进单个小兵
- C.minionGoldByMinute??=[[0,1],[14,1.2],[25,1.4],[30,1.55]];C.aramMinionGoldMultiplier??=.7;
+ // V26 金币和经验按英雄联盟手游的规则来，对线和打野同步（只改召唤师峡谷，大乱斗照旧）
+ // 被动金币每秒 3：手游 4.2 版起就是每秒 3，不动。
+ // 小兵：原来每个 55×0.7=38.5 金币、45 经验，对线比打野多出四成金币、两倍经验。降到约 24 金币、36 经验。
+ //  手游 13:30 起每波都有炮车，一波的金币多两成；本作每波固定 6 个，折进单个小兵。
+ // 没补到刀（手游规则）：队友补刀拿 50%，没人补刀拿 40%，不再按人数分。两人一起吃线，经验各 70%（手游共 140%）。
+ apply(C,{minionGoldMultiplier:[.7,.44]});if(C.minion)apply(C.minion,{xp:[45,36]});
+ C.minionGoldByMinute??=[[0,1],[14,1.2]];C.minionMiss??={ally:.5,none:.4};C.minionShareTotal??=1.4;C.aramMinion??={gold:.7,xp:45,miss:.6};
+ // 六种普通野怪营地：手游一组 140～200 金币，本作 75～110，偏低。金币 ×1.35、经验 ×1.55；河道蟹和大型目标不变
+ C.jungleReward??={gold:1.35,xp:1.55};
  // 攻速上限 2.5；带致命节奏时为 3（runes-v8.js）
  if(C.maxAttackSpeed===3)C.maxAttackSpeed=2.5;C.lethalTempoMaxAttackSpeed??=3;
 })();

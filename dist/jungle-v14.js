@@ -3,8 +3,9 @@ window.createJungleV14=function(env,m){const C=GAME_CONFIG,defs=new Map(MONSTERS
 function monsterLevel(){return Math.max(1,Math.min(12,1+Math.floor(now()/180)))}
 function legal(p,r){return C.map.nearestLegal?.(p,r)||p}function spawn(id,p,camp,extra={}){let d=defs.get(id),q=legal(p,d.radius);if(!q||env.blocked(q.x,q.y,d.radius))throw Error('Illegal monster spawn '+id);// V18 野怪成长：每 3 分钟提升 1 级（上限 12 级），生命 +7%/级、攻击 +5%/级；召唤物和河道生物不成长。
 let level=extra.summoned||id==='RIFT_SCUTTLER'?1:monsterLevel(),hp=Math.round(d.hp*(1+.07*(level-1))),attack=d.attack*(1+.05*(level-1));// Keep small camp growth separate from the match-wide XP multiplier.
-let xp=camp.campTerrainType==='JUNGLE'?Math.round(d.xp*(1+.5*(level-1)/11)):d.xp;
-let gold=d.gold;
+const camp6=camp.campTerrainType==='JUNGLE',pay=camp6&&C.jungleReward||{gold:1,xp:1};// 普通营地的金币、经验倍率见 balance-v22.js
+let xp=camp6?Math.round(d.xp*pay.xp*(1+.5*(level-1)/11)):d.xp;
+let gold=Math.round(d.gold*pay.gold);
 if(id==='RIFT_SCUTTLER'){
  const growth=(monsterLevel()-1)/11;
  gold=Math.round(gold+44*growth);xp=Math.round(xp*(1+.5*growth));

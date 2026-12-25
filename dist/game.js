@@ -394,8 +394,8 @@ function ultLevels(u){return freeSkillRanks(u)?[1,6,11,16]:[6,11,16]}
 function canLearn(u,i){if(u.skillPoints<=0)return false;let rank=u.skillRanks[i];return rank<u.skills[i].maxRank&&(i===3||rank<5||u.questRank6===true)&&u.level>=(i===3?ultLevels(u)[rank]:rank*2+1)}
 function learn(u,i){if(u.player&&state!=='playing')return false;if(!canLearn(u,i))return false;u.skillRanks[i]++;u.skillPoints--;mechanics.onLearn(u,i);if(u.player){beep(720,.08);updateHUD();toast(u.skills[i].name+' · '+u.skillRanks[i]+' 级')}return true}
 function autoLearn(u){while(u.skillPoints>0){let i=window.botNextSkill(u,canLearn);if(i===undefined)break;learn(u,i)}}
-// 小兵金币倍率：峡谷随时间分档（见 balance-v22.js），大乱斗固定
-function minionGoldRate(){if(GameModes.isARAM())return C.aramMinionGoldMultiplier??C.minionGoldMultiplier;let k=1;for(const[m,v]of C.minionGoldByMinute||[])if(time>=m*60)k=v;return C.minionGoldMultiplier*k}
+// 小兵奖励：峡谷的数值见 balance-v22.js（金币随时间分档），大乱斗固定
+function minionReward(){if(GameModes.isARAM())return{gold:C.aramMinion?.gold??C.minionGoldMultiplier,xp:C.aramMinion?.xp??C.minion.xp,ally:C.aramMinion?.miss??.6,none:C.aramMinion?.miss??.6};let k=1;for(const[m,v]of C.minionGoldByMinute||[])if(time>=m*60)k=v;return{gold:C.minionGoldMultiplier*k,xp:C.minion.xp,ally:C.minionMiss?.ally??.6,none:C.minionMiss?.none??.6}}
 function gainXp(u,xp){if(u.level>=maxLevel(u))return;u.xp+=xp*(u.questXpMult||1)*(C.experienceMultiplier||1)*(GameModes.isARAM()?C.aram.kill_xp_multiplier:1);let needed=u.level*120;while(u.xp>=needed&&u.level<maxLevel(u)){u.xp-=needed;u.level++;recalc(u);u.skillPoints++;if(!u.player)autoLearn(u);needed=u.level*120;if(u.player){toast('等级提升 · Lv. '+u.level+(u.skillPoints?' · 可升级技能':''));ring(u.x,u.y,100,'#e7cf83',.8)}}}
 function addEntropy(u,n){if(u?.hero==='zero'&&n>0){ZeroGrowth.set(u,u.entropy+n,i=>{mechanics.core.emit('EvolutionUnlocked',u,u,{abilityId:i,threshold:C.zeroEvolution.thresholds[i]});if(u.player)toast('熵增进化 · '+'QWER'[i])});if(u.player)emitFloat({x:u.x,y:u.y-60,text:'熵增 +'+n,color:'#67f5d2',life:1})}}
 function brushAt(u){let old=brushCache.get(u);if(old&&old.map===C.map&&old.x===u.x&&old.y===u.y&&old.revision===C.map.revision)return old.id;let id=C.map.bushes.find(b=>C.map.brushContains?C.map.brushContains(b,u.x,u.y):Math.abs(u.x-b.x)<b.w/2&&Math.abs(u.y-b.y)<b.h/2)?.id??-1;if(old){old.x=u.x;old.y=u.y;old.id=id;old.map=C.map;old.revision=C.map.revision}else brushCache.set(u,{x:u.x,y:u.y,id,map:C.map,revision:C.map.revision});return id}
@@ -464,9 +464,9 @@ function die(u,source,meta={}){if(u.dvaBomb){u.hp=0;u.bombDestroyed=true;return}
   u.bounty=Math.max(C.bounty.minimum,Math.floor((u.bounty??C.bounty.initial)*C.bounty.deathMultiplier));feed.push({t:time,text:(source?.name||(meta.fountain?'泉水':source?.type==='tower'?'防御塔':'小兵'))+' ⚔ '+u.name,color:teamColor[1-u.team]});if(u.player){stopAttack();beep(130,.4)}
  }else if(u.type==='minion'){
   if(source?.type==='hero'&&source.team!==u.team)addEntropy(source,source.passive?.minionKill||0);
-  // 端游：两人以上一起吃线，经验共 130% 平分（两人各 65%）。没补到刀时的那份金币也按同样的比例分；补刀的人照拿全额。大乱斗不变
-  const near=units.filter(v=>v.type==='hero'&&v.team!==u.team&&alive(v)&&dist(v,u)<650),laners=near.filter(v=>!v.clone&&!v.spiritOwner&&!v.dvaBomb).length,share=laners>1&&!GameModes.isARAM()?(C.minionShareTotal??1.3)/laners:1;
-  for(let h of near){gainXp(h,C.minion.xp*share);h.gold+=(source===h?u.gold:u.gold*.6*share)*minionGoldRate()}
+  // 手游规则：两人以上一起吃线，经验共 140% 平分（两人各 70%）；补刀的人拿全额金币，没补到的人，队友补刀拿 50%，没人补刀拿 40%。大乱斗每人全额经验、六成金币
+  const near=units.filter(v=>v.type==='hero'&&v.team!==u.team&&alive(v)&&dist(v,u)<650),laners=near.filter(v=>!v.clone&&!v.spiritOwner&&!v.dvaBomb).length,share=laners>1&&!GameModes.isARAM()?(C.minionShareTotal??1.4)/laners:1,pay=minionReward(),miss=source?.type==='hero'?pay.ally:pay.none;
+  for(let h of near){gainXp(h,pay.xp*share);h.gold+=u.gold*(source===h?1:miss)*pay.gold}
  }else if(u.type==='monster'){u.death=u.respawn;if(u.monsterId)jungle?.onDeath(u,source);if(source?.type==='hero'){source.gold+=u.gold;gainXp(source,u.xp);
  if(u.teamGold)for(let h of units)if(h.type==='hero'&&h.team===source.team&&!h.clone&&!h.spiritOwner&&!h.dvaBomb){
    h.gold+=u.teamGold;gainXp(h,u.teamXp||0);
@@ -683,7 +683,7 @@ function botLanePlan(u){if(!GameModes.isARAM()&&!trainingActive()){let r=u.role=
 // V20 防御塔仇恨：默认优先小兵；敌方英雄在塔范围内伤害我方英雄时转为锁定该英雄（多名时锁定最先出手者），直至其死亡或离开塔范围。
 function towerCallForHelp(src,victim,e){if(!src||!victim||src.type!=='hero'||victim.type!=='hero'||src.team===victim.team||!((e.amount||0)+(e.absorbed||0)>0))return;for(let tw of units){if(tw.type!=='tower'||dist(src,victim)>C.siegeRules.protectionRange||tw.team!==victim.team||!alive(tw)||dist(tw,src)>tw.range)continue;let lock=tw.heroLock;if(lock&&lock!==src&&alive(lock)&&dist(tw,lock)<=tw.range)continue;if(lock!==src){tw.heroLock=src;tw.aggro=src;tw.towerLockFx={target:src,until:time+.6}}}}
 function updateHero(u,dt){
- summoners.tick(u,dt);mechanics.tick(u,dt);runeEffects?.update?.(u,dt);u.suppressGoldFloat=true;u.gold+=(GameModes.isARAM()?(time>=C.aram.passive_gold_start?C.aram.passive_gold_per_second:0):time>=(C.passiveGoldStart||0)?C.passiveGold:0)*dt;u.suppressGoldFloat=false;
+ summoners.tick(u,dt);mechanics.tick(u,dt);runeEffects?.update?.(u,dt);u.suppressGoldFloat=true;u.gold+=(GameModes.isARAM()?(time>=C.aram.passive_gold_start?C.aram.passive_gold_per_second:0):C.passiveGold)*dt;u.suppressGoldFloat=false;
  if(u.death>0){if(!u.player&&u.type==='hero'&&(!trainingActive()||training.ai))mechanics.v22?.HERO[u.hero]?.deadThink?.(u);if(!u.player&&u.type==='hero'&&!trainingActive()&&!GameModes.isARAM()&&u.gold>=300&&time>=(u._shopAt||0)){u._shopAt=time+1;botShop(u)}u.death-=dt;if(u.death<=0){u.death=0;returnHome(u);mechanics.clearTransient(u);if(GameModes.isARAM())modeRuntime.respawn(u);u.hp=u.maxHp;u.mp=u.maxMana;if(u.resourceType==='ENERGY')u.energy=u.maxEnergy;u.attackers={};u._life=(u._life||0)+1;mechanics.core.emit('UnitRespawned',u,u)}return}
  modeRuntime.tickHero(u,dt);tickCast(u,dt);tickAttack(u,dt);mechanics.drainInput(u);if(u.hero==='dio'&&u.dioState?.downUntil>time)return;if(!GameModes.isARAM()&&inFountain(u)){settleOverTime(u,'fountain',u.maxHp*.22*dt,time,.1,v=>mechanics.heal(u,v,u,{regeneration:true}));u.mp=Math.min(u.maxMana,u.mp+u.maxMana*.3*dt)}else{settleOverTime(u,'regen',u.hpRegen/5*dt,time,.1,v=>mechanics.heal(u,v,u,{regeneration:true}));u.mp=Math.min(u.maxMana,u.mp+u.manaRegen/5*dt)}
 
