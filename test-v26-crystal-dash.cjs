@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),make=require('./test-harness.cjs');
 const D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),heroes=Object.keys(make().C.heroes);
 // 站在召唤水晶外 30 码、朝对面放，必须到另一侧的技能
-const MUST=['akali2','anran1','anran3','anvil0','anvil2','cassidy1','chainbreaker2','claude2','claude3','dio2','dva2','ekko2','ezreal2','fizz2','genji2','herrscher_of_the_void2','katarina2','khazix2','longsword_hunter1','longsword_hunter3','masteryi0','talon2','tracer1','vayne0','vendetta0','vendetta2','xuefeng3','yasuo2','zed1','zed3'];
+const MUST=['akali2','anran1','anran3','anvil0','anvil2','cassidy1','chainbreaker2','claude2','claude3','dio2','dva2','ekko2','ezreal2','fizz2','genji2','herrscher_of_the_void2','iori2','iori3','katarina2','kyo2','khazix2','longsword_hunter1','longsword_hunter3','masteryi0','talon2','tracer1','vayne0','vendetta0','vendetta2','xuefeng3','yasuo2','zed1','zed3'];
 const crossed=new Set;let tried=0;
 const only=process.argv[2];// 可以只跑一张地图
 for(const mode of only?[only]:['SR','ARAM','TRAINING']){const b=make().a;for(const id of heroes){

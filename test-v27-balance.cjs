@@ -12,8 +12,8 @@ assert.equal(C.heroParams.anvil.BASE.hero_name,'末日铁拳');
 assert.equal(C.heroes.anvil.name,'末日铁拳');
 assert.equal(fighter.name,'末日铁拳');
 assert(h.a.m.describe(fighter,2).includes('拉向末日铁拳'));
-assert.equal(Object.keys(C.heroes).length,38);
-assert.equal(new Set(fragile).size,15);
+assert.equal(Object.keys(C.heroes).length,45);
+assert.equal(new Set(fragile).size,19);
 const plain=(id,lv,items=[])=>{const u=h.reset(id);u.items=items;u.level=lv;h.a.recalc(u);return [u.maxHp,u.armor,u.mr]};
 for(const id of Object.keys(C.heroes)){
  const sheet=C.heroes[id].stats;
@@ -54,4 +54,4 @@ assert.deepEqual([...C.heroes.dva.skills[0].damage],[...p.dva.Q.base_damage]);
 assert.deepEqual([...C.heroes.dmon.skills[0].adRatio],[...p.dmon.Q.ad_ratio]);
 assert.equal(C.heroes.dva.skills[3].bonusHpRatio,p.dva.R.bonus_hp_ratio);
 assert.deepEqual([...C.heroes.yasuo.skills[0].damage],[...p.yasuo.Q.damage]);
-console.log('V27 38名英雄 × 18级裸装，脆皮抗性与布甲，技能和推荐出装检查通过');
+console.log('V27 45名英雄 × 18级裸装，脆皮抗性与布甲，技能和推荐出装检查通过');

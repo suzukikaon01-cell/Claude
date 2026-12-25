@@ -3,12 +3,12 @@
 (function(){
  const C=window.GAME_CONFIG;if(!C?.heroes||C.balance27)return;
  const H=C.heroes;
- const fragile=['ashe','jinx','vayne','caitlyn','ezreal','peashooter','anran','tracer','cassidy','genji','lux','zero','claude','herrscher_of_the_void','ana'];
+ const fragile=['ashe','jinx','vayne','caitlyn','ezreal','hydroaero','orochi','geopyro','light_bowgun','peashooter','anran','tracer','cassidy','genji','lux','zero','claude','herrscher_of_the_void','ana'];
  // 生命、生命成长、护甲、护甲成长、魔抗、魔抗成长。每列是上限，不抬高原有更低的值。
  const limits={
   ashe:[600,100,25,4,30,1.1],jinx:[590,98,24,4,30,1.1],vayne:[580,98,23,4.1,30,1.1],
   caitlyn:[580,100,24,4,30,1.1],ezreal:[600,102,24,4.1,30,1.1],
-  peashooter:[590,98,24,4,30,1.1],anran:[595,99,24,4,30,1.1],tracer:[580,98,23,4.1,30,1.1],cassidy:[605,100,25,4,30,1.1],
+  hydroaero:[575,98,21,4,30,1.1],orochi:[585,99,22,4.2,30,1.1],geopyro:[580,100,21,4.2,30,1.1],light_bowgun:[600,101,24,4.1,30,1.1],peashooter:[590,98,24,4,30,1.1],anran:[595,99,24,4,30,1.1],tracer:[580,98,23,4.1,30,1.1],cassidy:[605,100,25,4,30,1.1],
   genji:[610,99,26,4,29,1.15],lux:[580,99,21,4.2,30,1.1],zero:[590,100,23,4,30,1.1],
   claude:[575,100,21,4,30,1.1],herrscher_of_the_void:[605,92,24,4,30,1.1],ana:[575,88,25,4,30,1.1],
   // 重装机甲和持盾前排保留坦克属性，但远程前排的基础双抗低于近战坦克。

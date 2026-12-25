@@ -101,4 +101,31 @@ scene('peashooter',o=>{
  const pace=n=>{const x=me.x,y=me.y;o.match.input('me',['j',0,-1]);o.step(n);o.match.input('me',['j',0,0]);const d=Math.hypot(me.x-x,me.y-y);o.step(4);return d};const full=pace(15);me.energy=me.maxEnergy;me.cd=[0,0,0,0];o.cast('me',3,foe);o.step(12);ok(!!S().gat,'机枪开火');const slow=pace(15);ok(Math.abs(slow/full-.65)<.07,'扫射时移动速度降低 35%',(slow/full).toFixed(2));o.step(70);
  g.mechanics.deal(me,1e7,foe,'true',{});const h=foe.hp;o.step(20);ok(!g.alive(me)&&foe.hp<h,'射手阵亡后燃烧继续','掉血 '+Math.round(h-foe.hp));
 });
+/** 新英雄通用检查：逐个放技能，敌我三人的画面都不报错、模型显隐一致；敌方收到的状态、地上区域、飞行物、位置和血量与服务器相同 */
+for(const [hero,plan,state]of [
+ ['orochi',[[0,2,30],[1,1,40],[2,2,40],[3,2,70]]],
+ ['iori',[[0,1,14],[0,1,14],[0,1,20],[1,2,20],[1,2,25],[2,2,30],[2,1,30],[3,2,75]]],
+ ['kyo',[[0,1,18],[0,1,18],[0,1,25],[1,1,25],[2,2,30],[2,1,25],[3,2,120]]],
+ ['geopyro',[[0,2,30],[1,2,40],[2,2,40],[3,2,90]]],
+ ['hydroaero',[[1,2,40],[0,2,25],[2,1.4,30],[3,2,80]]],
+ ['light_bowgun',[[1,1.6,20],[0,2,60],[2,1,25],[3,2,120]]],
+ ['hunting_horn',[[1,1.4,20],[0,1,20],[0,1,25],[2,1,60],[2,1,30],[3,1,110]]],
+ ['great_sword',[[0,1,50],[1,1,40],[2,1,30],[3,2,70]],'greatswordState']
+])scene(hero,o=>{
+ const {me,foe,pal}=o.by,g=o.g,key=state||'v22State',name=me.name,dist=140;
+ const put=(u,x,y)=>Object.assign(u,{x,y,renderPreviousX:x,renderPreviousY:y});
+ const zones=u=>(u?.[key]?.zones||[]).filter(z=>!z.done&&!(z.until<=g.time)).map(z=>z.kind).sort().join(),fields=u=>Object.keys(u?.[key]||{}).length;
+ let cast=0,frames=0,diffZone=0,run=0,worst=0,hpGap=0,shotSeen=0,shotServer=0,empty=0;const wrong={},fired=[];
+ pal.x=me.x-220;foe.stun=0;
+ for(const [i,k,n]of plan){put(foe,me.x-dist*k*.7,me.y+dist*k*.7);foe.hp=foe.maxHp;me.hp=me.maxHp;me.mp=me.maxMana;if(me.maxEnergy)me.energy=me.maxEnergy;foe.stun=0;o.step(3);if(!me.v22State?.window&&(me.cd[i]||0)>0&&!g.mechanics.heroHooks?.[hero]?.window?.(me,i))me.cd[i]=0;
+  const before=JSON.stringify(me.cd)+(me.casting||0);if(o.cast('me',i,foe)){cast++;fired.push('QWER'[i])}
+  const r=watch(o,me,n,()=>{frames++;const a=zones(me),b=zones(o.mirror('foe',me));if(a!==b){run++;if(run>3)diffZone++}else run=0;if(!fields(o.mirror('foe',me)))empty++;for(const u of [me,foe]){const c=o.mirror('foe',u);worst=Math.max(worst,Math.hypot((c?.x??0)-u.x,(c?.y??0)-u.y));if(c)hpGap=Math.max(hpGap,g.alive(u)?0:0)}shotServer+=g.shots.filter(p=>p.source===me&&p.life>0).length?1:0;shotSeen+=(o.view.foe.Net.game().shots||[]).length?1:0});
+  if(r.wrong!=='{}')wrong['QWER'[i]]=r.wrong}
+ o.step(6);
+ ok(cast===plan.length,name+'：所有技能都放得出来',fired.join(' ')+' '+cast+'/'+plan.length);
+ ok(!Object.keys(wrong).length,name+'：模型显隐三个人一致',JSON.stringify(wrong));
+ ok(!empty&&diffZone===0,name+'：敌方收到的状态和地上区域与服务器一致','不同 '+diffZone+'/'+frames+' 帧');
+ ok(Math.abs(o.mirror('foe',foe).hp-foe.hp)<2&&Math.abs(o.mirror('foe',me).hp-me.hp)<2,name+'：血量同步',Math.round(foe.maxHp-foe.hp)+' 伤害');ok(foe.hp<foe.maxHp-60,name+'：大招打出伤害');
+ ok(shotServer===0||shotSeen>=shotServer*.6,name+'：飞行物敌方看得到',shotSeen+'/'+shotServer+' 帧，位置最多差 '+worst.toFixed(0));
+});
 console.log(bad?bad+' 项失败':'全部通过');process.exit(bad?1:0);

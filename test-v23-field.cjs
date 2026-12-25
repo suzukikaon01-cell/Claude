@@ -20,7 +20,7 @@ for(let id of ['vendetta','zarya']){
 }
 {
  const {h,a,u,t}=setup('anran');
- assert.equal(Object.keys(h.C.heroes).length,38);
+ assert.equal(Object.keys(h.C.heroes).length,45);
  assert(!h.C.heroes.riftknight&&!h.C.heroes.emberweaver);
  const atk=()=>{u.attackCd=0;u.attackRecovery=0;u.pendingAttack=null;assert(a.attack(u,t));return u.attackCd};
  const slow=atk();h.step(.8,.01);u.items=['B_3006'];a.recalc(u);
@@ -29,7 +29,7 @@ for(let id of ['vendetta','zarya']){
  const x=u.x;a.walk(1,0);h.step(.6,.01);assert(u.x>x+35);a.walk(0,0);
  h.step(2.8,.01);assert(u.v22State.asc);assert(a.cast(u,3,{x:7500,y:7200,dragged:true}));
  h.step(.6,.01);near(u.x,7500,4);near(u.y,7200,4);
- console.log('PASS 38 heroes, fan haste, movable R and selected landing');
+ console.log('PASS 45 heroes, fan haste, movable R and selected landing');
 }
 {
  const h=make();h.reset('zero',true);const a=h.a;

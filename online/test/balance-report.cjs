@@ -57,7 +57,7 @@ for(const [mode,count] of Object.entries(sizes)){
   out.inBand=v.filter(x=>x.wr>=45&&x.wr<=55).length;
   (groups[mode]??=[]).push(out)
  }
- if(mode==='duel')assert.equal(pairs.size,38*37*3/2);
+ if(mode==='duel')assert.equal(pairs.size,45*44*3/2);
 }
 const heroes=names.map(id=>{
  const h=after.C.heroes[id],record={id,name:h.name,light:after.C.balance27.fragile.includes(id),attributes:[attributes(before,id),attributes(after,id)]};
@@ -80,7 +80,7 @@ main{max-width:1180px;margin:auto;padding:32px 24px}small,p,footer{color:#aac1d6
 .box{overflow:auto;max-height:66vh;margin:15px 0}table{border-spacing:0;width:100%;white-space:nowrap;text-align:right}th,td{border-bottom:1px solid #243852;padding:10px 12px}th{position:sticky;top:0;background:#1c3148;color:#c5d8ee;cursor:pointer;font-size:13px;z-index:1}th:first-child,td:first-child{text-align:left;position:sticky;left:0}th:first-child{z-index:2}td:first-child{background:#101f31}tr:hover td{background:#172c44}strong{color:#fad489}i{display:inline-block;background:#23364b;border-radius:3px;position:relative;width:100px;height:7px}i span{height:100%;display:block;background:#70cecc;border-radius:3px}i:after{content:"";position:absolute;left:50%;width:1px;height:13px;top:-3px;background:#edf}footer{font-size:13px}b{font-weight:620}
 @media(max-width:640px){main{padding:18px 12px}section{gap:5px;margin:12px 0}article{padding:10px 7px}small{font-size:11px}article b{font-size:16px}button{padding:7px 10px}input{margin-left:0}td,th{padding:8px 9px;font-size:13px}}
 </style></head><body><main>
-<header>RIFT ARENA　/　V27　　平衡复测</header><h1>38 名英雄的人机对战表现</h1>
+<header>RIFT ARENA　/　V27　　平衡复测</header><h1>45 名英雄的人机对战表现</h1>
 <p>两组采用相同阵容、相同种子，红蓝互换。表中按有胜负的场次计算胜率，平局单列。单挑得分率给平局计半分。</p>
 <section><article><small>每组团战 · 胜负已定</small><b>${960-main[0].draws} → ${960-main[1].draws}</b></article><article><small>团战胜率在 45% 至 55%</small><b>${main[0].inBand} → ${main[1].inBand} 人</b></article><article><small>平均偏离 50% · 百分点</small><b>${main[0].mad} → ${main[1].mad}</b></article></section>
 <nav><button data-mode="fight">5v5 团战</button><button data-mode="duel">单挑</button><button data-mode="full">推塔局</button><button data-mode="attributes">裸装属性</button><label><input type="checkbox" id="squishy">只看脆皮</label><input type="search" id="search" placeholder="英雄名或 ID"></nav>

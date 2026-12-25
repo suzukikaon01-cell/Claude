@@ -268,6 +268,7 @@ window.installChainbreaker=function(m,env){
    case 'longsword_hunter':return ['IAI_SHEATH_WINDUP','IAI_STANCE'].includes(u.longswordState?.action?.kind);
    case 'dva':return pilot(u)&&!u.v11State.callUntil;
    case 'cassidy':return !!u.cassidyState?.dead;
+   case 'great_sword':return u.greatswordState?.r?.phase==='slam';
    case 'claude':return !u.claudeState.finisher&&!b.finishing;
    default:return !!m.v22?.recastReady(u,b.hero)
   }
