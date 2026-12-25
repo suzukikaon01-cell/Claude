@@ -37,10 +37,10 @@ for(let id of ['vendetta','zarya']){
  const all=id=>a.units.filter(v=>v.monsterId===id&&v.hp>0);
  tick(67);assert.equal(all('GROMP').length,2);
  let p=a.p,g=p.gold;const kill=t=>a.m.deal(t,1e6,p,'true');
- kill(all('GROMP')[0]);assert.equal(p.gold-g,80);
+ kill(all('GROMP')[0]);assert.equal(p.gold-g,Math.round(80*h.C.jungleReward.gold));
  let camp=all('ANCIENT_KRUG')[0].campId;g=p.gold;
  for(let id of ['ANCIENT_KRUG','KRUG','MINI_KRUG'])for(let u of all(id).filter(u=>u.campId===camp))kill(u);
- assert.equal(p.gold-g,109);
+ assert.equal(p.gold-g,148);
  tick(186);assert.equal(all('GROMP').length,1);tick(187);assert.equal(all('GROMP').length,2);
  tick(480);assert.equal(all('VOIDGRUB').length,3);tick(900);assert(!all('VOIDGRUB').length);
  assert.equal(all('RIFT_HERALD').length,1);tick(1200);assert(!all('RIFT_HERALD').length);
