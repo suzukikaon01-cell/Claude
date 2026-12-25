@@ -152,3 +152,5 @@ require('./test-v26-field.cjs');
 require('./test-v26-gear.cjs');
 require('./test-v26-shop.cjs');
 require('./test-v26-wards.cjs');
+require('./test-v26-categories.cjs');
+require('./test-v26-recall.cjs');
