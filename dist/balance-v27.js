@@ -91,8 +91,8 @@
  set('tracer','P','bullet_per_level',.15,.18);
  set('tracer','P','bullet_bonus_ad_ratio',.035,.043);
  dmg('tracer','R',[100,180,260],[120,215,310]);bonus('tracer','R',1.3,1.5);
- dmg('vendetta','Q',[45,85,130,185,250],[60,110,165,225,290]);bonus('vendetta','Q',.9,1.08);
- dmg('vendetta','E',[35,65,100,135,170],[45,82,120,158,196]);bonus('vendetta','E',.65,.8);
+ dmg('vendetta','Q',[95,125,155,185,215],[95,125,165,225,290]);bonus('vendetta','Q',.9,1.08);
+ dmg('vendetta','E',[70,90,110,130,150],[70,90,120,158,196]);bonus('vendetta','E',.65,.8);
  set('great_sword','P','charge_level_1_time',.45,.38);
  set('great_sword','P','charge_level_2_time',.9,.76);
  set('great_sword','P','charge_level_3_time',1.45,1.24);
