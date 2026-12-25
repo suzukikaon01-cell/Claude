@@ -96,8 +96,8 @@ const rim=(ctx,r,c,T,w=3)=>{ctx.setLineDash?.([18,12]);ctx.lineDashOffset=-T*26;
 const pond=(ctx,r,seed)=>{ctx.beginPath();for(let j=0;j<=28;j++){const a=j*TAU/28,q=r*(.97+.022*Math.sin(seed*2.1+j*1.35)+.014*Math.sin(seed+j*2.7));ctx[j?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}ctx.closePath()};
 /* 水面效果的公共画法：每片水从入口往外铺，只画已经走到的部分。水洼按圆裁，河道按路程取一段粗线，再按离入口的距离裁；和结算是同一个形状。
  * fill 收到“把当前这块涂满”的函数；deco 收到散布在水面上的固定点，用来画电弧和裂纹 */
-function flow(ctx,z,T,fill,deco,edge){const left=z.until-T;if(z.done||left<=0||!z.seeds)return;const P=GAME_CONFIG.heroParams.hydroaero.P,map=GAME_CONFIG.map,V=window.HydroaeroV28,f=Math.min((T-z.start)*P.flow,z.reach),fade=Math.min(1,left/.5);
- for(const q of z.seeds){const l=f-q.d;if(!q.on||l<=2||z.kind==='volt'&&T>=q.e)continue;ctx.save();ctx.globalAlpha=fade;const pts=[],near=o=>Math.hypot(o.x-q.x,o.y-q.y)<l-30;
+function flow(ctx,z,T,fill,deco,edge){const left=z.until-T;if(z.done||left<=0||!z.seeds)return;const P=GAME_CONFIG.heroParams.hydroaero.P,map=GAME_CONFIG.map,V=window.HydroaeroV28,fade=Math.min(1,left/.5);
+ for(const q of z.seeds){const gone=(T-q.at)*P.flow,room=z.reach-q.d,l=Math.min(gone,room);if(!q.on||l<=2||z.kind==='volt'&&T>=q.e)continue;ctx.save();ctx.globalAlpha=fade;const pts=[],near=o=>Math.hypot(o.x-q.x,o.y-q.y)<l-30;
   if(q.r){ctx.beginPath();ctx.arc(q.ox,q.oy,q.r*.985,0,TAU);ctx.clip();fill(()=>{ctx.beginPath();ctx.arc(q.x,q.y,l,0,TAU);ctx.fill()});for(let j=0;j<26;j++){const a=j*2.39996,d=q.r*.93*Math.sqrt((j+.5)/26),o={x:q.ox+Math.cos(a)*d,y:q.oy+Math.sin(a)*d,k:j+z.id};if(near(o))pts.push(o)}}
   else{const C=V.course(map);if(!C){ctx.restore();continue}const[from,to]=C.parts[q.k],lo=Math.max(from,q.s-Math.min(l,q.back??1e9)),hi=Math.min(to,q.s+Math.min(l,q.fore??1e9)),cut=C.cuts[q.k];
    // 水边是直线：越过它的部分裁掉
@@ -107,7 +107,7 @@ function flow(ctx,z,T,fill,deco,edge){const left=z.until-T;if(z.done||left<=0||!
    // 两岸亮边：靠它看清哪里算水面
    ctx.strokeStyle=rgba(edge,.75);ctx.lineWidth=5;for(const side of[-1,1]){ctx.beginPath();for(let s=lo,i=0;s<=hi;s+=90,i++){const o=V.onRiver(map,s),n=V.onRiver(map,s+6),b=V.onRiver(map,s-6),a=Math.atan2(n.y-b.y,n.x-b.x)+Math.PI/2;ctx[i?'lineTo':'moveTo'](o.x+Math.cos(a)*C.half*.985*side,o.y+Math.sin(a)*C.half*.985*side)}ctx.stroke()}if(cut){const e=C.half*.985/Math.cos(map.riverSkew||0);ctx.beginPath();ctx.moveTo(cut.x-cut.ny*e-cut.nx*4,cut.y+cut.nx*e-cut.ny*4);ctx.lineTo(cut.x+cut.ny*e-cut.nx*4,cut.y-cut.nx*e-cut.ny*4);ctx.stroke()}
    for(let s=Math.ceil(lo/62);s<=Math.floor(hi/62);s++){const o=V.onRiver(map,s*62),n=V.onRiver(map,s*62+8),a=Math.atan2(n.y-o.y,n.x-o.x)+Math.PI/2,w=C.half*.92*Math.sin(s*2.17+s*s*.61);const v={x:o.x+Math.cos(a)*w,y:o.y+Math.sin(a)*w,k:s};if(near(v)&&V.beyond(C,q.k,v)<0)pts.push(v)}}
-  deco(pts,fade);if(f<z.reach){ctx.globalAlpha=fade*.8;if(q.r)circle(ctx,q.x,q.y,l-6,null,rgba(edge,.9),10);else{
+  deco(pts,fade);if(gone<room){ctx.globalAlpha=fade*.8;if(q.r)circle(ctx,q.x,q.y,l-6,null,rgba(edge,.9),10);else{
    // 最前沿那圈只画在水里的部分，不画到岸上
    ctx.strokeStyle=rgba(edge,.9);ctx.lineWidth=10;ctx.beginPath();let pen=false;for(let j=0;j<=72;j++){const a=j*TAU/72,o={x:q.x+Math.cos(a)*(l-6),y:q.y+Math.sin(a)*(l-6)},A=V.along(map,o,q.k),wet=A?.wet;if(wet)ctx[pen?'lineTo':'moveTo'](o.x,o.y);pen=wet}ctx.stroke()}}ctx.restore()}}
 const zone={
@@ -130,10 +130,10 @@ const zone={
   for(let j=0;j<3;j++){const q=Math.floor(T*11+j*3),b=q*2.1+j*2,s=.5;volt(ctx,Math.cos(b)*r*.96,Math.sin(b)*r*.96,Math.cos(b+s)*r*.96,Math.sin(b+s)*r*.96,1.7,q+j,.75,8)}
   ctx.save();ctx.translate(0,-r*.5);for(let i=0;i<13;i++){const b=i*TAU/13+T*(i%2?.22:-.16),d=r*(i%3===0?.22:.62),x=Math.cos(b)*d*k,y=Math.sin(b)*d*.42*k,q=r*(.2+.07*(i%3))*k;circle(ctx,x,y,q,i%2?`rgba(74,92,122,${.2+.04*flick})`:`rgba(120,140,172,${.17+.07*flick})`)}if(flick>.62)glowDisk(ctx,r*.3*Math.sin(T*3),0,r*.5,'#bfe2ff',.3);ctx.restore()}
 };
-// 正被带电的水电着：身上窜电弧，脚下几格表示再吃几下就会眩晕；站在冰面上：脚边结霜
-function shocked(ctx,t,T,m){const H=m.v22?.HERO?.hydroaero;if(!H?.casters)return;let b=null,cold=false;for(const u of H.casters()){const s=u.v22State;if(s?.shocks?.[t.id])b=s.shocks[t.id];if(s?.chills?.[t.id])cold=true}if(!b&&!cold)return;const R=t.radius||22;ctx.save();ctx.translate(t.x,t.y);
+// 正被带电的水电着：身上窜电弧，脚下几格表示再吃几下就会眩晕；站在冰面上：脚边结霜。身上带着电 / 霜时是同样的电弧 / 霜，只是没有格子
+function shocked(ctx,t,T,m){const H=m.v22?.HERO?.hydroaero;if(!H?.casters)return;let b=null,cold=false;for(const u of H.casters()){const s=u.v22State;if(s?.shocks?.[t.id])b=s.shocks[t.id];if(s?.chills?.[t.id])cold=true}const own=t.statuses?.size?m.core.statuses(t,'HYDRO_MARK'):[];if(own.some(s=>s.tag==='ice'))cold=true;const live=own.some(s=>s.tag==='volt');if(!b&&!cold&&!live)return;const R=t.radius||22;ctx.save();ctx.translate(t.x,t.y);
  if(cold)for(let j=0;j<7;j++){const a=j*TAU/7+.3,x=Math.cos(a)*(R+3),y=Math.sin(a)*(R+3)*.62+6;poly(ctx,[[x-4,y+3],[x+Math.cos(a)*5,y-12-5*(j%2)],[x+4,y+3]],j%2?FOAM:'#a6e2f8','rgba(40,120,160,.65)',1.2)}
- if(b){const q=Math.floor(T*18),n=GAME_CONFIG.heroParams.hydroaero.P.volt_hits;for(let j=0;j<2;j++){const a=q*1.3+j*Math.PI;volt(ctx,Math.cos(a)*(R+2),Math.sin(a)*(R+2),Math.cos(a+1)*(R+7),Math.sin(a+1)*(R+7),1.7,q+j*5,.9,7)}for(let j=0;j<n;j++)circle(ctx,(j-(n-1)/2)*12,R+14,4.2,j<b.n?VOLT:'rgba(20,34,60,.75)',j<b.n?'#ffffff':rgba(VOLT,.8),1.4)}
+ if(b||live){const q=Math.floor(T*18),n=b?GAME_CONFIG.heroParams.hydroaero.P.volt_hits:0;for(let j=0;j<2;j++){const a=q*1.3+j*Math.PI;volt(ctx,Math.cos(a)*(R+2),Math.sin(a)*(R+2),Math.cos(a+1)*(R+7),Math.sin(a+1)*(R+7),1.7,q+j*5,.9,7)}for(let j=0;j<n;j++)circle(ctx,(j-(n-1)/2)*12,R+14,4.2,j<b.n?VOLT:'rgba(20,34,60,.75)',j<b.n?'#ffffff':rgba(VOLT,.8),1.4)}
  ctx.restore()}
 // 目标身上：潮湿的水滴和倒计时；能触发控制时水滴是亮的，保护期内变成空心。冰冻和电晕各有一层罩子
 function marks(ctx,t,T,viewer,m){const core=m.core;shocked(ctx,t,T,m);if(!t.statuses?.size)return;const wet=core.statuses(t,'HYDRO_WET')[0],lock=core.statuses(t,'STUN').find(s=>s.tag==='hydro-ice'||s.tag==='hydro-volt');if(!wet&&!lock)return;const R=t.radius||22;ctx.save();ctx.translate(t.x,t.y);
