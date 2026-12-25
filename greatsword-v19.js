@@ -70,14 +70,15 @@ window.installGreatSword=function(m,env){
  function endCombo(u,reason){let s=S(u);if(!s.combo&&!s.comboActive)return;s.combo=null;s.comboActive=false;s.crossUntil=0;setQCooldown(u,reason==='q1-interrupt'?P.Q.interrupt_cooldown:qCooldown(u))}
 
  // ---------- 蓄力 ----------
+ // nextStage 是连招编号。时停只应推迟窗口起止时间，不能平移编号。
  function startCharge(u,stage){let s=S(u);s.charging={stage,start:now(),bank:0,paused:false,angle:u.angle||0,aim:u.angle||0,discount:s.discount,released:false,event:null};s.discount=0;s.combo=null;s.comboActive=true;s.quickUntil=0;s.followUntil=0;u.dest=null;return true}
  function canStartQ1(u){return alive(u)&&(u.skillRanks?.[0]||0)>0&&m.abilityCooldownRemaining(u,0)<=0&&!core.hardLocked?.(u)&&!(u.silence>0)}
  function qPress(u){let s=S(u);if(!alive(u)||s.r||s.offset&&!s.offset.success||s.guard)return false;if(s.offset?.success)s.offset=null;
   if(s.charging)return true;
   let swing=s.swing;if(swing||s.tackle){let end=swing?swing.end:s.tackle.end;if(s.tackle?.resume)return true;if(end-now()<=P.P.input_buffer+eps){if(!s.bufferQ)s.bufferQ={at:now(),released:false,event:null};return true}return false}
   if(now()<s.crossUntil)return startCross(u);
-  if(s.combo&&now()<=s.combo.until+eps)return startCharge(u,s.combo.next);
-  if(now()<s.quickUntil||now()<s.followUntil){if(s.combo)return startCharge(u,s.combo.next);if(canStartQ1(u))return startCharge(u,1)}
+  if(s.combo&&now()<=s.combo.until+eps)return startCharge(u,s.combo.nextStage);
+  if(now()<s.quickUntil||now()<s.followUntil){if(s.combo)return startCharge(u,s.combo.nextStage);if(canStartQ1(u))return startCharge(u,1)}
   if(canStartQ1(u))return startCharge(u,1);return false}
  function qRelease(u,point){let s=S(u),c=s.charging,a=point?Math.atan2(point.y-u.y,point.x-u.x):null;
   if(c){if(!c.released){c.released=true;c.event=event(u,0);if(a!=null&&Math.hypot(point.x-u.x,point.y-u.y)>5)c.aim=a}return true}
@@ -114,9 +115,9 @@ window.installGreatSword=function(m,env){
   fx(u,'slash',u,{angle:sw.angle,range:sw.range,width:sw.width,kind:sw.kind,level:sw.level||0,power:!!(h.power&&sw.heroFirst),life:.35});return any}
  function tickSwing(u){let s=S(u),sw=s.swing;if(!sw)return;for(let h of sw.hits)if(!h.done&&now()+eps>=h.at){h.done=true;resolveHit(u,sw,h)}if(now()+eps<sw.end)return;s.swing=null;finishSwing(u,sw)}
  function finishSwing(u,sw){let s=S(u);
-  if(sw.kind==='Q'){if(sw.stage<3)s.combo={start:now(),next:sw.stage+1,until:now()+P['Q'+sw.stage].input_window};else endCombo(u,'q3')}
-  else if(sw.kind==='CROSS')s.combo={start:now(),next:2,until:now()+P.W.cross_to_q_window};
-  else if(sw.kind==='FOCUS'){if(s.focusHit)s.combo={start:now(),next:3,until:now()+P.FOCUS.q3_window};s.focusHit=false}
+  if(sw.kind==='Q'){if(sw.stage<3)s.combo={start:now(),nextStage:sw.stage+1,until:now()+P['Q'+sw.stage].input_window};else endCombo(u,'q3')}
+  else if(sw.kind==='CROSS')s.combo={start:now(),nextStage:2,until:now()+P.W.cross_to_q_window};
+  else if(sw.kind==='FOCUS'){if(s.focusHit)s.combo={start:now(),nextStage:3,until:now()+P.FOCUS.q3_window};s.focusHit=false}
   let b=s.bufferQ;s.bufferQ=null;if(b&&(sw.kind!=='R')){if(qPress(u)&&s.charging&&b.released){s.charging.released=true;s.charging.event=event(u,0);if(b.aim!=null)s.charging.aim=b.aim}}}
 
  // ---------- E 肩撞 ----------
@@ -149,7 +150,7 @@ window.installGreatSword=function(m,env){
   s.swing={start:now(),kind:'R',angle:r.angle,range:g.attack_range,width:g.attack_width,base,hits:[{at:now()+g.impact,idx:'r'}],end:now()+g.impact+g.recovery,event:r.event};fx(u,'r-drop',u,{angle:r.angle,life:.6})}
 
  // ---------- 格挡 / 弱点 ----------
- function guardStart(u){let s=S(u);if(!alive(u)||s.swing||s.tackle||s.offset||s.r||s.guard||core.hardLocked?.(u))return false;if((u.mp||0)<P.GUARD.mana_per_hit)return false;if(s.charging){let st=s.charging.stage;s.charging=null;s.combo={start:now(),next:st,until:now()+1}}s.guard={start:now(),perfectUsed:false};u.dest=null;return true}
+ function guardStart(u){let s=S(u);if(!alive(u)||s.swing||s.tackle||s.offset||s.r||s.guard||core.hardLocked?.(u))return false;if((u.mp||0)<P.GUARD.mana_per_hit)return false;if(s.charging){let st=s.charging.stage;s.charging=null;s.combo={start:now(),nextStage:st,until:now()+1}}s.guard={start:now(),perfectUsed:false};u.dest=null;return true}
  function guardEnd(u){S(u).guard=null}
  function focusToggle(u){let s=S(u);s.focusOn=!s.focusOn;return s.focusOn}
  function focusStrike(u){let s=S(u),g=P.FOCUS;if(!alive(u)||!s.focusOn||busy(u)||s.charging||now()<s.strikeReadyAt||(u.mp||0)<g.strike_mana||core.hardLocked?.(u)||u.silence>0||(u.skillRanks?.[0]||0)<1)return false;u.mp-=g.strike_mana;s.strikeReadyAt=now()+g.strike_cooldown;
@@ -207,11 +208,11 @@ window.installGreatSword=function(m,env){
     else if(v.kind==='perfect'||v.kind==='precise'){ctx.beginPath();ctx.arc(v.x,v.y,40+50*k,0,Math.PI*2);ctx.strokeStyle=v.kind==='perfect'?'#fff6d8':'#ffd15a';ctx.lineWidth=6;ctx.stroke()}
     else if(v.kind==='tackle'){sector(ctx,v.x,v.y,v.angle,P.E.hit_radius,P.E.hit_arc_deg,'#ffd15a22','#ffd15a88',2)}
     ctx.restore()}}}
- function aim(ctx,u,i,point){let a=Math.atan2(point.y-u.y,point.x-u.x),s=S(u);if(i===0){let st=s.combo?.next||1,g=P['Q'+st];rect(ctx,u.x,u.y,a,g.attack_range,g.attack_width,'#ffd15a22','#ffd15a',2);return true}
+ function aim(ctx,u,i,point){let a=Math.atan2(point.y-u.y,point.x-u.x),s=S(u);if(i===0){let st=s.combo?.nextStage||1,g=P['Q'+st];rect(ctx,u.x,u.y,a,g.attack_range,g.attack_width,'#ffd15a22','#ffd15a',2);return true}
   if(i===1){sector(ctx,u.x,u.y,a,140,P.W.offset_arc_deg,'#ffb34722','#ffcf8a',2);rect(ctx,u.x,u.y,a,P.W.attack_range,P.W.attack_width,null,'#ffcf8a88',2);return true}
   if(i===2){sector(ctx,u.x+Math.cos(a)*P.E.dash_distance,u.y+Math.sin(a)*P.E.dash_distance,a,P.E.hit_radius,P.E.hit_arc_deg,'#ffd15a22','#ffd15a',2);return true}
   if(i===3){rect(ctx,u.x,u.y,a,P.R.attack_range,P.R.attack_width,'#ffe08a22','#ffe08a',2);return true}return false}
- function qIcon(u){let s=S(u);if(now()<s.crossUntil)return '十';let st=s.charging?.stage||s.combo?.next||1;return ['斩','强','真'][st-1]}
+ function qIcon(u){let s=S(u);if(now()<s.crossUntil)return '十';let st=s.charging?.stage||s.combo?.nextStage||1;return ['斩','强','真'][st-1]}
 
  // ---------- 人机 ----------
  function bot(u,t){let s=S(u);if(!t)return busy(u)||!!s.charging;let d=dist(u,t),ready=i=>u.skillRanks[i]&&m.abilityCooldownRemaining(u,i)<=0&&(u.mp??999)>=(i===1?P.W.mana:i===2?P.E.mana:P.R.mana);steer(u,t);
@@ -220,7 +221,7 @@ window.installGreatSword=function(m,env){
   if(champ(t)&&ready(3)&&d<=P.R.attack_range*.8&&t.hp/t.maxHp<.6)return m.requestCast(u,3,{x:t.x,y:t.y,target:t});
   if(champ(t)&&ready(1)&&d<=220&&now()-(u.lastHit||-9)<.8&&Math.random()<.5)return m.requestCast(u,1,{x:t.x,y:t.y,target:t});
   if(now()<s.crossUntil){u.angle=Math.atan2(t.y-u.y,t.x-u.x);return qPress(u)}
-  let stage=s.combo?.next||1;if(d<=P['Q'+stage].attack_range*.9&&(s.combo||m.abilityCooldownRemaining(u,0)<=0&&u.skillRanks[0])){s.botLevel=d<150?2:1+Math.floor(Math.random()*3);u.angle=Math.atan2(t.y-u.y,t.x-u.x);return qPress(u)}
+  let stage=s.combo?.nextStage||1;if(d<=P['Q'+stage].attack_range*.9&&(s.combo||m.abilityCooldownRemaining(u,0)<=0&&u.skillRanks[0])){s.botLevel=d<150?2:1+Math.floor(Math.random()*3);u.angle=Math.atan2(t.y-u.y,t.x-u.x);return qPress(u)}
   if(ready(2)&&s.combo&&d<=P['Q'+stage].attack_range+60)return m.requestCast(u,2,{x:t.x,y:t.y,target:t});return false}
 
  // ---------- 额外输入（G 格挡 / V 弱点锁定 / T 弱点突刺，及触屏按钮） ----------
