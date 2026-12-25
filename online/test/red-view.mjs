@@ -19,8 +19,10 @@ function side(team,hero){let clock=0,seed=20261225;Math.random=()=>(seed=seed*48
  const match=createMatch({mode,roster,seed:5,now:()=>clock*1000}),info=match.connect('me'),g=match.host.g,mid=g.C.world/2,me=g.units.find(u=>u.id===info.unitId),sent=[];
  // 其他英雄当木桩：站在固定位置，不出手
  g.units=g.units.filter(u=>['hero','tower','nexus','inhibitor'].includes(u.type));const step=g.updateHero;g.updateHero=(u,dt)=>{if(u===me)step(u,dt)};
+ // 水雷法的水面效果只在河里有，中路是干地：这名英雄整组人搬到河里打
+ const [ox,oy]={hydroaero:[-2337,-1705]}[hero]||[0,0];
  const mine=[[0,0],[-250,150],[-300,-100],[-900,300],[-1200,900]],theirs=[[250,-150],[420,-300],[300,60],[-60,-380],[600,-500]];
- for(const u of g.units)if(u.type==='hero'){for(let i=0;i<17;i++)g.gainXp(u,u.level*120+5000);const [x,y]=(u.team===team?mine:theirs)[ROLES.indexOf(u.role)];Object.assign(u,{x:mid+s*x,y:mid+s*y,angle:team?Math.PI:0})}
+ for(const u of g.units)if(u.type==='hero'){for(let i=0;i<17;i++)g.gainXp(u,u.level*120+5000);const [x,y]=(u.team===team?mine:theirs)[ROLES.indexOf(u.role)];Object.assign(u,{x:mid+s*(x+ox),y:mid+s*(y+oy),angle:team?Math.PI:0})}
  me.items=ACTIVE.slice();g.recalc(me);for(let i=0;i<4;i++)while(g.canLearn(me,i))g.learn(me,i);for(const u of g.units)if(u.type==='hero')u.hp=u.maxHp;
  // 雪峰的弱点朝哪边是按地图方向随机的：这里固定下来，两遍才可比
  if(hero==='xuefeng'){const vitals=g.mechanics.xuefeng.state(me).vitals,set=vitals.set;vitals.clear();vitals.set=(id,v)=>{v.direction=(ROLES.indexOf(g.units.find(u=>u.id===id).role)+(team?2:0))%4;return set.call(vitals,id,v)}}

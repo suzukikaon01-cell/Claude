@@ -145,7 +145,9 @@
    [6930,10470,250,360,8],[8900,10760,250,420,-8],[8400,11720,460,230,-12],[5610,11570,430,230,-26],[7000,12200,440,220,14],[10530,12060,420,230,-35],[9400,13090,240,380,-28]
  ].map(([x,y,w,h,a])=>[x/6.25,y/6.25,w/6.25,h/6.25,a]);
  const brush=bushes.concat(bushes.map(([x,y,w,h,a])=>[2400-x,2400-y,w,h,a]));
- C.map={name:'裂境峡谷 · 端游布局',bases:bases.map(point),paths,river:river.map(point),campLayout:camps,riverWidth:150*s,walls,pits,camps:[],clearings:clearings.concat(mirror(clearings)).map(point),trails:trails.concat(trails.map(mirror)).map(p=>p.map(point)),bushes:brush.map(([x,y,w,h,degrees],id)=>({id,...point([x,y]),w:w*s,h:h*s,degrees}))};
+ // 河道在中路断开：石板路和它两边到河边草丛为止都是干地，水从草丛那里才开始。数值是沿河中线的路程（起、止），两段河的端头各是一个半圆
+ const riverLine=river.map(point),riverLength=riverLine.slice(1).reduce((v,p,i)=>v+Math.hypot(p.x-riverLine[i].x,p.y-riverLine[i].y),0),RIVER_DRY=[riverLength/2-1900,riverLength/2+1900];
+ C.map={name:'裂境峡谷 · 端游布局',bases:bases.map(point),paths,river:river.map(point),riverDry:RIVER_DRY,campLayout:camps,riverWidth:150*s,walls,pits,camps:[],clearings:clearings.concat(mirror(clearings)).map(point),trails:trails.concat(trails.map(mirror)).map(p=>p.map(point)),bushes:brush.map(([x,y,w,h,degrees],id)=>({id,...point([x,y]),w:w*s,h:h*s,degrees}))};
  C.map.wallContains=(w,x,y,r=0)=>{let dx=x-w.x,dy=y-w.y,c=Math.cos(w.angle||0),sn=Math.sin(w.angle||0);return Math.abs(dx*c+dy*sn)<w.w/2+r&&Math.abs(-dx*sn+dy*c)<w.h/2+r};
  // Spatial bins accelerate terrain checks without changing collision geometry.
  const originalWalls=walls,cells=new Map,cellSize=400;

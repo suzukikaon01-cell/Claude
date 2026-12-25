@@ -40,17 +40,25 @@ window.createRiftGround=function(C){
  for(const p of M.clearings||[]){
    let [x,y]=xy(p);haze(x,y,122,'#918a5a');haze(x,y,75,'#786648df');
  }
+ // 河道的水面分段：riverDry 之间没有水
+ const course=M.river?.length?line(M.river):[],[dry0,dry1]=(M.riverDry||[Infinity,-Infinity]).map(v=>v*k),dry=s=>s>dry0&&s<dry1,waters=[],beds=[];
+ {const part=(from,to)=>{const out=[];let s=0;between(course,(x,y,d,u,v)=>{const a=Math.max(from,s),b=Math.min(to,s+d);if(b>a){if(!out.length)out.push([x+u*(a-s),y+v*(a-s)]);out.push([x+u*(b-s),y+v*(b-s)])}s+=d});return out};if(M.riverDry){waters.push(part(0,dry0),part(dry1,1e9));beds.push(part(dry0,dry1))}else if(course.length)waters.push(course)}
  // Banks taper into the river rather than ending in a hard strip of blue.
  if(M.river?.length){
    let river=line(M.river),w=M.riverWidth*k;
-   poly(river);for(let j=9;j>=0;j--)stroke(w-24+j*9,'#172f343c');
+   // 中路一段是干河床：只铺一层浅沙土，水分成两段各画各的
+   for(const p of beds){poly(p);for(let j=6;j>=0;j--)stroke(w*.3+j*11,'#a3946112')}
+   for(const p of waters){poly(p);for(let j=9;j>=0;j--)stroke(w-24+j*9,'#172f343c');
    for(let j=8;j>=0;j--)stroke(w-55+j*9,'#2d868956');
-   for(let j=9;j>=0;j--)stroke(w*.06+j*w*.091,'#10395469');
+   for(let j=9;j>=0;j--)stroke(w*.06+j*w*.091,'#10395469');}
+   let past=0;
    between(river,(x,y,d,u,v)=>{
+     const s0=past;past+=d;
      for(let i=0;i<d*.89;i++){
        const f=d*r(),side=r()>.5?1:-1,b=(r()>.7?Math.pow(r(),.18):r())*w*.48*side,
         a=x+u*f-v*b,h=y+v*f+u*b,m=3+r()*18;
-       poly([[a,h],[a+m*.6,h+1],[a+m,h-r()*1.6]]);
+       const wet=!dry(s0+f),edge=h-r()*1.6;poly([[a,h],[a+m*.6,h+1],[a+m,edge]]);
+       if(!wet){r();if(Math.abs(b)>w*.418){r();r()}continue}
        stroke(.55+r()*.9,Math.abs(b)>w*.35?'#8edbc256':'#86d9df33');
        if(Math.abs(b)>w*.418)circle(a+4*side,h,1+r()*3,pick(['#45645a','#5d7d67','#2a5859']));
      }
@@ -118,7 +126,8 @@ window.createRiftGround=function(C){
    haze(x,y,d*.5,a+'44');
  }
  // Lilies, shoreline foam and gravel near the sheltered river bends.
- if(M.river?.length)between(line(M.river),(x,y,d,u,v)=>{
+ let past=0;if(M.river?.length)between(line(M.river),(x,y,d,u,v)=>{
+   const s0=past;past+=d;
    for(let i=0;i<d/8;i++){
      let t=r()*d,b=(r()<.5?-1:1)*(M.riverWidth*k*.51+r()*14-6),X=x+u*t-v*b,Y=y+v*t+u*b;
      if(Math.abs(X+Y-2400)<113)continue;
@@ -127,7 +136,7 @@ window.createRiftGround=function(C){
        let a=2+r()*4;circle(X,Y,a,'#264347');circle(X-.5,Y-1,a*.86,pick(['#677b6c','#566864','#50625e']));
        circle(X-.5,Y-1,a*.74,'#9cafa2',.74,3.5,5.7);
      }else for(let j=0;j<4;j++){
-       let dx=r()*12,dy=r()*12;circle(X+dx,Y+dy,2+r()*2,'#618948',0,1,6.5);
+       let dx=r()*12,dy=r()*12,q=2+r()*2;if(dry(s0+t))continue;circle(X+dx,Y+dy,q,'#618948',0,1,6.5);
        if(!j)circle(X+dx+1,Y+dy,1.7,'#dfb5da');
      }
    }
