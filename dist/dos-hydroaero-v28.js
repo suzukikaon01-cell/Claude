@@ -2,7 +2,7 @@
  * 原作规则：下雨让人潮湿；潮湿时受到寒冷变成冰冻，潮湿时受到感电变成眩晕；电会沿着水传开。
  *   被动 潮湿：水系和冰系技能让敌人潮湿。潮湿的敌人再吃冰会冻住，再吃雷会电晕，电流还会跳向附近其他潮湿的敌人。
  *        同一目标被冻住或电晕后几秒内不会再吃这两种硬控，只会减速。
- *   水面：祈雨会积水，河道本身也是水（中路石板路到两侧草丛之间没有水，上下两段河不相通）。雷打在水面上，整片连着的水都会带电；冰打在水面上，整片连着的水都会结冰。
+ *   水面：祈雨会积水，河道本身也是水（中路石板路到两侧河口草丛之间没有水，上下两段河不相通）。雷打在水面上，整片连着的水都会带电；冰打在水面上，整片连着的水都会结冰。
  *        带电的水按固定间隔电人，同一个人吃满几下就眩晕；冰面持续冻伤并减速，残血的英雄踏上去会被冻住（一片冰面只能冻一次）。
  *        结了冰的地方不导电，电流也过不去。水从落点往外一段一段地变，走得比人快，但看得见、来得及躲。
  *   Q 连锁闪电（雷）  W 祈雨（水）  E 冰扇（冰）  R 闪电风暴（雷）
@@ -21,13 +21,15 @@ hydroaero:{name:'水雷法',title:'唤雨引雷者',role:'远程控制法师',ki
  passive:['潮湿与水面','淋湿的敌人再吃冰会冻住，再吃雷会电晕。水面能被冻住，也能带电。'],
  skills:[['连锁闪电','电','direction',{range:'range',width:'width',windup:.25}],['祈雨','雨','area',{range:'range',radius:'radius',windup:.25}],['冰扇','冰','direction',{range:'range',width:'width',windup:.25}],['闪电风暴','暴','area',{range:'range',radius:'radius',windup:.4}]],dashes:[]}
 };
-/* 河道：把中线拉直成一条路程轴，算“在哪一段河里、走到哪里、离中线多远”。中路那段（map.riverDry）没有水，把河分成互不相连的两段，端头是半圆。
+/* 河道：把中线拉直成一条路程轴，算“在哪一段河里、走到哪里、离中线多远”。中路那段没有水，把河分成互不相连的两段，水边是和河口草丛平行的直线（riverCut）。
  * 结算和画面用同一套。河道数组换了（联机红方会把地图转过来）就重算 */
 const beds=new WeakMap;
-const course=map=>{const r=map?.river;if(!(r?.length>1)||!(map.riverWidth>0))return null;let b=beds.get(r);if(!b){const s=[0];for(let i=1;i<r.length;i++)s.push(s[i-1]+Math.hypot(r[i].x-r[i-1].x,r[i].y-r[i-1].y));const len=s.at(-1),d=map.riverDry;beds.set(r,b={r,s,len,parts:d?[[0,d[0]],[d[1],len]]:[[0,len]]})}b.half=map.riverWidth/2;return b};
-const along=(map,p,only)=>{const b=course(map);if(!b)return null;let off=Infinity,s=0,part=0;for(let k=0;k<b.parts.length;k++){if(only!==undefined&&k!==only)continue;const[from,to]=b.parts[k];for(let i=1;i<b.r.length;i++){const s0=b.s[i-1],l=b.s[i]-s0;if(s0>=to||b.s[i]<=from)continue;const o=b.r[i-1],q=b.r[i],dx=q.x-o.x,dy=q.y-o.y,f=Math.max(0,(from-s0)/l,Math.min(1,(to-s0)/l,((p.x-o.x)*dx+(p.y-o.y)*dy)/(l*l||1))),d=Math.hypot(p.x-o.x-dx*f,p.y-o.y-dy*f);if(d<off){off=d;s=s0+l*f;part=k}}}return{s,off,part,half:b.half}};
+const course=map=>{const r=map?.river;if(!(r?.length>1)||!(map.riverWidth>0))return null;let b=beds.get(r);if(!b){const s=[0];for(let i=1;i<r.length;i++)s.push(s[i-1]+Math.hypot(r[i].x-r[i-1].x,r[i].y-r[i-1].y));const len=s.at(-1),d=map.riverDry,cuts=window.riverCut?.(map)||[],e=map.riverWidth/2*Math.abs(Math.tan(map.riverSkew||0));beds.set(r,b=cuts.length?{r,s,len,cuts,parts:[[0,d[0]+e],[d[1]-e,len]],core:[[0,d[0]],[d[1],len]]}:{r,s,len,cuts,parts:[[0,len]],core:[[0,len]]})}b.half=map.riverWidth/2;return b};
+/** 越过水边多少（负数在有水的一侧） */
+const beyond=(b,k,p)=>{const c=b.cuts[k];return c?(p.x-c.x)*c.nx+(p.y-c.y)*c.ny:-1};
+const along=(map,p,only)=>{const b=course(map);if(!b)return null;let off=Infinity,s=0,part=0;for(let k=0;k<b.parts.length;k++){if(only!==undefined&&k!==only)continue;const[from,to]=b.parts[k];for(let i=1;i<b.r.length;i++){const s0=b.s[i-1],l=b.s[i]-s0;if(s0>=to||b.s[i]<=from)continue;const o=b.r[i-1],q=b.r[i],dx=q.x-o.x,dy=q.y-o.y,f=Math.max(0,(from-s0)/l,Math.min(1,(to-s0)/l,((p.x-o.x)*dx+(p.y-o.y)*dy)/(l*l||1))),d=Math.hypot(p.x-o.x-dx*f,p.y-o.y-dy*f);if(d<off){off=d;s=s0+l*f;part=k}}}return{s,off,part,half:b.half,wet:off<=b.half&&beyond(b,part,p)<=0}};
 const onRiver=(map,s)=>{const b=course(map);s=Math.max(0,Math.min(b.len,s));let i=1;while(i<b.s.length-1&&b.s[i]<s)i++;const f=(s-b.s[i-1])/(b.s[i]-b.s[i-1]||1),o=b.r[i-1],q=b.r[i];return{x:o.x+(q.x-o.x)*f,y:o.y+(q.y-o.y)*f}};
-window.HydroaeroV28={course,along,onRiver};
+window.HydroaeroV28={course,along,onRiver,beyond};
 (window.HERO_PACKS_V22??=[]).push({id:'dos-hydroaero',def:DEF,kits(K){
  const {m,C,core,now,units,EPS,HERO,alive,dist,ang,wrap,polar,at,lvl,S,foe,foes,hero,power,fx,anim,strike,once,zone,drop,proj}=K;
  // 缚链者借走大招时 u.hero 也会变成水雷法，参数一律直接读这份表
@@ -57,21 +59,23 @@ window.HydroaeroV28={course,along,onRiver};
   // 这片水面效果在 p 点铺到了没有；front 是电流 / 冰霜已经走过的路程
   covers(z,p,front=(now()-z.start)*PP().P.flow){const lim=Math.min(front,z.reach),T=now();let A;for(const q of z.seeds){if(!q.on&&front<Infinity||q.d>lim)continue;const left=lim-q.d;if(dist(p,q)>left)continue;
     if(q.r){if(Math.hypot(p.x-q.ox,p.y-q.oy)<=q.r&&!(z.kind==='volt'&&T>=q.e))return true;continue}
-    A??=along(C.map,p);if(!A||A.off>A.half||A.part!==q.k)continue;const ds=A.s-q.s;if(Math.abs(ds)<=Math.min(left,(ds<0?q.a:q.b)??Infinity))return true}return false},
+    A??=along(C.map,p);if(!A?.wet||A.part!==q.k)continue;const ds=A.s-q.s;if(Math.abs(ds)<=Math.min(left,(ds<0?q.back:q.fore)??Infinity))return true}return false},
   frozen(p,skip){for(const v of this.casters())for(const z of v.v22State.zones)if(z.kind==='ice'&&!z.done&&z!==skip&&this.covers(z,p))return true;return false},
   // p 点是不是没结冰的水面
-  water(p){if(!this.puddles().some(w=>dist(w,p)<=w.r)){const A=along(C.map,p);if(!A||A.off>A.half)return false}return!this.frozen(p)},
+  water(p){if(!this.puddles().some(w=>dist(w,p)<=w.r)){if(!along(C.map,p)?.wet)return false}return!this.frozen(p)},
   // 两片水相接的地方
-  joint(a,b){if(!a.r)[a,b]=[b,a];if(!a.r)return null;let gap,to,reach;if(b.r){gap=dist(a,b);to=b;reach=b.r}else{const A=along(C.map,a,b.k);gap=A.off;to=onRiver(C.map,A.s);reach=A.half}if(gap>=a.r+reach)return null;const l=(Math.max(0,gap-reach)+Math.min(gap,a.r))/2;return gap<1?{x:a.x,y:a.y}:{x:a.x+(to.x-a.x)*l/gap,y:a.y+(to.y-a.y)*l/gap}},
+  joint(a,b){if(!a.r)[a,b]=[b,a];if(!a.r)return null;let gap,to,reach;if(b.r){gap=dist(a,b);to=b;reach=b.r}else{const R=course(C.map),A=along(C.map,a,b.k),[lo,hi]=R.core[b.k];if(A.off>=a.r+A.half)return null;to=onRiver(C.map,Math.max(lo,Math.min(hi,A.s)));gap=dist(a,to);
+    // 从河心朝水洼走，走到水边为止
+    reach=0;for(let l=0;l<=gap;l+=8){if(!along(C.map,{x:to.x+(a.x-to.x)*l/(gap||1),y:to.y+(a.y-to.y)*l/(gap||1)},b.k).wet)break;reach=l}if(reach+8>gap)reach=gap}if(gap>=a.r+reach)return null;const l=(Math.max(0,gap-reach)+Math.min(gap,a.r))/2;return gap<1?{x:a.x,y:a.y}:{x:a.x+(to.x-a.x)*l/gap,y:a.y+(to.y-a.y)*l/gap}},
   // 雷或冰落在水面上：从落点开始，顺着连在一起的水洼和河道往外传
   flood(u,kind,p,e){if(lent(u)||!this.water(p))return null;const q=PP().P,T=now(),time=kind==='volt'?q.volt_time:q.ice_time;
    for(const z of open(u,kind))if((kind==='volt'||z.event===e)&&this.covers(z,p,Infinity)){if(kind==='volt')z.until=Math.max(z.until,T+time);return z}
-   const A=along(C.map,p),bodies=[...this.puddles(),...(course(C.map)?.parts||[]).map((_,k)=>({k}))],seen=new Set,seeds=[],todo=bodies.filter(b=>b.r?dist(b,p)<=b.r:A.off<=A.half&&A.part===b.k).map(b=>({b,x:p.x,y:p.y,d:0,up:-1}));
+   const A=along(C.map,p),bodies=[...this.puddles(),...(course(C.map)?.parts||[]).map((_,k)=>({k}))],seen=new Set,seeds=[],todo=bodies.filter(b=>b.r?dist(b,p)<=b.r:A.wet&&A.part===b.k).map(b=>({b,x:p.x,y:p.y,d:0,up:-1}));
    while(todo.length){todo.sort((x,y)=>x.d-y.d);const o=todo.shift();if(seen.has(o.b))continue;seen.add(o.b);const n=seeds.push({x:o.x,y:o.y,d:o.d,...(o.up<0?{on:1}:{up:o.up}),...(o.b.r?{ox:o.b.x,oy:o.b.y,r:o.b.r,e:o.b.until}:{k:o.b.k,s:along(C.map,o,o.b.k).s})})-1;
     for(const b of bodies){if(seen.has(b))continue;const c=this.joint(o.b,b),d=c&&o.d+dist(o,c);if(c&&d<q.reach)todo.push({b,...c,d,up:n})}}
    fx(u,{kind:kind==='volt'?'surge':'glaze',x:p.x,y:p.y,r:90,life:.5});return zone(u,{kind,x:p.x,y:p.y,reach:q.reach,seeds,until:T+time,event:e})},
   // 往前走一步：流进新水面之前看入口有没有结冰；河道里前方结了冰就停在那里
-  flow(z){const p=PP().P,f=Math.min((now()-z.start)*p.flow,z.reach);for(const q of z.seeds){if(q.on===undefined){if(f<q.d)continue;q.on=this.covers(z,q)&&!this.frozen(q,z)?1:0}if(!q.on||q.r||f>=z.reach)continue;const l=f-q.d;if(q.a===undefined&&this.frozen(onRiver(C.map,q.s-l),z))q.a=l;if(q.b===undefined&&this.frozen(onRiver(C.map,q.s+l),z))q.b=l}},
+  flow(z){const p=PP().P,f=Math.min((now()-z.start)*p.flow,z.reach);for(const q of z.seeds){if(q.on===undefined){if(f<q.d)continue;q.on=this.covers(z,q)&&!this.frozen(q,z)?1:0}if(!q.on||q.r||f>=z.reach)continue;const l=f-q.d;if(q.back===undefined&&this.frozen(onRiver(C.map,q.s-l),z))q.back=l;if(q.fore===undefined&&this.frozen(onRiver(C.map,q.s+l),z))q.fore=l}},
   // 水面上的人：带电的水按下结算，吃满几下眩晕；冰面持续掉血并减速，残血的英雄会被冻住
   surface(u){const s=u.v22State,p=PP().P,T=now();for(const z of s.zones)if(!z.done&&z.reach){if(T>=z.until-EPS)drop(z);else this.flow(z)}
    for(const z of open(u,'puddle')){if(T>=z.until-EPS){drop(z);continue}for(const t of foes(u,z,z.r))if(!(core.statuses(t,'HYDRO_WET')[0]?.endTime>T+p.wet-.5)&&!this.frozen(t))this.soak(u,t)}
@@ -111,7 +115,7 @@ window.HydroaeroV28={course,along,onRiver};
   world(){for(const u of [...units()]){if(u.type!=='hero'||u.hero!==ID||u.clone||!u.v22State||!(u.v22State.zones.length||u.v22State.shocks||u.v22State.chills)||m.temporal?.isFrozen?.(u))continue;this.rain(u);this.storm(u);this.surface(u);if(!alive(u)&&u.v22State.zones.some(z=>z.done))u.v22State.zones=u.v22State.zones.filter(z=>!z.done)}},
   // 报给对方人机的时刻写成“散去的时间”：只要能在散掉之前走出去就值得走。编号每隔几轮换一次，没反应过来的人机会再有一次机会
   dangers(v,add,p){for(const z of S(v).zones){if(z.done)continue;if(z.kind==='storm')add({key:z.id+':'+Math.floor(z.n/2),x:z.x,y:z.y,r:p.R.radius,at:z.until,big:1});if(z.kind==='rain')add({key:z.id+':'+Math.floor(z.n/4),x:z.x,y:z.y,r:p.W.radius,at:z.until});
-   if(z.kind==='volt'||z.kind==='ice'){const T=now(),f=Math.min((T-z.start)*p.P.flow+120,z.reach);for(const[j,q]of z.seeds.entries()){if(!q.on||f<=q.d)continue;const l=f-q.d;if(q.r)add({key:z.id+'p'+j,x:q.ox,y:q.oy,r:q.r,at:T,field:1});else{const A=course(C.map),[from,to]=A.parts[q.k],lo=Math.max(from,q.s-Math.min(l,q.a??Infinity)),hi=Math.min(to,q.s+Math.min(l,q.b??Infinity));for(let s=Math.ceil(lo/500);s<=Math.floor(hi/500);s++)add({key:z.id+'r'+s,...onRiver(C.map,s*500),r:A.half,at:T,field:1})}}}}},
+   if(z.kind==='volt'||z.kind==='ice'){const T=now(),f=Math.min((T-z.start)*p.P.flow+120,z.reach);for(const[j,q]of z.seeds.entries()){if(!q.on||f<=q.d)continue;const l=f-q.d;if(q.r)add({key:z.id+'p'+j,x:q.ox,y:q.oy,r:q.r,at:T,field:1});else{const A=course(C.map),[from,to]=A.parts[q.k],lo=Math.max(from,q.s-Math.min(l,q.back??Infinity)),hi=Math.min(to,q.s+Math.min(l,q.fore??Infinity));for(let s=Math.ceil(lo/500);s<=Math.floor(hi/500);s++)add({key:z.id+'r'+s,...onRiver(C.map,s*500),r:A.half,at:T,field:1})}}}}},
   // 缚链者：风暴还在时算大招进行中
   ult:u=>open(u,'storm').length>0
  };

@@ -36,13 +36,15 @@ function valid(b,i,j){
 }
 // V26：草丛的位置、尺寸和朝向都写在 world.js 的布局表里，这里只按朝向旋转轮廓并核对。
 // 核对不过的草丛会就近挪一点（两边一起挪，保持中心对称），挪动记录在 srMoved。
-const half=M.bushes.length/2;
+const half=M.bushes.length/2,flat=M.bushes.map(b=>({...b}));
+const pair=(i,dx=0,dy=0)=>{const a=flat[i],p=reshape(a,a.x+dx,a.y+dy,a.w,a.h,a.degrees??0);return[p,{...p,x:S-p.x,y:S-p.y,polygonVertices:p.polygonVertices.map(v=>({x:S-v.x,y:S-v.y}))}]};
+// 先把所有草丛转到位再逐片核对，否则会拿还没转的轮廓比较，误判重叠
+for(let i=0;i<half;i++){const [p,q]=pair(i);Object.assign(M.bushes[i],p);Object.assign(M.bushes[i+half],q)}
 for(let i=0;i<half;i++){
- const j=i+half,a=M.bushes[i],b=M.bushes[j],angle=a.degrees??0;
+ const j=i+half,a=M.bushes[i],b=M.bushes[j];
  let found=false;
  for(let d=0;d<=240&&!found;d+=20)for(let k=0;k<(d?12:1);k++){
-   const p=reshape(a,a.x+d*Math.cos(k*Math.PI/6),a.y+d*Math.sin(k*Math.PI/6),a.w,a.h,angle);
-   const q={...p,x:S-p.x,y:S-p.y,polygonVertices:p.polygonVertices.map(v=>({x:S-v.x,y:S-v.y}))};
+   const [p,q]=pair(i,d*Math.cos(k*Math.PI/6),d*Math.sin(k*Math.PI/6));
    if(!valid(p,i,j)||!valid(q,i,j))continue;
    if(d)for(const [src,dst] of [[a,p],[b,q]])srMoved.push({id:src.id,dx:dst.x-src.x,dy:dst.y-src.y});
    Object.assign(a,p);Object.assign(b,q);found=true;break;

@@ -23,14 +23,18 @@ function scene(id,{cloned=false}={}){const h=make(),a=h.a,u=a.reset(id);u.level=
 const LOOPS=[['garen',2],['dio',0],['katarina',3],['xuefeng',2],['dmon',2],['zarya',0],['kyo',3],['hydroaero',1],['hydroaero',3]];
 test('表里登记的每个持续声都在下面试过',()=>assert.deepEqual(Object.keys(HS.WATCH).filter(id=>HS.WATCH[id].some(x=>x.loop)).sort(),[...new Set(LOOPS.map(x=>x[0]))].sort()));
 const begin=(id,i,o)=>{const s=scene(id,o);assert(s.cast(i),id+' 放不出');s.run(.5);assert.equal(loops().length,1,id+' 应该正好有一个持续声：'+loops());return s};
-test('技能持续时一直响，结束后停',()=>{for(const[id,i]of LOOPS){const s=begin(id,i);s.run(.6);assert(loops().length<=1,id);s.run(12);assert.deepEqual(loops(),[],id+' 结束后还在响')}
+// 同一种持续声不能叠着响；水雷法的风暴和带电的水是两种，可以一起响
+const few=id=>assert(loops().length<=(id==='hydroaero'?2:1)&&new Set(loops()).size===loops().length,id+' '+loops());
+test('登记过的声音都真的合成得出来',()=>{for(const id in HS.WATCH)for(const x of HS.WATCH[id])if(typeof x.k==='string')assert(HS.wave(id+'/'+x.k)?.length>0,id+' 缺少 '+x.k)});
+test('水雷法：水面带电时有电流声，电散了就停',()=>{const s=scene('hydroaero'),M=s.h.C.map,V=s.h.env.HydroaeroV28,mid=V.course(M).len/2;Object.assign(s.u,V.onRiver(M,mid+3600));Object.assign(s.t,V.onRiver(M,mid+3900));assert(s.cast(0));s.run(.8);assert.deepEqual(loops(),['hydroaero/buzz']);s.run(6);assert.deepEqual(loops(),[])});
+test('技能持续时一直响，结束后停',()=>{for(const[id,i]of LOOPS){const s=begin(id,i);s.run(.6);few(id);s.run(12);assert.deepEqual(loops(),[],id+' 结束后还在响')}
  const s=begin('xuefeng',2);s.run(6);assert(s.u.xuefengState.eActive);assert.deepEqual(loops(),[],'开关技能一直开着也不能一直响');assert(s.cast(2));s.run(12);assert(!s.u.xuefengState.eActive&&s.cast(2));s.run(.5);assert.deepEqual(loops(),['xuefeng/loop'],'重新打开会再响')});
 test('阵亡、离场、换英雄、进迷雾：马上停',()=>{for(const[id,i]of LOOPS){
  let s=begin(id,i);s.a.m.deal(s.u,1e9,s.t,'true',{});s.run(.5);assert.deepEqual(loops(),[],id+' 阵亡');
  s=begin(id,i);s.a.units.splice(s.a.units.indexOf(s.u),1);s.run(.5);assert.deepEqual(loops(),[],id+' 离场');
  s=begin(id,i);s.u.hero='ashe';s.run(.5);assert.deepEqual(loops(),[],id+' 换英雄')}
  const s=scene('ashe'),e=s.a.enemy('garen',s.u.x+200,s.u.y);e.stun=0;e.level=16;e.skillRanks=[5,5,5,3];s.a.m.requestCast(e,2,{x:s.u.x,y:s.u.y,target:s.u});s.run(.5);assert.deepEqual(loops(),['garen/spin']);s.see(false);s.run(.5);assert.deepEqual(loops(),[],'敌人进了迷雾')});
-test('技能被眩晕打断、被沉默：状态一结束声音就停',()=>{for(const[id,i]of LOOPS)for(const type of['STUN','SILENCE']){const s=begin(id,i);s.a.m.core.apply(s.u,type,1,s.t,{tenacity:false});s.run(1.2);const on=HS.WATCH[id].some(x=>x.loop&&x.get(s.u));if(!on)assert.deepEqual(loops(),[],id+' '+type);else assert(loops().length<=1);if(id==='katarina'&&type==='STUN')assert(!on,'卡特琳娜大招应被眩晕打断')}});
+test('技能被眩晕打断、被沉默：状态一结束声音就停',()=>{for(const[id,i]of LOOPS)for(const type of['STUN','SILENCE']){const s=begin(id,i);s.a.m.core.apply(s.u,type,1,s.t,{tenacity:false});s.run(1.2);const on=HS.WATCH[id].some(x=>x.loop&&x.get(s.u));if(!on)assert.deepEqual(loops(),[],id+' '+type);else few(id);if(id==='katarina'&&type==='STUN')assert(!on,'卡特琳娜大招应被眩晕打断')}});
 test('切到后台、画面停住：自己停；回来后技能还在就接着响',()=>{for(const[id,i]of LOOPS){let s=begin(id,i);s.wait(1);assert.deepEqual(loops(),[],id+' 画面停住后循环音还在响');s.wait(.6);assert.equal(ring(),0,id+' 画面停住后还在响');
   s=begin(id,i);hide(true);s.wait(.2);assert.equal(ring(),0,id+' 后台还在响');hide(false)}
  const s=begin('garen',2);hide(true);s.wait(2);hide(false);s.run(.3);assert.deepEqual(loops(),['garen/spin']);s.run(8);assert.deepEqual(loops(),[])});

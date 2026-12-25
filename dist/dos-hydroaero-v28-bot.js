@@ -17,7 +17,7 @@ addBotsV22({
   const lane=(u,p,x)=>polar(u,ang(u,p),x);
   function through(u,t,i){const p=P(),q=i?p.E:p.Q;if(!K.water(t))return null;const base=ang(u,t);let best=null;for(const d of[0,.25,-.25,.5,-.5,.8,-.8]){const a=base+d,end=polar(u,a,q.range),hit=units().filter(v=>v!==u&&v.team!==u.team&&v.hp>0&&['minion','monster','hero'].includes(v.type)&&m.segmentDistance(v,u,end)<q.width/2+(v.radius||20)&&dist(u,v)<q.range).sort((x,y)=>dist(u,x)-dist(u,y))[0],spot=hit||end;if(!K.water(spot))continue;const l=dist(spot,t);if(l<p.P.reach*.75&&joined(spot,t)&&(!best||l<best.l))best={l,p:lane(u,end,Math.min(q.range,dist(u,spot)))}}return best?.p||null}
   // 两点是不是在同一片水里：都在河道，或者都在同一片积水
-  const joined=(a,b)=>{const V=k.env?.HydroaeroV28||window.HydroaeroV28,A=V.along(C.map,a),B=V.along(C.map,b);return!!(A&&B&&A.part===B.part&&A.off<=A.half&&B.off<=B.half)||K.puddles().some(w=>dist(w,a)<=w.r&&dist(w,b)<=w.r)};
+  const joined=(a,b)=>{const V=k.env?.HydroaeroV28||window.HydroaeroV28,A=V.along(C.map,a),B=V.along(C.map,b);return!!(A?.wet&&B?.wet&&A.part===B.part)||K.puddles().some(w=>dist(w,a)<=w.r&&dist(w,b)<=w.r)};
   const H={};
   H.hydroaero={farm:{1:4,2:3},noFarm:[0,1,2,3],gap:.92,
    combo(c){const{u,t}=c,p=P(),wet=K.wet(t),free=!K.guarded(t),low=c.isHero&&t.hp<t.maxHp*p.P.ice_hp&&K.water(t),near=c.tMelee&&c.d<260,keep=c.stance==='kill'||c.hp<.3||near?0:ultSave(u);
