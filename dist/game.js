@@ -664,22 +664,41 @@ function reservePlan(u,id=u?.reservedItem){let it=id&&ItemSystem.get(id);if(!it)
  let next=full.ok?{id,cost:quote.cost}:null;if(!next){let best=null;for(let m of missing){let q=ItemSystem.quote(u,m.id),ok=ItemSystem.validatePurchase(u,m.id,ctx).ok;if(ok&&(!best||q.cost>best.cost))best={id:m.id,cost:q.cost}}next=best}
  let direct=missing.filter(m=>m.depth===1);return{item:it,done:false,missing,direct,next,remaining:quote.cost,progress:value/it.cost}}
 let reserveSignature='',quickKey='';
-function quickSuggestions(u){
- const goals=[u.reservedItem,...ItemSystem.recommended(u.hero)||[]],list=[];
- for(const id of new Set(goals)){
-  const it=id&&ItemSystem.get(id);if(!it||it.shopHidden||u.items.includes(id))continue;
-  const plan=reservePlan(u,id);if(!plan||plan.done)continue;
-  const ids=[plan.next?.id,...plan.missing.map(x=>x.id)];
-  for(const part of new Set(ids)){
-   const item=part&&ItemSystem.get(part);
-   if(!item||item.shopHidden||list.some(x=>x.id===part)||runeEffects?.canBuy(u,item)===false)continue;
-   if(!ItemSystem.validatePurchase(u,part,{canShop:true,time}).ok)continue;
-   list.push({id:part,item,cost:ItemSystem.quote(u,part).cost,reserved:id===u.reservedItem,goal:it.name});
-   if(part===id||list.length===2)break
-  }
-  if(list.length===2)break
+// 先确定唯一的合成目标，再看余额。金币不足时存钱，不能用下一件装备的小件补空位。
+function quickGoal(u){
+ const reserved=u.reservedItem&&ItemSystem.get(u.reservedItem);
+ if(reserved&&!reserved.shopHidden&&!u.items.includes(reserved.id))return reserved;
+ // 试算只忽略金币限制，保留装备唯一组、栏位、模式和符文限制。未改动真实余额。
+ const funded=Object.create(u,{gold:{value:Number.MAX_SAFE_INTEGER}});
+ for(const id of ItemSystem.recommended(u.hero)||[]){
+  const it=ItemSystem.get(id);
+  if(!it||it.shopHidden||u.items.includes(id)||runeEffects?.canBuy(u,it)===false)continue;
+  if(ItemSystem.validatePurchase(funded,id,{canShop:true,time}).ok)return it
  }
- return list
+ return null
+}
+function quickSuggestions(u){
+ const goal=quickGoal(u);if(!goal||runeEffects?.canBuy(u,goal)===false)return [];
+ const plan=reservePlan(u,goal.id);
+ if(!plan?.next)return [];
+ const offer=(item,cost)=>({id:item.id,item,cost,reserved:goal.id===u.reservedItem,goal:goal.name});
+ // 能补差价时只展示成装。能买中级件时跳过它下面的低级件。
+ if(plan.next.id===goal.id)return [offer(goal,plan.next.cost)];
+ const choices=[],seen=new Set();
+ let skipBelow=Infinity;
+ for(const {id,depth} of plan.missing){
+  if(depth>skipBelow)continue;
+  skipBelow=Infinity;
+  if(seen.has(id)){skipBelow=depth;continue}
+  const item=ItemSystem.get(id);
+  if(!item||item.shopHidden||runeEffects?.canBuy(u,item)===false)continue;
+  const check=ItemSystem.validatePurchase(u,id,{canShop:true,time});
+  if(!check.ok)continue;
+  seen.add(id);skipBelow=depth;
+  choices.push({...offer(item,check.cost),upgrade:check.used.length>0})
+ }
+ // 先合并背包里的散件，避免攒满六格。两条快捷购买都只来自这一件的配方。
+ return choices.sort((a,b)=>Number(b.upgrade)-Number(a.upgrade)||b.item.cost-a.item.cost||b.cost-a.cost).slice(0,2)
 }
 function renderReserve(){
  const box=$('reservePanel');if(!box||!player)return;
@@ -687,7 +706,7 @@ function renderReserve(){
  const shop=canShop(),target=player.reservedItem&&ItemSystem.get(player.reservedItem);
  const key=[player.hero,player.items.join(','),Math.floor(player.gold),player.level,shop,player.reservedItem,Math.floor(time/5)].join('|');
  if(quickKey===key&&reserveSignature)return;quickKey=key;
- const picks=quickSuggestions(player),sig=[player.hero,target?.id,shop,...picks.map(p=>p.id+':'+p.cost)].join('|');
+ const picks=quickSuggestions(player),sig=[player.hero,target?.id,shop,...picks.map(p=>p.goal+':'+p.id+':'+p.cost)].join('|');
  if(sig===reserveSignature)return;reserveSignature=sig;
  box.classList.toggle('hidden',!picks.length);
  box.innerHTML=picks.map(p=>'<button class="quickGear" data-reserve-buy="'+p.id+'" title="'+(p.reserved?'已预约 · ':'推荐 · ')+p.goal+'"><div>'+itemIcon(p.item)+'<small>'+(p.reserved?'约':'荐')+'</small></div><strong>'+escapeConfigText(p.item.name)+'</strong><span>'+p.cost+'</span></button>').join('');
@@ -728,6 +747,7 @@ function renderShop(){
  const listKey=[player.hero,shopCategory,player.items.join(',')].join('|');
  if(listKey!==catalog139Signature){catalog139Signature=listKey;$('shopCategories').innerHTML='<label class="shop-select-label">装备分类<select id="shopCategorySelect">'+cats.map(([id,n])=>'<option value="'+id+'" '+(id===shopCategory?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+cats.map(([id,n])=>'<button data-category="'+id+'" class="'+(shopCategory===id?'active':'')+'">'+n+'</button>').join('');$('shopCategorySelect').onchange=e=>changeShopCategory(e.target.value);document.querySelectorAll('[data-category]').forEach(b=>b.onclick=()=>changeShopCategory(b.dataset.category));
  let rec=ItemSystem.recommended(player.hero),items=C.items.filter(it=>!it.shopHidden&&(shopCategory==='all'||shopCategory==='recommended'&&rec.includes(it.id)||gearRoles[shopCategory]?.has(it.id)||it.category===shopCategory||it.tier===shopCategory));
+ if(shopCategory==='recommended')items.sort((a,b)=>rec.indexOf(a.id)-rec.indexOf(b.id));
  $('shopItems').innerHTML=items.map(it=>'<button class="item '+(player.items.includes(it.id)?'owned ':'')+'" data-detail="'+it.id+'"><span>'+itemIcon(it)+'</span><div><strong>'+it.name+'</strong><small>'+escapeConfigText(it.statText)+'</small><b class="item-price">◈ '+ItemSystem.quote(player,it.id).cost+'</b><em>'+(it.tier==='BOOTS_T3'?'任务升级':it.tier==='EPIC'?'中级组件':it.tier==='BASIC'?'基础小件':player.items.includes(it.id)?'已拥有':'')+'</em></div></button>').join('')||'<p>此分类暂无装备</p>';document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{detailItem=b.dataset.detail;sellIndex=null;renderShop()});}
  const it=ItemSystem.get(detailItem);let key=[detailItem,player.reservedItem,player.items.join(','),sellIndex,location,ItemSystem.bootsEligibility(player)].join('|');
  function tree(id,depth=0){let x=ItemSystem.get(id);if(!x||depth>5)return'';return'<li><button class="tree-node '+(player.items.includes(id)?'owned':'')+'" data-tree="'+id+'">'+itemIcon(x)+'<span>'+x.name+'<small>'+x.cost+' 金币'+(player.items.includes(id)?' · 已拥有':'')+'</small></span></button>'+(x.components?.length?'<ul>'+x.components.map(p=>tree(p,depth+1)).join('')+'</ul>':'')+'</li>'}

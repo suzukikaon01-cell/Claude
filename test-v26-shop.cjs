@@ -21,11 +21,13 @@ test('all heroes get affordable, legal choices without a reservation',()=>{
  const {h,p,I,show}=setup();
  for(const hero of Object.keys(h.C.heroes))for(const gold of [500,9999]){
   p.hero=hero;p.gold=gold;
-  const xs=show();assert(xs.length>0&&xs.length<=2,hero);assert.equal(new Set(xs.map(x=>x.id)).size,xs.length);
+  const xs=show();assert.equal(p.gold,gold);
+  if(hero==='anran'&&gold===500){assert.deepEqual(xs,[]);continue}
+  assert(xs.length>0&&xs.length<=2,hero);assert.equal(new Set(xs.map(x=>x.id)).size,xs.length);
   for(const x of xs){
    assert(x.cost<=gold);assert.equal(x.cost,I.quote(p,x.id).cost);assert(I.validatePurchase(p,x.id,{canShop:true,time:0}).ok);
   }
-  if(gold===9999)assert(I.recommended(hero).includes(xs[0].id),hero)
+  if(gold===9999)assert.deepEqual(xs.map(x=>x.id),[I.recommended(hero)[0]],hero)
  }
 });
 test('reservation button toggles and refreshes detail and quick bar',()=>{
@@ -33,7 +35,7 @@ test('reservation button toggles and refreshes detail and quick bar',()=>{
  detail('trinity');const button=h.el('reserveItem');
  assert.match(h.el('itemDetails').innerHTML,/>预约<\/button>/);button.onclick();
  assert.equal(p.reservedItem,'trinity');assert.match(h.el('itemDetails').innerHTML,/>已预约<\/button>/);
- assert.equal(show()[0].id,'trinity');assert.match(box.innerHTML,/已预约/);assert(show().some(x=>I.recommended(p.hero).includes(x.id)));
+ assert.equal(show()[0].id,'trinity');assert.match(box.innerHTML,/已预约/);assert.equal(show().length,1);
  button.onclick();assert.equal(p.reservedItem,null);assert.equal(show()[0].id,first);assert.doesNotMatch(box.innerHTML,/已预约/);
  assert.match(h.el('itemDetails').innerHTML,/>预约<\/button>/);
 });
@@ -67,5 +69,50 @@ test('full inventory permits finishing a recipe by consuming an owned component'
  p.items=[I.get('trinity').components[0],'infinity','ZHONYAS_HOURGLASS','RAVENOUS_HYDRA','MERCURIAL_SCIMITAR','HEXTECH_ROCKETBELT'];
  const quote=I.quote(p,p.reservedItem);p.gold=quote.cost;assert.equal(show()[0].id,'trinity');press();assert.equal(p.items.length,6);
  assert(p.items.includes('trinity'));assert.equal(p.gold,0);assert.equal(p.reservedItem,null)
+});
+test('insufficient cash never borrows a different recipe, including a manual reservation',()=>{
+ const {p,show,I,press}=setup();
+ p.gold=500;p.hero='anran';assert.equal(I.recommended('anran')[0],'infinity');
+ assert.deepEqual(show(),[]);assert.equal(p.gold,500);
+ p.hero='garen';p.reservedItem='infinity';assert.deepEqual(show(),[]);
+ p.gold=600;assert.deepEqual(show(),[{id:'C_1018',cost:600}]);press();
+ p.gold=899;assert.deepEqual(show(),[]);assert.equal(p.reservedItem,'infinity');
+ p.gold=I.quote(p,'infinity').cost;assert.deepEqual(show(),[{id:'infinity',cost:p.gold}]);press();
+ assert.equal(p.reservedItem,null);p.gold=3000;assert.deepEqual(show(),[{id:'heartsteel',cost:3000}]);
+});
+test('upgrade a carried component first, then finish rather than starting a second build',()=>{
+ const {p,show,press,I}=setup();p.gold=0;show();p.gold=400;
+ assert.equal(show()[0].id,'ruby');press();p.gold=500;
+ assert.equal(show()[0].id,'C_1011');press();assert.deepEqual([...p.items],['C_1011']);
+ p.gold=I.quote(p,'heartsteel').cost;assert.deepEqual(show(),[{id:'heartsteel',cost:2100}]);press();
+ assert.deepEqual([...p.items],['heartsteel']);p.gold=9999;
+ assert.deepEqual(show().map(x=>x.id),[I.recommended(p.hero)[1]]);
+});
+test('all 37 heroes can finish the first recommended item without wasting any gold',()=>{
+ const {h,p,I,show}=setup();
+ for(const hero of Object.keys(h.C.heroes)){
+  p.hero=hero;p.items=[];p.gold=0;p.reservedItem=null;
+  const goal=I.recommended(hero)[0],price=I.get(goal).cost;
+  for(let total=0;total<price;){
+   const step=Math.min(125,price-total);p.gold+=step;total+=step;
+   for(let clicks=0;clicks<12&&!p.items.includes(goal);clicks++){
+    const before=p.gold,rest=I.quote(p,goal).cost,options=show();
+    assert.equal(p.gold,before,'preview must not change wallet');
+    if(!options.length)break;
+    for(const x of options){
+     const sample={...p,items:p.items.slice(),itemState:{}};
+     assert(I.buy(sample,x.id,{canShop:true,time:0}).ok,hero);
+     if(x.id===goal)assert.equal(options.length,1);
+     else assert.equal(I.quote(sample,goal).cost,rest-x.cost,hero+' wasted money on '+x.id)
+    }
+    assert(I.buy(p,options[0].id,{canShop:true,time:0}).ok);
+   }
+  }
+  assert.deepEqual([...p.items],[goal],hero);assert.equal(p.gold,0,hero)
+ }
+});
+test('do not block a legal next item behind an incompatible unique group',()=>{
+ const {p,I,show}=setup();p.hero='ekko';p.items=['CRYPTBLOOM'];p.gold=10000;
+ assert.equal(I.recommended(p.hero)[0],'void');assert.equal(show()[0].id,I.recommended(p.hero)[1])
 });
 console.log(count+' V26 quick shop checks passed');
