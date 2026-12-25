@@ -59,6 +59,11 @@
  base('herrscher_of_the_void',{attack:[55,48],hp:[590,580],growth:{attack:[3,4.6],hp:[104,116]}});
  tune('herrscher_of_the_void',{AA:{total_ad_ratio_pct:[1.1,1.25],ap_onhit_ratio_pct:[.06,.08]},Q:{explosion_damage:[[60,90,120,150,180],[70,105,140,175,215]]},R:{damage_per_hit:[[20,30,40],[30,39,44]]}});
  // V26 全英雄平衡结束
+ // V26 金币节奏回到端游（只改召唤师峡谷，大乱斗照旧）。原来被动每秒 3、每个小兵 55×0.7=38.5，10 分钟的成装比端游早一件，所以出伤快。
+ // 被动：端游 1:05 起每 10 秒 20.4。
+ apply(C,{passiveGold:[3,2.04],minionGoldMultiplier:[.7,.38]});C.passiveGoldStart??=65;
+ // 小兵：端游一波 3 近战 21 + 3 远程 14，每三波一辆炮车 60，平摊到 6 个小兵约 21。端游 14、25、30 分钟后刷兵变快、炮车变多，本作一直 30 秒一波，按每分钟总额折进单个小兵
+ C.minionGoldByMinute??=[[0,1],[14,1.2],[25,1.4],[30,1.55]];C.aramMinionGoldMultiplier??=.7;
  // 攻速上限 2.5；带致命节奏时为 3（runes-v8.js）
  if(C.maxAttackSpeed===3)C.maxAttackSpeed=2.5;C.lethalTempoMaxAttackSpeed??=3;
 })();
