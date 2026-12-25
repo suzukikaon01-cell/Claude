@@ -26,16 +26,39 @@ Net.enter=(info,conn)=>{if(S)Net.leave(true);
  S={info,conn,saved,mine:info.team,flip:info.team===1,names:[],units:new Map,all:[],shots:new Map,queue:[],waiting:new Map,offset:null,lastT:0,lastAt:0,ahead:{on:false,x:0,y:0,log:[]},delay:.1,late:[],time:0,started:false,me:null,undo:0,joy:'0,0',joyAt:0,laser:'',ended:null,areas:[],hud:0,targets:null,stats:{bytes:0,messages:0,snaps:0},undoList:[],methods:[]};
  for(const k of ['pause','result','help','shop','heroInfo','lobby'])document.getElementById(k)?.classList.add('hidden');
  g.selectedMode=info.mode;g.selected=info.hero;window.GameModes.activate(info.mode);if(info.mode==='ARAM')window.GameModes.prepare(Math.random,info.hero);
- window.ConfigRuntime?.setState?.('playing');g.setup();
- const map=g.C.map;S.map=map;S.bases=map.bases;S.fountains=map.fountains;if(S.flip){map.fountains=[S.fountains[1],S.fountains[0]];map.bases=[map.bases[1],map.bases[0]];g.base=map.bases;const ms=g.modeRuntime.exportState();for(const p of ms.portals||[])if(p.team===0||p.team===1)p.team=1-p.team}
+ window.ConfigRuntime?.setState?.('playing');{const modes=window.GameModes,activate=modes.activate;if(S.flip)modes.activate=id=>turnMap(activate(id));try{g.setup()}finally{modes.activate=activate}}
+ if(S.flip){const ms=g.modeRuntime.exportState();ms.portals?.splice(0,2,...ms.portals.map(p=>({...spot(p),team:1-p.team})).reverse())}
  g.units=[];g.shots=[];g.fx=[];g.floating=[];g.feed=[];g.kills=[0,0];const old=g.player;old.hp=0;m.core.spatial.rebuild([]);
  override();g.state='waiting';Net.active=true;return S};
-Net.leave=silent=>{if(!S)return;const s=S;S=null;Net.active=false;for(const k of REBIND)g[k]=s.saved[k];for(const undo of s.methods.reverse())undo();s.map.fountains=s.fountains;s.map.bases=s.bases;g.base=s.bases;g.units=[];g.shots=[];g.fx=[];g.joystick={x:0,y:0};if(!silent)g.lobby()};
+Net.leave=silent=>{if(!S)return;const s=S;S=null;Net.active=false;for(const k of REBIND)g[k]=s.saved[k];for(const undo of s.methods.reverse())undo();s.unturn?.();g.units=[];g.shots=[];g.fx=[];g.joystick={x:0,y:0};if(!silent)g.lobby()};
 Net.session=()=>S;Net.game=()=>g;
 
 const send=(...a)=>S?.conn.send(a);
 function patch(obj,key,fn){if(!obj)return;const had=Object.getOwnPropertyDescriptor(obj,key),old=obj[key];try{Object.defineProperty(obj,key,{configurable:true,writable:true,enumerable:true,value:fn})}catch{return}S.methods.push(()=>{if(had)Object.defineProperty(obj,key,had);else{delete obj[key];if(obj[key]!==old)obj[key]=old}})}
-const offset=(p,u)=>[Math.round(p.x-u.x),Math.round(p.y-u.y)];
+const offset=(p,u)=>[S.flip?Math.round(u.x-p.x):Math.round(p.x-u.x),S.flip?Math.round(u.y-p.y):Math.round(p.y-u.y)];
+
+/* ---------- 红方视角 ----------
+ * 和手游一样，红方玩家看到的整张地图绕中心转 180 度：自己的基地也在左下角。
+ * 做法是把收到的坐标、方向全部转过来，把发出去的方向转回去，地图数据也转一份；
+ * 于是镜头、小地图、摇杆、瞄准、预测、特效都照蓝方原来的代码跑，不用各改一遍。服务器始终用同一套坐标。
+ * 新英雄的状态里如果用了新的坐标或角度字段名，要加到下面三张表里；online/test/red-view.mjs 会查出漏掉的。 */
+const POINT=new Set(['x','y','x0','y0','x1','y1','tx','ty','ox','oy','px','py','targetX','targetY']),ARROW=new Set(['dx','dy','vx','vy']),ANGLE=new Set(['a','aim','angle','facing','eRecastAngle','deflectAngle','matrixAngle']);
+const spot=p=>({...p,x:g.C.world-p.x,y:g.C.world-p.y}),half=a=>a>0?a-Math.PI:a+Math.PI;
+function turn(k,v){if(typeof v!=='number')return v;if(POINT.has(k))return g.C.world-v;if(ARROW.has(k))return -v;if(ANGLE.has(k))return half(v);return k==='direction'?(v+2)%4:v}// direction：雪峰弱点的四个朝向
+const turnRow=r=>{r[1]=g.C.world-r[1];r[2]=g.C.world-r[2];r[3]=-r[3];r[4]=-r[4];r[5]=half(r[5])};
+/** 把地图数据转 180 度，离开对局时用 S.unturn 换回原来的 */
+function turnMap(map){if(S.unturn)return map;const old={...map},all=list=>list?.map(spot),swap=list=>all(list).reverse();
+ const shape=o=>({...spot(o),...(o.poly?{poly:all(o.poly)}:{}),...(o.polygonVertices?{polygonVertices:all(o.polygonVertices)}:{}),bounds:undefined});
+ Object.assign(map,{bases:swap(old.bases),fountains:swap(old.fountains),paths:old.paths.map(swap),walls:old.walls.map(shape),bushes:old.bushes.map(shape),river:all(old.river),clearings:all(old.clearings),trails:old.trails?.map(all),pits:old.pits?.map(p=>({...spot(p),opening:half(p.opening)})),faelights:all(old.faelights),
+  camps:old.camps?.map(c=>({...spot(c),...(c.spawnPosition?{spawnPosition:spot(c.spawnPosition)}:{}),...(c.sites?{sites:all(c.sites)}:{}),...(c.monsterPositions?{monsterPositions:all(c.monsterPositions)}:{}),team:c.team<2?1-c.team:c.team})),towerPoint:(lane,team,tier)=>spot(old.towerPoint(lane,1-team,tier))});
+ const refresh=()=>map.rebuildTerrainIndex?map.rebuildTerrainIndex():map.revision=(map.revision||0)+1;
+ if(!map.rebuildTerrainIndex)map.queryWalls=()=>map.walls;refresh();
+ S.unturn=()=>{const {revision,...data}=old;Object.assign(map,data);refresh();g.base=map.bases};return map}
+/** 文字是往屏幕上方飘的，高度不能跟着转：找到它属于哪个单位，仍放在头顶同样的高度 */
+function liftText(f){let best=null,near=70;for(const u of S.all){const h=f.y-u.y;if(h<0||h>240||!(u._shown||u.team===0))continue;const d=Math.abs(f.x-u.x)+h*.05;if(d<near){near=d;best=u}}f.y=best?2*best.y-f.y:f.y-60}
+/** 盖伦、德莱厄斯的大招是从天上劈下来的一条竖线，同样要保持在目标上方 */
+const FALL={'#ffe6a1':180,'#f48b8e':160};
+function liftLine(f){if(f.type==='line'&&f.x===f.tx&&Math.abs(f.y-f.ty-FALL[f.color])<1)f.y=2*f.ty-f.y}
 
 /* ---------- 操作 ---------- */
 function override(){const m=g.mechanics,playing=()=>S?.started&&g.state==='playing'&&g.player,ok=()=>playing()&&g.alive(g.player);
@@ -65,7 +88,7 @@ function sendInputs(now){const u=g.player,k=g.keys;if(!u)return;
  let x=g.joystick.x+(k.ArrowRight?1:0)-(k.ArrowLeft?1:0),y=g.joystick.y+(k.ArrowDown?1:0)-(k.ArrowUp?1:0);const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}
  // 方向取 64 份、力度取 5 档；变化时才发，每秒最多 12 次；松手立刻发
  let key='0,0',qx=0,qy=0;if(d>.05){const a=Math.round(Math.atan2(y,x)/Math.PI*32)*Math.PI/32,r=Math.max(.2,Math.round(Math.min(1,d)*5)/5);qx=Math.round(Math.cos(a)*r*1000)/1000;qy=Math.round(Math.sin(a)*r*1000)/1000;key=qx+','+qy}
- if(key!==S.joy&&(key==='0,0'||S.joy==='0,0'||now-S.joyAt>=80)){S.joy=key;S.joyAt=now;send('j',qx,qy)}
+ if(key!==S.joy&&(key==='0,0'||S.joy==='0,0'||now-S.joyAt>=80)){S.joy=key;S.joyAt=now;S.flip?send('j',-qx,-qy):send('j',qx,qy)}
  S.joyOn=key!=='0,0';
  const a=g.aim,follow=a&&a.dragged&&!a.canceled&&(u.hero==='great_sword'?[0,1,3].includes(a.i):a.i===0&&a.charge==='zarya'||a.i===3&&['vendetta','anran'].includes(u.skills[3]?.stolenFrom||u.hero)&&!!(u.v22State?.big||u.v22State?.asc));// 蓄力时跟着手指转向的技能
  if(follow){const o=[a.i,...offset(a.offset&&u.hero!=='great_sword'?{x:u.x+a.offset.x,y:u.y+a.offset.y}:a.point,u)].join();if(o!==S.laser&&now-(S.laserAt||0)>=80){S.laser=o;S.laserAt=now;send('z',...o.split(',').map(Number))}}else S.laser='';
@@ -76,10 +99,11 @@ const TEAM=v=>S.flip&&(v===0||v===1)?1-v:v;
 function ref(id,holder,key){const u=S.units.get(id);if(u)return u;if(holder){const list=S.waiting.get(id)||[];if(list.length<20)list.push([holder,key]);S.waiting.set(id,list)}return null}
 function dec(v,holder=null,key=null){if(v===null||typeof v!=='object')return v;if(Array.isArray(v)){const out=[];for(let i=0;i<v.length;i++)out[i]=dec(v[i],out,i);return out}
  if('$u'in v)return ref(v.$u,holder,key);if('$p'in v)return S.shots.get(v.$p)||null;if('$s'in v)return new Set(v.$s.map(x=>dec(x)));if('$m'in v)return new Map(v.$m.map(([k,x])=>[dec(k),dec(x)]));if('$'in v)return v.$===1?Infinity:v.$===-1?-Infinity:undefined;
- const out={};for(const k in v)out[k]=k==='team'?TEAM(v[k]):dec(v[k],out,k);return out}
+ const out={};for(const k in v)out[k]=k==='team'?TEAM(v[k]):S.flip&&typeof v[k]==='number'?turn(k,v[k]):S.flip&&k==='ends'?ends(v[k]):dec(v[k],out,k);return out}
+const ends=v=>Array.isArray(v)?v.map(ends):typeof v==='number'?g.C.world-v:v;// 钩索两端：[[x,y],[x,y]]
 function assign(u,k,raw){// 单个字段
  if(k==='team'){u.team=TEAM(raw);return}if(k==='cd'){u._cd=raw;return}if(COUNTDOWN.has(k)&&typeof raw==='number'){u._until[k]=raw;return}
- const cut=k.indexOf('/');if(cut>0){const a=k.slice(0,cut),b=k.slice(cut+1),v=raw&&typeof raw==='object'&&raw.$===0?undefined:raw;if(!u[a]||typeof u[a]!=='object'){if(v===undefined)return;u[a]={}}if(v===undefined)delete u[a][b];else u[a][b]=dec(v,u[a],b);return}
+ const cut=k.indexOf('/');if(cut>0){const a=k.slice(0,cut),b=k.slice(cut+1),v=raw&&typeof raw==='object'&&raw.$===0?undefined:raw;if(!u[a]||typeof u[a]!=='object'){if(v===undefined)return;u[a]={}}if(v===undefined)delete u[a][b];else u[a][b]=S.flip&&typeof v==='number'?turn(b,v):dec(v,u[a],b);return}
  if(raw&&typeof raw==='object'&&raw.$===0){delete u._until[k];if(COUNTDOWN.has(k))u[k]=0;else delete u[k];return}
  if(COUNTDOWN.has(k))delete u._until[k];
  if(FLAT.has(k)&&raw&&typeof raw==='object'&&!Object.keys(raw).length){u[k]&&typeof u[k]==='object'||(u[k]={});return}
@@ -106,13 +130,13 @@ function apply(q){const m=q.m,t=m.T;S.applied=t;
  if(m.s)for(const [id,o]of m.s){const p=dec(o);p._net=id;p.life=99;p._seg=[];p.x??=0;p.y??=0;S.shots.set(id,p);for(const [k,n]of q.shotMotion||[])if(k===id)p._seg.push(n)}
  if(m.sx)for(const id of m.sx){const p=S.shots.get(id);if(p){p.life=0;S.shots.delete(id)}}
  if(q.skip)return tail(m);
- if(m.f)for(const f of m.f){const o=dec(f);if(!(o.life>0))continue;g.fx.push(o)}if(m.l)for(const f of m.l)g.floating.push(dec(f));
+ if(m.f)for(const f of m.f){const o=dec(f);if(!(o.life>0))continue;if(S.flip)liftLine(o);g.fx.push(o)}if(m.l)for(const f of m.l){const o=dec(f);if(S.flip)liftText(o);g.floating.push(o)}
  if(m.e)for(const e of m.e)event(e,t);tail(m)}
 function tail(m){if(m.d)for(const d of m.d){g.feed.push({t:S.time,text:d.text,color:d.color})}if(m.t)for(const text of m.t)g.toast(text);
  if(m.a)S.areas=dec(m.a);if(m.z)g.mechanics.temporal?.restoreState?.({stops:dec(m.z),sequence:0});
  if(m.i){const fx=g.itemEffects?.netFx,d=dec(m.i);if(fx)for(const k of ['blessings','bolts'])fx[k].splice(0,fx[k].length,...d[k]||[])}
- if(m.o){const old=g.modeRuntime.exportState(),walls=[...g.C.map.walls.filter(w=>w.kind!=='rubble'),...m.o.walls||[]];g.modeRuntime.restore({relics:m.o.relics||old.relics,pending:[],portals:old.portals,walls:walls.length===g.C.map.walls.length?undefined:walls})}
- if(m.j)S.camps=m.j;if(m.k)g.kills=S.flip?[m.k[1],m.k[0]]:m.k.slice();
+ if(m.o){if(S.flip)m.o=dec(m.o);const old=g.modeRuntime.exportState(),walls=[...g.C.map.walls.filter(w=>w.kind!=='rubble'),...m.o.walls||[]];g.modeRuntime.restore({relics:m.o.relics||old.relics,pending:[],portals:old.portals,walls:walls.length===g.C.map.walls.length?undefined:walls})}
+ if(m.j)S.camps=S.flip?dec(m.j):m.j;if(m.k)g.kills=S.flip?[m.k[1],m.k[0]]:m.k.slice();
  if('y'in m){S.undo=m.y;g.shopUndo=Array.from({length:m.y},()=>({player:g.player}));g.shopOwnedSignature=''}
  if(m.end)S.ended=m.end}
 let eventId=1e9;
@@ -122,6 +146,7 @@ function event(e,t){const {s,t:to,...rest}=e,d=dec(rest);d.id=++eventId;d.time=t
 /** 收到一条服务器消息（文本或已解析的对象） */
 Net.receive=text=>{if(!S)return;const m=typeof text==='string'?JSON.parse(text):text,now=performance.now()/1000;if(typeof m.T!=='number')return;S.lastT=m.T;S.lastAt=now;S.stats.messages++;if(typeof text==='string')S.stats.bytes+=text.length;
  if(m.n)S.names.push(...m.n);
+ if(S.flip){m.m?.forEach(turnRow);m.sm?.forEach(turnRow)}
  // 时钟：记住“最快到达”的那次作为基准，晚到多少就需要多少缓冲
  const off=m.T-now;if(S.offset===null||off>S.offset)S.offset=off;else S.offset-=.00002;const late=S.offset-off;S.late.push(late);if(S.late.length>90)S.late.shift();
  const q={m,at:m.T,shotMotion:null};
@@ -139,7 +164,7 @@ const lerpAngle=(a,b,k)=>{let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.P
 function place(o,t){const seg=o._seg;while(seg.length>1&&seg[1].t<=t)seg.shift();const a=seg[0];if(!a)return;const dt=Math.max(0,Math.min(t,S.lastT+.25)-a.t);// 收不到新消息时最多再往前推 0.25 秒
  let x=a.x+a.vx*dt,y=a.y+a.vy*dt,an=a.a;const b=seg[1];
  if(b){const span=Math.min(b.t-a.t,.07),left=b.t-t;if(left<span&&span>0){const ex=a.x+a.vx*(b.t-a.t),ey=a.y+a.vy*(b.t-a.t),dx=b.x-ex,dy=b.y-ey,k=1-left/span;if(dx*dx+dy*dy<300*300){x+=dx*k;y+=dy*k}an=lerpAngle(a.a,b.a,k)}}
- o.x=x;o.y=y;if(o.angle!==undefined||a.a)o.angle=an}
+ o.x=x;o.y=y;if((o.angle!==undefined||a.a)&&!(S.flip&&STRUCTURE.has(o.type)))o.angle=an}
 /* 停顿时单位先按原方向推算着走；新消息到了，推算和实际有出入就用约 0.15 秒滑过去，不要一下子跳过去。
  * 差得很远的是闪现、传送一类，直接到位。 */
 function settle(u,ox,oy,caught,dt){if(u._jump){u._jump=false;u._ex=u._ey=0;return}
