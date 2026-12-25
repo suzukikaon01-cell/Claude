@@ -2,6 +2,11 @@
 const make=require('./test-harness.cjs'),assert=require('node:assert/strict');
 const h=make(),{C,env}=h,old=make(null,{v26:true});
 const fragile=C.balance27.fragile;
+const fighter=h.reset('anvil');
+assert.equal(C.heroParams.anvil.BASE.hero_name,'末日铁拳');
+assert.equal(C.heroes.anvil.name,'末日铁拳');
+assert.equal(fighter.name,'末日铁拳');
+assert(h.a.m.describe(fighter,2).includes('拉向末日铁拳'));
 assert.equal(Object.keys(C.heroes).length,37);
 assert.equal(new Set(fragile).size,14);
 const plain=(id,lv,items=[])=>{const u=h.reset(id);u.items=items;u.level=lv;h.a.recalc(u);return [u.maxHp,u.armor,u.mr]};
