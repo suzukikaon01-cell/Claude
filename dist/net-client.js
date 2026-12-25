@@ -119,7 +119,8 @@ function create(id,fields){const type=fields.get('type'),heroId=fields.get('hero
  const wait=S.waiting.get(id);if(wait){S.waiting.delete(id);for(const [o,k]of wait)if(o[k]===null)o[k]=u}return u}
 function become(u){// 找到自己的英雄：界面换成他的技能和头像
  S.me=u;u.player=true;g.player=u;g.lastInventory=null;const $=id=>document.getElementById(id);$('heroName').textContent=u.name;$('hudPortrait').innerHTML=g.portrait(u.hero);g.renderPlayerSkills();g.catalog139Signature=g.details139Signature=g.shopOwnedSignature='';g.portalButtonState=''}
-function motion(o,x,y,vx,vy,a,t){const seg=o._seg;seg.push({x,y,vx,vy,a,t});if(seg.length>8)seg.shift()}
+/** 按时间排好。直连时同一段会来两份，也可能后发先到：同一时刻的只留一份，比手里都早的不要 */
+function motion(o,x,y,vx,vy,a,t){const seg=o._seg;let i=seg.length;while(i&&seg[i-1].t>t)i--;if(i?seg[i-1].t===t:seg.length)return;seg.splice(i,0,{x,y,vx,vy,a,t});if(seg.length>8)seg.shift()}
 
 function apply(q){const m=q.m,t=m.T;S.applied=t;
  if(m.u){const fresh=[];for(const row of m.u){const id=row[0];let u=S.units.get(id);if(!u){const f=new Map;for(let i=1;i<row.length;i+=2)f.set(S.names[row[i]],row[i+1]);u=create(id,f)}fresh.push([u,row])}
@@ -127,7 +128,7 @@ function apply(q){const m=q.m,t=m.T;S.applied=t;
   const me=S.units.get(S.info.unitId);if(me&&S.me!==me)become(me)}
  if(m.v)for(const id of m.v){const u=S.units.get(id);if(u){u._shown=true;u._jump=true}}if(m.h)for(const id of m.h){const u=S.units.get(id);if(u)u._shown=false}
  if(m.x)for(const id of m.x){const u=S.units.get(id);if(u){S.units.delete(id);u.hp=0;u._gone=true}}if(m.x)S.all=S.all.filter(u=>!u._gone);
- if(m.s)for(const [id,o]of m.s){const p=dec(o);p._net=id;p.life=99;p._seg=[];p.x??=0;p.y??=0;S.shots.set(id,p);for(const [k,n]of q.shotMotion||[])if(k===id)p._seg.push(n)}
+ if(m.s)for(const [id,o]of m.s){const p=dec(o);p._net=id;p.life=99;p._seg=[];p.x??=0;p.y??=0;S.shots.set(id,p);for(const [k,n]of q.shotMotion||[])if(k===id)motion(p,n.x,n.y,n.vx,n.vy,n.a,n.t)}
  if(m.sx)for(const id of m.sx){const p=S.shots.get(id);if(p){p.life=0;S.shots.delete(id)}}
  if(q.skip)return tail(m);
  if(m.f)for(const f of m.f){const o=dec(f);if(!(o.life>0))continue;if(S.flip)liftLine(o);g.fx.push(o)}if(m.l)for(const f of m.l){const o=dec(f);if(S.flip)liftText(o);g.floating.push(o)}
@@ -143,16 +144,21 @@ let eventId=1e9;
 function event(e,t){const {s,t:to,...rest}=e,d=dec(rest);d.id=++eventId;d.time=t;d.sourceId=s;d.targetId=to;if(e.type==='AbilityInterrupted')for(const f of g.fx)if(f.castId===d.abilityInstanceId)f.life=0;
  for(const [type,fn]of uiListeners)if(type===d.type)try{fn(d)}catch(err){if(!event.warned){event.warned=true;console.error('[net] 事件显示出错',err)}}}
 
+/** 对局走到 T 的画面第一次到手：同一时刻的第二份不算，不然补发得晚的会把缓冲越拉越长 */
+function arrive(T,now){if(T<=S.lastT&&S.offs.length)return;if(now-S.lastAt>1)S.offs.length=0;S.lastT=T;S.lastAt=now;S.offs.push(T-now);if(S.offs.length>90)S.offs.shift();S.offset=Math.max(...S.offs)}
+/** 直连的快速通道：只有位置，可能丢、可能乱序。不认识的单位先不管，保证送达的那一份会带来 */
+Net.receiveMotion=text=>{if(!S?.started)return;let m;try{m=JSON.parse(text)}catch{return}if(typeof m.T!=='number')return;S.stats.fast=(S.stats.fast||0)+1;arrive(m.T,performance.now()/1000);
+ for(const p of m.b?[m.b,m]:[m])for(const [list,rows]of [[S.units,p.m],[S.shots,p.sm]])for(const r of rows||[]){const o=list.get(r[0]);if(!o)continue;if(S.flip)turnRow(r);motion(o,r[1],r[2],r[3],r[4],r[5],p.T)}};
 /** 收到一条服务器消息（文本或已解析的对象） */
-Net.receive=text=>{if(!S)return;const m=typeof text==='string'?JSON.parse(text):text,now=performance.now()/1000;if(typeof m.T!=='number')return;if(now-S.lastAt>1)S.offs.length=0;S.lastT=m.T;S.lastAt=now;S.stats.messages++;if(typeof text==='string')S.stats.bytes+=text.length;
+Net.receive=text=>{if(!S)return;const m=typeof text==='string'?JSON.parse(text):text,now=performance.now()/1000;if(typeof m.T!=='number')return;S.stats.messages++;if(typeof text==='string')S.stats.bytes+=text.length;
  if(m.n)S.names.push(...m.n);
  if(S.flip){m.m?.forEach(turnRow);m.sm?.forEach(turnRow)}
  // 时钟：最近约 3 秒里“最快到达”的那次作为基准，晚到多少就需要多少缓冲。
  // 只看最近的：服务器停久了、房主切到后台时，对局会比现实少走一截，拿很早以前的基准会一直等不到画面
- S.offs.push(m.T-now);if(S.offs.length>90)S.offs.shift();S.offset=Math.max(...S.offs);
+ arrive(m.T,now);
  const q={m,at:m.T,shotMotion:null};
  // 位置提前登记，播放到那一刻时前后两段才能平滑衔接
- if(m.m)for(const row of m.m)push(row,m.T,q);if(m.sm){q.shotMotion=[];for(const r of m.sm){const p=S.shots.get(r[0]),n={x:r[1],y:r[2],vx:r[3],vy:r[4],a:r[5],t:m.T};if(p)p._seg.push(n);else q.shotMotion.push([r[0],n])}}
+ if(m.m)for(const row of m.m)push(row,m.T,q);if(m.sm){q.shotMotion=[];for(const r of m.sm){const p=S.shots.get(r[0]),n={x:r[1],y:r[2],vx:r[3],vy:r[4],a:r[5],t:m.T};if(p)motion(p,n.x,n.y,n.vx,n.vy,n.a,n.t);else q.shotMotion.push([r[0],n])}}
  S.queue.push(q);
  if(document.hidden||S.queue.length>90){S.time=Math.max(S.time,m.T-.05);flush(S.time,S.queue.length>90)}
  if(!S.started){S.started=true;S.time=m.T;flush(m.T);g.state='playing';g.renderPlayerSkills();const me=S.me;if(me){place(me,m.T,0);g.camera={x:me.x,y:me.y}}g.updateHUD();Net.onStart?.()}};
@@ -179,10 +185,10 @@ function predict(u,dt){const now=performance.now()/1000,P=S.ahead,seg=u._seg,las
  if(!free){P.on=false;P.log.length=0;return}
  const ahead=S.lastT-last.t,sx=last.x+last.vx*ahead,sy=last.y+last.vy*ahead;if(!P.on){P.on=true;P.x=u.x;P.y=u.y;P.log.length=0}
  const x=P.x,y=P.y;let turned=false;const j=g.joystick,k=g.keys,dx=j.x+(k.ArrowRight?1:0)-(k.ArrowLeft?1:0),dy=j.y+(k.ArrowDown?1:0)-(k.ArrowUp?1:0);
- if((dx||dy)&&dt>0){const ghost=Object.create(u,{x:{value:x,writable:true},y:{value:y,writable:true},angle:{value:u.angle,writable:true},attackRecovery:{value:u.pendingAttack?u.attackRecovery:0,writable:true},lastMove:{value:0,writable:true}});try{g.move(ghost,{x:x+dx*120,y:y+dy*120},Math.min(dt,.05))}catch(e){if(!predict.warned){predict.warned=true;console.warn('[net] 预测移动失败',e)}}if(ghost.x!==x||ghost.y!==y){P.x=ghost.x;P.y=ghost.y;turned=true;u.angle=ghost.angle;P.log.push(now,P.x-x,P.y-y)}}
+ if((dx||dy)&&dt>0){const ghost=Object.create(u,{x:{value:x,writable:true},y:{value:y,writable:true},angle:{value:u.angle,writable:true},attackRecovery:{value:u.pendingAttack?u.attackRecovery:0,writable:true},lastMove:{value:0,writable:true}});try{for(let left=Math.min(dt,.25);left>1e-4;left-=.05)g.move(ghost,{x:ghost.x+dx*120,y:ghost.y+dy*120},Math.min(left,.05))}catch(e){if(!predict.warned){predict.warned=true;console.warn('[net] 预测移动失败',e)}}if(ghost.x!==x||ghost.y!==y){P.x=ghost.x;P.y=ghost.y;turned=true;u.angle=ghost.angle;P.log.push(now,P.x-x,P.y-y)}}
  // 服务器还没来得及体现的操作：最近一个来回加上消息在手里放了多久
  const from=now-(now-S.lastAt)-Math.min(.5,Math.max(0,(Net.rtt||0)))-.02;while(P.log.length&&P.log[0]<from-.2)P.log.splice(0,3);let ox=0,oy=0;for(let i=0;i<P.log.length;i+=3)if(P.log[i]>=from){ox+=P.log[i+1];oy+=P.log[i+2]}
- const ex=sx+ox-P.x,ey=sy+oy-P.y,e=Math.hypot(ex,ey);if(e>240){P.x=sx;P.y=sy;P.log.length=0}else{const c=1-Math.exp(-dt*(turned?6:12));P.x+=ex*c;P.y+=ey*c}
+ const ex=sx+ox-P.x,ey=sy+oy-P.y,e=Math.hypot(ex,ey);if(e>240){P.x=sx;P.y=sy;P.log.length=0}else{let c=1-Math.exp(-dt*(turned?6:12));if(turned)c*=e/(e+24);/* 走路时差几个单位是快照间隔造成的，硬拉回去每帧步子就忽长忽短 */P.x+=ex*c;P.y+=ey*c}
  u.x=P.x;u.y=P.y}
 function tick(dt){if(!S?.started)return;const now=performance.now()/1000;
  // 缓冲：平时约 1.5 个快照，网络抖动大时自动加长

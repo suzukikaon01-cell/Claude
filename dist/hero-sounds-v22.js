@@ -123,6 +123,13 @@ const COMMON={ReloadStarted:()=>mix(S.click(0,1100,.4),S.click(.14,1500,.35)),Re
 const recipe=key=>{const[id,k]=key.split('/');const f=id==='*'?COMMON[k]||HIT[k]:R[id]?.[k];return f?f().flat(3):null};
 const cache=new Map;const wave=key=>{if(!cache.has(key)){const l=recipe(key);cache.set(key,l&&l.length?render(l):null)}return cache.get(key)};
 const has=(id,k)=>!!R[id]?.[k];
+/* 每个声音第一次合成要几毫秒到几十毫秒，放在出手那一帧做会顿一下。
+ * 英雄一上场就让后台线程先合成好；后台线程用不了时，还是第一次用到再合成。 */
+const warmed=new Set;let bench=null;
+function warm(id){if(warmed.has(id)||!R[id]&&id!=='*')return;warmed.add(id);if(!window.Worker||!window.Blob||!window.document?.scripts)return;
+ if(bench===null){bench=false;try{const src=[...window.document.scripts].map(x=>x.src).filter(x=>/hero-(voices|sounds)-v22\.js/.test(x));if(src.length!==2)return;const url=URL.createObjectURL(new Blob(['self.window=self;importScripts('+src.map(x=>JSON.stringify(x))+');onmessage=e=>{const w=HeroSounds.wave(e.data);postMessage([e.data,w],w?[w.buffer]:[])}'],{type:'text/javascript'}));
+  bench=new window.Worker(url);bench.onerror=()=>{bench.terminate();bench=false};bench.onmessage=({data:[key,w]})=>{if(!cache.has(key))cache.set(key,w)}}catch{bench=false}}
+ if(bench)for(const k of Object.keys(id==='*'?{...COMMON,...HIT}:R[id])){const key=id+'/'+k;if(!cache.has(key))bench.postMessage(key)}}
 
 const LINES=VO.LINES;
 // ═════════ 没有出手事件的瞬间：靠状态变化触发 ═════════
@@ -147,7 +154,7 @@ const WATCH={
 const BY_STATE={great_sword:0,longsword_hunter:0};// 这两个 Q 由上面的状态触发，不再听出手事件
 
 // ═════════ 播放 ═════════
-window.HeroSounds={RECIPES:R,COMMON,HIT,LINES,WATCH,RATE,render,wave,has,recipe};
+window.HeroSounds={RECIPES:R,COMMON,HIT,LINES,WATCH,RATE,render,wave,warm,has,recipe,get ready(){return cache.size}};
 window.createHeroAudio=function({enabled,listener,units,time,seen,say}){
  let ctx=null,master=null,clock=0,frame=0,stalled=null;const active=new Set,buffers=new Map,lastAt=new Map,pending=new Map,loops=new Map,states=new Map,talking=new Map;
  const init=()=>{if(ctx)return ctx;const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx=new A();master=ctx.createGain();master.gain.value=.5;const comp=ctx.createDynamicsCompressor?.();if(comp){comp.threshold.value=-16;comp.ratio.value=5;comp.release.value=.18;master.connect(comp);comp.connect(ctx.destination)}else master.connect(ctx.destination);return ctx};
@@ -205,7 +212,7 @@ window.createHeroAudio=function({enabled,listener,units,time,seen,say}){
  const same=(a,b)=>!!a&&!!b&&typeof a==='object'&&typeof b==='object'&&(a.start??a.started)!==undefined&&(a.start??a.started)===(b.start??b.started)&&a.kind===b.kind&&a.stage===b.stage;
  // 每帧看一次状态：蓄力、挥砍、落地、爆炸，以及推进器、光束、旋转这类持续声
  function tick(playing=true){if(!playing||!enabled()||away()){silence();return}const T=now(),me=listener();frame++;if(me&&T>.8&&T<6&&!states.has('intro')){states.set('intro',1);quote(me,2,1)}
-  for(const u of units()){if(!isHero(u))continue;if(u.hero==='yasuo')states.set(u.id+'stacks',u.championState?.qStacks||0);const dead=!(u.hp>0)||u.death>0;
+  warm('*');for(const u of units()){if(!isHero(u))continue;warm(u.hero);if(u.hero==='yasuo')states.set(u.id+'stacks',u.championState?.qStacks||0);const dead=!(u.hp>0)||u.death>0;
    // 缚链者借来的大招也按原英雄的状态出声
    for(const hero of new Set([u.hero,u.chainState?.borrow?.hero]))WATCH[hero]?.forEach((w,i)=>{const id=u.id+hero+i;if(w.loop){if(dead||!w.get(u)||u!==me&&seen?.(u)===false)return;let n=loops.get(id);if(n?.quiet){n.frame=frame;return}if(n&&w.max&&T-n.since>w.max){stop(n,.5);n.quiet=true;n.frame=frame;return}if(n&&n.end<=ctx.currentTime)n=null;if(!n){n=start(hero+'/'+w.k,u,{gain:w.g,loop:true});if(n){n.frame=frame;n.since=T;loops.set(id,n)}}else{n.frame=frame;renew(n);const p=place(u);n.g.gain.value=p.v*w.g;if(n.pan)n.pan.pan.value=p.pan}return}
     const cur=w.get(u)||null,was=states.get(id)||null;states.set(id,cur);if(cur===was||same(cur,was))return;const s=w.end?!cur&&was:cur;if(!s||dead&&!w.at)return;const k=typeof w.k==='function'?w.k(s):w.k;if(k!==undefined&&has(hero,k))start(hero+'/'+k,u,{gain:w.g||.9,gap:.04,at:w.at?.(s)})})}

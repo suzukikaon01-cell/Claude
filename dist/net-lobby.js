@@ -98,13 +98,13 @@ function enter(info,send){if(game)leaveGame(true);waiting('正在进入对局…
 /* ---------- 直连对局 ---------- */
 let quiet=false;// 房主那边没画面时的提示正显示着
 function endDirect(){D.stop();quiet=false;waiting('');leaveGame()}
-D?.init({say,rules:RULES,start:info=>enter(info,a=>D.send(a)),text:t=>{Net.lastText=performance.now();if(quiet){quiet=false;waiting('')}Net.receive(t)},change:()=>refreshLinks(),away:gone=>{quiet=gone;waiting(gone?'房主切到了后台，对局先停着，等他回来接着打':'')},
+D?.init({say,rules:RULES,start:info=>enter(info,a=>D.send(a)),text:t=>{Net.lastText=performance.now();if(quiet){quiet=false;waiting('')}Net.receive(t)},motion:t=>Net.receiveMotion(t),change:()=>refreshLinks(),away:gone=>{quiet=gone;waiting(gone?'房主切到了后台，对局先停着，等他回来接着打':'')},
  ended:ok=>{say({k:'over',ended:ok});D.stop()},failed:text=>{say({k:'over',text});endDirect()}});
 setInterval(()=>{if(!D?.active||!game||Net.session()?.ended)return;if(D.hosting){pingTag.textContent='房主'+(D.cost?' · 每秒算 '+Math.round(D.cost)+' ms，最慢一步 '+Math.round(D.worst)+' ms':'');pingTag.style.color=D.cost<500?'#a7e4c4':D.cost<800?'#e2c389':'#ee8d8d';return}
  Net.rtt=D.rtt;if(D.open)showPing('直连 ',D.rtt*1000);const gone=performance.now()-(Net.lastText||0);if(gone>2500&&!quiet){quiet=true;waiting('暂时收不到房主的画面，正在重连…<br><small>房主可能切到了后台，或者网络断了</small>')}},500);
 // 红方的画面转了 180 度，上单的路在屏幕下方、射手和辅助的路在上方，开局说一声
 Net.onStart=()=>{label(true);waiting('');const me=room?.players.find(p=>p.pid===room.you),side=game?.team===1&&room?.mode==='SR'&&{top:'下',adc:'上',support:'上'}[me?.role];Net.game().toast(side?'联机对局开始 · 你的路在屏幕'+side+'方':'联机对局开始')};
-Net.onMenu=()=>{if(!game)return;wait.classList.remove('hidden');const solo=D?.hosting;wait.innerHTML='<div>联机对局不能暂停'+(solo?'<br><small>对局在你这台设备上算，你离开就会结束</small>':'')+'</div><button data-w="stay">继续打</button><button data-w="leave">'+(solo?'离开并结束本局':'离开对局（由人机接管）')+'</button>'};
+Net.onMenu=()=>{if(!game)return;wait.classList.remove('hidden');const solo=D?.hosting;wait.innerHTML='<div>联机对局不能暂停'+(solo?'<br><small>对局在你这台设备上算，你离开就会结束</small>':'')+'</div><button data-w="stay">继续打</button><button data-w="leave">'+(solo?'离开并结束本局':'离开对局（由人机接管）')+'</button>';const copy=window.RiftReport?.button();if(copy)wait.append(copy)};
 Net.onExit=()=>{leaveGame();if(ws&&room){panel.classList.remove('hidden');drawRoom()}};
 function leaveGame(silent){if(!game)return;game=null;pingTag.classList.add('hidden');Net.leave(silent);label(false)}
 function quit(){want=false;clearTimeout(starting);D?.stop();seen.clear();clearTimeout(timer);say({k:'leave'});const s=ws;ws=null;s?.close();leaveGame();room=null;D?.room(null);edge=ping=0;put(localStorage,'riftNetLast',null);drawHome();panel.classList.remove('hidden')}

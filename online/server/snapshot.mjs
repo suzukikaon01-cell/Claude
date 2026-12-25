@@ -36,6 +36,8 @@ export function createEncoder(host){
  const g=host.g,table=new Map,shotTable=new Map,names=new Map,nameList=[];let seq=0,events=[],shotId=0,lastAreas='',areasAt=0,lastMode='',modeAt=0,lastCamps='',campsAt=0,lastStops='[]',stopsAt=0,lastItem='{"blessings":[],"bolts":[]}',itemAt=0,lastKills='',killsAt=0,live=new Map;
  const nameId=k=>{let i=names.get(k);if(i===undefined){i=nameList.length;names.set(k,i);nameList.push(k)}return i};
  for(const type of EVENTS)g.mechanics.core.on(type,e=>{if((type==='HealingApplied'||type==='ShieldApplied')&&!e.itemId&&!e.runeKey)return;if(events.length<600)events.push(e)});
+ /** 不发的内容里，画面要用到的那一点：大剑侠这一刀几时命中（剑的动作按它走）、借来的是谁的大招 */
+ const drawn=(k,x)=>k==='hits'&&Array.isArray(x)&&typeof x[0]?.at==='number'?x.map(h=>({at:h.at})):k==='loan'&&x?.hero?{hero:x.hero}:undefined;
  /** 任意值 → JSON 文本。单位和飞行物用编号代替，避免把整张关系图发出去 */
  function enc(v,depth=0){
   switch(typeof v){case'number':return Number.isFinite(v)?String(r3(v)):v>0?'{"$":1}':v<0?'{"$":-1}':'null';case'string':return JSON.stringify(v);case'boolean':return v?'true':'false';case'undefined':case'function':return'{"$":0}';case'object':break;default:return'null'}
@@ -43,7 +45,7 @@ export function createEncoder(host){
   if(Array.isArray(v)){let s='[';for(let i=0;i<v.length;i++)s+=(i?',':'')+enc(v[i],depth+1);return s+']'}
   if(v instanceof Set){let s='{"$s":[',first=true;for(const x of v){s+=(first?'':',')+enc(x,depth+1);first=false}return s+']}'}
   if(v instanceof Map){let s='{"$m":[',first=true;for(const [k,x]of v){s+=(first?'[':',[')+enc(k,depth+1)+','+enc(x,depth+1)+']';first=false}return s+']}'}
-  let s='{',first=true;for(const k in v){const x=v[k];if(x===undefined||typeof x==='function'||SKIP_DEEP.has(k))continue;s+=(first?'':',')+JSON.stringify(k)+':'+enc(x,depth+1);first=false}return s+'}'}
+  let s='{',first=true;for(const k in v){let x=v[k];if(x===undefined||typeof x==='function')continue;if(SKIP_DEEP.has(k)&&(x=drawn(k,x))===undefined)continue;s+=(first?'':',')+JSON.stringify(k)+':'+enc(x,depth+1);first=false}return s+'}'}
  function set(t,k,text,group=k){const f=t.fields.get(k);if(!f){t.fields.set(k,{id:nameId(k),v:text,n:seq,at:seq,group,priv:PRIVATE.has(group)&&!OPEN.has(k),pub:PUBLIC.has(k)});t.last=seq;if(PUBLIC.has(k))t.lastPub=seq}else if(f.v!==text){f.v=text;f.raw=undefined;f.n=seq;t.last=seq;if(f.pub)t.lastPub=seq}}
  function until(t,k,v,time){// 倒计时：结束时刻没变就不算变化
   const f=t.fields.get(k),end=v>0?Number.isFinite(v)?r2(time+v):-1:0;if(f){const old=+f.v;if(old===end||end>0&&old>0&&Math.abs(old-end)<.035)return}set(t,k,String(end))}
@@ -115,6 +117,7 @@ export function createEncoder(host){
   for(const id of c.shots)if(!alive.has(id)){c.shots.delete(id);SX.push(id)}
   if(c.names<nameList.length){parts.push('"n":'+JSON.stringify(nameList.slice(c.names)));c.names=nameList.length}
   if(U.length)parts.push('"u":['+U.join(',')+']');if(M.length)parts.push('"m":['+M.join(',')+']');if(show.length)parts.push('"v":['+show+']');if(hide.length)parts.push('"h":['+hide+']');if(gone.length)parts.push('"x":['+gone+']');
+  c.fast=[frame.time,M,SM];// 直连时另走一条不等重传的通道，见 browser-host.mjs
   if(S.length)parts.push('"s":['+S.join(',')+']');if(SM.length)parts.push('"sm":['+SM.join(',')+']');if(SX.length)parts.push('"sx":['+SX+']');
   const fx=frame.newFx.filter(near).map(f=>f.text[team]);if(fx.length)parts.push('"f":['+fx+']');const fl=frame.newFloat.filter(f=>near(f)&&(f.own===undefined||live.get(f.own)?.team===team)).map(f=>f.text[team]);if(fl.length)parts.push('"l":['+fl+']');
   const ev=[];for(const e of frame.evs){const s=live.get(e.sourceId),t=live.get(e.targetId);if(!(e.sourceId===unitId||e.targetId===unitId)){if(e.type==='DamageApplied'&&s?.type!=='hero'&&s?.type!=='tower'&&t?.type!=='hero')continue;if(e.type==='AttackStarted'&&s?.type!=='hero'&&s?.type!=='tower')continue;if(e.type==='UnitKilled'&&t?.type==='minion')continue;const at=s||t;if(!at||!near(at)&&!['tower','nexus','inhibitor'].includes(t?.type)||s&&!frame.vis[team].has(s.id)&&t&&!frame.vis[team].has(t.id))continue}
@@ -125,3 +128,9 @@ export function createEncoder(host){
  function motionAt(m,time,id){const dt=time-m.t;return '['+J(id)+','+r1(m.x+m.vx*dt)+','+r1(m.y+m.vy*dt)+','+Math.round(m.vx)+','+Math.round(m.vy)+','+r2(m.a)+']'}
  return{capture,message,client,table,names:nameList};
 }
+/* 位置再单独发一份，走不等重传的通道：网络丢了一个包时，后面的位置不用排队等它，画面不会停。
+ * 每次都发，没有人转向时也报一声“对局走到哪了”；顺带重发上一次的，单独丢一包就补得回来。
+ * 每包不超过约 1100 字节，正好一个网络包。 */
+const PACK=1100,rows=(k,a)=>a.length?',"'+k+'":['+a+']':'';
+export function packs(fast,last){if(!fast)return null;const body=([time,M,SM])=>'"T":'+r3(time)+rows('m',M)+rows('sm',SM),again=last&&(last[1].length||last[2].length)?',"b":{'+body(last)+'}':'',out=[];let m=[],sm=[],n=0;const cut=()=>{out.push('~{'+body([fast[0],m,sm])+'}');m=[];sm=[];n=0};
+ for(const [list,to]of [[fast[1],()=>m],[fast[2],()=>sm]])for(const r of list){if(n+r.length>PACK)cut();to().push(r);n+=r.length+1}cut();if(again){const end=out.length-1;if(out[end].length+again.length<PACK)out[end]=out[end].slice(0,-1)+again+'}';else if(again.length<PACK*1.2)out.push('~{"T":'+r3(fast[0])+again+'}')}return out}
