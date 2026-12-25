@@ -5,6 +5,26 @@ const C=window.GAME_CONFIG,I=window.ItemSystem,create=window.createItemEffects;i
 const P=id=>C.itemParams[id]||{},idOf=v=>typeof v==='string'?v:v?.id,sup=(u,id)=>!!window.ItemPassivesV20?.suppressed?.(u,id);
 const has=(u,id)=>(u?.items||[]).some(v=>idOf(v)===id),own=(u,id)=>has(u,id)&&!sup(u,id);
 const NEW=new Set(C.newItems22),X=u=>I.state(u).v22??={cd:{},recent:{},sun:{},charge:0,roa:0,yuntal:0,hubris:0,dyn:{}};
+// 复用装备原有的结算、唯一被动和冷却。只有这些类型由手机操作层自动触发。
+const AUTO=Object.freeze({
+ youmuu:'与英雄交战且正在追击或低血撤退时加速',
+ hydra:'近身普攻命中后自动血斩', component_cleave:'近身普攻命中后自动新月',
+ profane:'近身普攻命中后自动斩击',stride:'近身普攻命中英雄后自动减速',
+ titanic:'普攻命中后强化下一次攻击', gunblade:'命中射程内敌方英雄时自动发射',
+ actualizer:'技能命中敌方英雄后自动强化',vow:'自动绑定附近友方英雄，优先射手',
+ locket:'附近队友或自己受伤且生命降至 50% 时自动护盾',
+ redemption:'附近队友或自己受伤且生命降至 35% 时自动救赎',
+ shurelya:'附近队友或自己受伤且生命降至 45% 时全队加速',
+ potion:'生命降至 55% 且离开商店后自动饮用'
+});
+const automatic=id=>AUTO[P(id).active_type];
+window.MobileItems={automatic,manual:id=>!!P(id).active_type&&P(id).active_type!=='none'&&!automatic(id)};
+for(const it of C.items){
+ const help=automatic(it.id);if(!help)continue;
+ const format=s=>s.replace(/（主动）/g,'（自动）').replace('；主动对','；自动对');
+ for(const k of ['desc','passive'])if(typeof it[k]==='string')it[k]=format(it[k]);
+ P(it.id).triggerHint=help;
+}
 const ENERGY=['STORMRAZOR','RAPID_FIRECANNON','STATIKK_SHIV','VOLTAIC_CYCLOSWORD'],LIFE=['IMMORTAL_SHIELDBOW','MAW_OF_MALMORTIUS','PROTOPLASM_HARNESS','C_3155'],FLOW=['archangel','MANAMUNE','WHISPERING_CIRCLET'],ETERNAL=['ROD_OF_AGES','C_3803'],ENCHANT=new Set(['MOONSTONE_RENEWER','ECHOES_OF_HELIA']);
 const HARD=['SLEEP','STUN','ROOT','AIRBORNE','SUPPRESSION'],lerp=(a,b,l)=>a+(b-a)*(Math.max(1,Math.min(18,l||1))-1)/17;
 
@@ -129,7 +149,7 @@ window.createItemEffects=function(env,m){
  function modifyIncoming(t,v,u,type,a={}){v=base.modifyIncoming?.(t,v,u,type,a)??v;if(t?.type!=='hero'||!u)return v;
   if(t.mandate22&&t.mandate22.until>now()&&t.mandate22.team===u.team)v*=1+P('IMPERIAL_MANDATE').amp;
   if(type!=='true'&&u.type==='hero'&&u.team!==t.team&&!a.itemEffect&&has(t,'GUARDIANS_HORN')){const p=P('GUARDIANS_HORN');v=Math.max(0,v-p.block*(a.dot||a.delayed?p.dot_mod:1))}return v}
- function afterDamage(u,t,amount,type,a={}){base.afterDamage?.(u,t,amount,type,a);if(!u||!t||u.team===t.team||!(amount>0))return;const T=now();
+ function afterDamage(u,t,amount,type,a={}){base.afterDamage?.(u,t,amount,type,a);if(!u||!t||u.team===t.team||!(amount>0))return;const T=now();remember(u,t,a,T);
   if(champ(t)&&u.type==='hero'&&live(t)){const y=I.state(t).v22;if(y||hasNew(t)){const e=ETERNAL.find(k=>own(t,k));if(e&&t.maxMana>0)t.mp=Math.min(t.maxMana,t.mp+amount*P(e).mana_restore);X(t).fightUntil=T+5;if(has(t,'DORANS_SHIELD'))X(t).shieldRegenUntil=T+P('DORANS_SHIELD').regen_duration}}
   if(u.type!=='hero'||!live(u)||!I.state(u).v22&&!hasNew(u)&&!has(u,'archangel'))return;const s=X(u),hero=champ(t),alive=live(t);
   if(hero){s.recent[t.id]=T;s.fightUntil=T+5}
@@ -217,7 +237,47 @@ window.createItemEffects=function(env,m){
  function passiveCooldown22(u,id){if(LIFE.includes(id))return left(u,'lifeline');const k={YUN_TAL_WILDARROWS:'yuntal',BASTIONBREAKER:'bastion',FIENDHUNTER_BOLTS:'fiend',EXPERIMENTAL_HEXPLATE:'hexplate'}[id];if(k)return left(u,k);if(['EDGE_OF_NIGHT','BANSHEES_VEIL','ECLIPSE','CRYPTBLOOM','STORMSURGE'].includes(id))return Math.max(0,(I.state(u).cooldowns?.['v12:'+id]||0)-now());if(id==='seraph'||id==='luden')return Math.max(0,(I.state(u).cooldowns?.[id]||0)-now());return 0}
 
  // —— 人机使用主动装备 ——
- function botUse(u){const s=X(u),T=now();if((s.botNext||0)>T||!live(u))return false;s.botNext=T+.2+Math.random()*.1;const list=(u.items||[]).map(idOf).filter(id=>P(id).active_type&&P(id).active_type!=='none');if(!list.length)return false;
+  // 伤害回调中只记录目标，等出手完成后再触发，避免附伤递归或打断动作。
+ const contact=new WeakMap();
+ function remember(u,t,a,T){
+  if(!champ(u)||!t||a.itemId||a.runeKey||a.itemEffect||a.dot||structure(t)||t.team===u.team)return;
+  if(!a.basic&&!Number.isInteger(a.abilityId)&&!Number.isInteger(a.event?.index))return;
+  if(!u.items?.some(x=>automatic(idOf(x))))return;
+  const c=contact.get(u)||{};
+  if(a.basic){c.basic=t;c.swing=T}
+  if(champ(t)){c.foe=t;c.at=T;if(!a.basic)c.spell=T}
+  contact.set(u,c);
+ }
+ function autoItems(u,T){
+  if(!champ(u)||!live(u)||!u.items?.length||!u.items.some(i=>automatic(idOf(i)))||u.recall>0||m.temporal?.isFrozen?.(u))return;
+  const c=contact.get(u)||{},r=u.hp/u.maxHp;
+  const foe=c.foe&&T-c.at<1.5&&live(c.foe)&&!c.foe.invisible&&env.sees(u,c.foe)?c.foe:null;
+  const d=foe?dist(u,foe):Infinity;
+  for(const x of u.items){
+   const id=idOf(x);if(!automatic(id)||sup(u,id)||activeCooldown(u,id)>0)continue;
+   const p=P(id),k=p.active_type;let t=null;
+   if(k==='potion'){if(r>.55||env.atShop?.(u))continue}
+   else if(k==='vow'){
+    const prior=I.state(u).v12?.vowTarget;
+    if(prior&&units().some(v=>v.id===prior&&live(v)&&dist(u,v)<1400))continue;
+    t=allies(u,u,p.range).filter(v=>v!==u).sort((a,b)=>Number(b.role==='adc')-Number(a.role==='adc')||dist(a,u)-dist(b,u))[0];
+    if(!t)continue;
+   }else if(k==='locket'||k==='redemption'||k==='shurelya'){
+    const limit=k==='locket'?.5:k==='redemption'?.35:.45;
+    t=allies(u,u,k==='redemption'?Math.min(p.range,2200):p.radius).filter(h=>T-(h.lastHit??-99)<1.5&&h.hp/h.maxHp<=limit).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+    if(!t)continue;
+   }else if(k==='youmuu'){if(!(d<900&&(r<.35||d>m.attackRange(u)+25)))continue}
+   else if(k==='gunblade'){if(!(d<=p.range+(foe?.radius||0)&&T-c.at<.5))continue;t=foe}
+   else if(k==='actualizer'){if(!foe||!(T-c.spell<.5))continue}
+   else{
+    if(!(T-c.swing<.55)||!c.basic||!live(c.basic))continue;
+    if(k==='stride'&&!champ(c.basic))continue;
+    if(k!=='titanic'&&dist(u,c.basic)>(p.active_radius||p.radius||250)+(c.basic.radius||0))continue;
+   }
+   if(activate(u,id,t?{x:t.x,y:t.y,target:t}:{})){env.onAuto?.(u);return}
+  }
+ }
+function botUse(u){const s=X(u),T=now();if((s.botNext||0)>T||!live(u))return false;s.botNext=T+.2+Math.random()*.1;const list=(u.items||[]).map(idOf).filter(window.MobileItems.manual);if(!list.length)return false;
   const enemies=units().filter(t=>champ(t)&&foe(u,t)&&!(t.invisible>0)&&dist(u,t)<=1200).sort((a,b)=>dist(u,a)-dist(u,b)),e=enemies[0],d=e?dist(u,e):Infinity,r=u.hp/u.maxHp,locked=['stun','sleep','root','silence'].some(k=>u[k]>.45),hurt=T-(u.lastHit??-99)<1.5;
   for(const id of list){if(!((itemApi.activeCooldown(u,id)||0)<=0))continue;const p=P(id),type=p.active_type;let go=false,point=e?{x:e.x,y:e.y,target:e}:{};
    if(type==='cleanse')go=locked&&d<900;
@@ -240,7 +300,7 @@ window.createItemEffects=function(env,m){
 
  // —— 逐帧 ——
  let seenAt=0;
- function tick(dt){base.tick?.(dt);const T=now(),look=T>=seenAt||T<seenAt-1;if(look)seenAt=T+.2;
+ function tick(dt){base.tick?.(dt);const T=now(),look=T>=seenAt||T<seenAt-1;if(look){seenAt=T+.14;for(const h of units())if(h.type==='hero')autoItems(h,T)}
   for(const t of burns){const ok=live(t);let any=false;for(const [k,b] of Object.entries(t.black22||{})){if(!ok||T>b.until+1e-6||!b.source){delete t.black22[k];continue}any=true;while(b.next<=T+1e-9&&b.next<=b.until+1e-6){const p=P('BLACKFIRE_TORCH');m.deal(t,((t.type==='monster'?p.monster_dps:p.dps)+p.ap_ratio*(b.source.ap||0))*.25,b.source,'magic',item('BLACKFIRE_TORCH',{dot:true}));b.next+=.25}}
    const q=t.sabotage22;if(q){if(!ok||T>q.until+1e-6)t.sabotage22=null;else{any=true;while(q.next<=T+1e-9&&q.next<=q.until+1e-6){m.deal(t,q.per,q.source,'true',item('BASTIONBREAKER',{dot:true}));q.next+=.25}}}if(!any)burns.delete(t)}
   for(const t of marked)if(!(t.letter22?.until>T)||!live(t)){t.letter22=null;t.itemMrReductionPct=0;marked.delete(t)}

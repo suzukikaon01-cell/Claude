@@ -146,3 +146,9 @@ require('./test-v26-stealth.cjs');
 require('./test-v26-crystal-dash.cjs');
 require('./test-v26-damage.cjs');
 require('./test-v26-map.cjs');
+
+require('./test-v26-combo.cjs');
+require('./test-v26-field.cjs');
+require('./test-v26-gear.cjs');
+require('./test-v26-shop.cjs');
+require('./test-v26-wards.cjs');

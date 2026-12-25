@@ -64,9 +64,48 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
    return !!u.chainState&&((u.pendingCast?.i===0&&!u.pendingCast.loan)||u.chainState.q?.some(q=>!q.landed))
   }
   function canMove(u){return live(u)&&!u.committedDash&&!chainCasting(u)&&!u.hovState?.judgement&&!hardLocked(u)&&!(u.root>0)}
-  function buffer(u,command,ttl){inputs.set(u.id,{...command,expires:now()+ttl});return true}
-  function cancelInput(u,kind=null){let c=inputs.get(u.id);if(!kind||c?.kind===kind)inputs.delete(u.id)}
-  function drain(u,execute){let c=inputs.get(u.id);if(!c)return;if(c.expires+1e-9<now()||!live(u)){inputs.delete(u.id);return}if(execute(c))inputs.delete(u.id)}
+  // 每名玩家保留下一招和至多一个后续技能。重复按键只更新瞄准，按住普攻不占用技能位。
+  function setInput(u,c){
+   if(c)inputs.set(u.id,c);else inputs.delete(u.id);
+   // 低四位为下一招，高四位为后续招。只同步给操作者，不传目标对象。
+   const mask=c?.kind==='ability'?1<<c.index|(c.next?16<<c.next.index:0):0;
+   if(mask||u.queuedSkillMask)u.queuedSkillMask=mask;
+  }
+  function awaitingAbility(u){const c=inputs.get(u.id);return c?.kind==='ability'&&c.expires>=now()}
+  function buffer(u,command,ttl){
+   let old=inputs.get(u.id),time=now();
+   if(old?.expires<time)old=null;
+   if(command.kind==='attack'&&old?.kind==='ability')return false;
+   const c={...command,expires:time+ttl,life:u._life||0};
+   if(c.combo&&old?.combo&&old.index!==c.index){
+    // 同一连招内保留第一下的顺序，第三次不同输入替换尚未出手的末招。
+    c.expires=Math.max(c.expires,old.expires);
+    old.next=c;setInput(u,old);
+   }else{
+    if(c.combo&&old?.combo&&old.index===c.index)c.next=old.next;
+    setInput(u,c);
+   }
+   return true;
+  }
+  function cancelInput(u,kind=null){
+   let c=inputs.get(u.id);
+   if(!kind||c?.kind===kind)setInput(u,null);
+  }
+  function drain(u,execute){
+   const c=inputs.get(u.id);if(!c)return;
+   if(c.expires+1e-9<now()||!live(u)||(u._life||0)!==c.life){setInput(u,null);return}
+   const done=execute(c);
+   if(inputs.get(u.id)!==c)return; // 专属技能已接管输入
+   if(done==='cancel'){setInput(u,null);return}
+   if(!done)return;
+   const next=c.next;
+   if(next){
+    // 跟随实际前摇和后摇，不能因为前一招动作较长而提前过期。
+    const wait=(u.castWindup||0)+(u.pendingCast?u.skills[u.pendingCast.i]?.recovery||0:u.castRecovery||0);
+    next.expires=now()+Math.min(1.6,wait)+.24;
+   }
+   setInput(u,next);
+  }
   // V21 穿墙位移：落点在墙内时，沿施放方向找到墙的入口与出口；若已越过墙体厚度的 2/3，则落到墙的另一侧。
   // 出口必须在地图内（边界墙没有出口，因此不可能位移出分路范围）。
   function crossThrough(from,end,radius,ghost=false){let dx=end.x-from.x,dy=end.y-from.y,len=Math.hypot(dx,dy);if(len<1)return null;let ux=dx/len,uy=dy/len,step=6,entry=null;
@@ -119,6 +158,6 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
    if(f>=1){u.committedDash=null;u.displacement=null;settle(u,m.from);u.offGround=null;return m}
   }
   function stats(){return{events:history.length,queuedEvents:queue.length-head,observerErrors:errors,bufferedInputs:inputs.size,spatialCells:spatial.used.length,spatialVisited:spatial.visited,pooledProjectiles:pool.free.length,projectilesCreated:pool.created,projectilesReused:pool.reused}}
-  return{exportState:()=>({eventId:id,castSequence:cast,effectSequence:effect}),restoreState(saved){id=saved.eventId||0;cast=saved.castSequence||0;effect=saved.effectSequence||0;inputs.clear();queue=[];head=0;history=[]},emit,flush,on,instance,claim,apply,remove,statuses,sync,tickStatuses,cleanse,has,hardLocked,canMove,chainCasting,buffer,cancelInput,drain,safePoint,settle,startDisplacement,commitDash,onlyGravityRoot,tickDisplacement,intercept,placeWall,interceptors,spatial,pool,stats,history:()=>history.slice(),happened:fn=>history.some(fn),reset(){id=cast=effect=0;queue=[];history=[];head=0;errors=0;inputs.clear();interceptors.clear();spatial.cells.clear();spatial.used.length=0},clear(u){remove(u,()=>true,'unit-reset');inputs.delete(u.id);u.committedDash=null;u.displacement=null;u.offGround=null;u.statuses=new Map;u.managedStatusFields=new Set}};
+  return{exportState:()=>({eventId:id,castSequence:cast,effectSequence:effect}),restoreState(saved){id=saved.eventId||0;cast=saved.castSequence||0;effect=saved.effectSequence||0;inputs.clear();queue=[];head=0;history=[]},emit,flush,on,instance,claim,apply,remove,statuses,sync,tickStatuses,cleanse,has,hardLocked,canMove,chainCasting,buffer,cancelInput,awaitingAbility,drain,safePoint,settle,startDisplacement,commitDash,onlyGravityRoot,tickDisplacement,intercept,placeWall,interceptors,spatial,pool,stats,history:()=>history.slice(),happened:fn=>history.some(fn),reset(){id=cast=effect=0;queue=[];history=[];head=0;errors=0;inputs.clear();interceptors.clear();spatial.cells.clear();spatial.used.length=0},clear(u){remove(u,()=>true,'unit-reset');cancelInput(u);u.committedDash=null;u.displacement=null;u.offGround=null;u.statuses=new Map;u.managedStatusFields=new Set}};
  };
 })();

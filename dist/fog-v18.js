@@ -53,7 +53,7 @@ window.createFogOfWar=function(C,options={}){
     last=now;team=viewerTeam;stampId++;if(stampId>4e9){stamp.fill(0);stampId=1}
     visible.fill(0);
     for(const u of units){
-      if(u.team!==viewerTeam||!(u.hp>0)||u.death>0)continue;const range=u.visionRange||SOURCE_RANGE[u.type];if(!range)continue;castFrom(u,range);
+      if(u.team!==viewerTeam||!(u.hp>0)||u.death>0||u.type==='ward'&&u.disabledUntil>now)continue;const range=u.visionRange||SOURCE_RANGE[u.type];if(!range)continue;castFrom(u,range);
     }
     dirty=true;return true;
   }

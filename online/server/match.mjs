@@ -23,7 +23,7 @@ export function createMatch({mode='SR',difficulty='sovereign',roster=[],seed,now
   l(h,[i]){i=int(i,3);if(i>=0)g.learn(g.player,i)},// 加点
   e(h,[i]){i=int(i,3);if(i>=0&&g.player.hero==='khazix')g.mechanics.evolveKhazix(g.player,i)},
   s(h,[slot,free,x,y,id]){slot=int(slot,2);const u=g.player;if(slot<0||!u.summoners[slot])return;let p=null;if(free){p=point(u,x,y)}const t=id!=null&&g.units.find(v=>v.id===id);if(t&&(t.team===u.team||g.visibleTo(u,t)))p={...(p||{x:t.x,y:t.y}),target:t};g.useSummoner(slot,p)},// 召唤师技能
-  i(h,[id,free,x,y]){const u=g.player;if(typeof id!=='string'||!u.items.includes(id))return;g.useEquipment(id,free?point(u,x,y):{})},// 主动装备
+  i(h,[id,free,x,y]){const u=g.player;if(typeof id!=='string'||(!['RIFT_EYE','WARD_TOTEM','WARD_CONTROL','WARD_BUY','WARD_SWAP'].includes(id)&&!u.items.includes(id)))return;g.useEquipment(id,free?point(u,x,y):{})},// 主动装备
   r(){g.recall()},p(){if(!g.modeRuntime.portal(g.player))g.toast('请靠近己方冰霜传送门，且保持可操作状态')},
   B(h,[id]){if(typeof id==='string'&&host.window.ItemSystem.get(id))g.buy(id)},S(h,[i,id]){i=int(i,9);if(i>=0&&g.player.items[i]===id)g.confirmSell(i)},U(){g.undoPurchase()},
   t(h,[id]){const u=g.player,t=id==null?null:g.units.find(v=>v.id===id);if(!t){u.manualTarget=null;return}if(g.mechanicsEnv.canTarget(u,t)){u.manualTarget=t;u.target=t}}};

@@ -71,7 +71,7 @@ window.createChampionMechanics=function(env){
  const vampEfficiency=(u,meta={},t)=>{
    if(vampCtx?.source===u)return vampCtx.accept&&!vampCtx.accept(u,t)?0:vampCtx.scale;
    let i=meta.event?.index,s=!meta.basic&&Number.isInteger(i)&&i>=0&&i<=3?u?.skills?.[i]:null;return s&&s.target!=='unit'?(window.GAME_CONFIG?.aoeVampEfficiency??.33):1},withVampScale=(u,scale,fn,accept)=>{let prev=vampCtx;vampCtx={source:u,scale:scale??1,accept};try{return fn()}finally{vampCtx=prev}};
- let captureSink=null;function deal(target,amount,source,type='physical',meta={}){{let rc=api._reactCtx;if(rc&&target===rc.atk&&(source===rc.def||source?.ownerId===rc.def.id||source?.owner===rc.def))amount*=rc.scale}if(captureSink&&target===captureSink.target){captureSink.hits.push({amount,type,critical:!!meta.critical,basic:!!meta.basic,once:!!meta.once,hitIndex:meta.hitIndex??0});return true}try{return dealUnsafe(target,amount,source,type,meta)}catch(error){api.temporal?.report('DAMAGE_RESOLVER_ERROR',{source:source?.id,target:target?.id,skill:meta.event?.index,amount,type,message:error.message});return false}}function dealUnsafe(target,amount,source,type='physical',meta={}){if(api.longsword&&source?.hero==='longsword_hunter'&&!meta.lsBladeApplied&&api.longsword.isBlade(type,meta)){amount*=api.longsword.multiplier(source,meta.lsLevel);meta={...meta,lsBladeApplied:true}}if(api.onHitContext&&api.onHitContext.source===source&&(meta.itemEffect||meta.runeProc)&&(!meta.onHitScaled||api.onHitContext.bullet&&!meta.bulletScaled)&&!(api.onHitContext.bullet&&meta.itemId==='heartsteel')){amount*=api.onHitContext.damageOnly&&!meta.attackOnHit?1:api.onHitContext.effectiveness;meta={...meta,onHitScaled:true,bulletScaled:!!api.onHitContext.bullet}}if(api.temporal?.deferFollowup(target,amount,source,type,meta))return true;if(api.temporal?.isFrozen(target)&&!meta.temporalCaptured)return api.temporal.captureDamage(target,amount,source,type,meta,()=>deal(target,amount,source,type,{...meta,temporalCaptured:true}));
+ let captureSink=null;function deal(target,amount,source,type='physical',meta={}){if(target?.type==='ward')return 0;{let rc=api._reactCtx;if(rc&&target===rc.atk&&(source===rc.def||source?.ownerId===rc.def.id||source?.owner===rc.def))amount*=rc.scale}if(captureSink&&target===captureSink.target){captureSink.hits.push({amount,type,critical:!!meta.critical,basic:!!meta.basic,once:!!meta.once,hitIndex:meta.hitIndex??0});return true}try{return dealUnsafe(target,amount,source,type,meta)}catch(error){api.temporal?.report('DAMAGE_RESOLVER_ERROR',{source:source?.id,target:target?.id,skill:meta.event?.index,amount,type,message:error.message});return false}}function dealUnsafe(target,amount,source,type='physical',meta={}){if(api.longsword&&source?.hero==='longsword_hunter'&&!meta.lsBladeApplied&&api.longsword.isBlade(type,meta)){amount*=api.longsword.multiplier(source,meta.lsLevel);meta={...meta,lsBladeApplied:true}}if(api.onHitContext&&api.onHitContext.source===source&&(meta.itemEffect||meta.runeProc)&&(!meta.onHitScaled||api.onHitContext.bullet&&!meta.bulletScaled)&&!(api.onHitContext.bullet&&meta.itemId==='heartsteel')){amount*=api.onHitContext.damageOnly&&!meta.attackOnHit?1:api.onHitContext.effectiveness;meta={...meta,onHitScaled:true,bulletScaled:!!api.onHitContext.bullet}}if(api.temporal?.deferFollowup(target,amount,source,type,meta))return true;if(api.temporal?.isFrozen(target)&&!meta.temporalCaptured)return api.temporal.captureDamage(target,amount,source,type,meta,()=>deal(target,amount,source,type,{...meta,temporalCaptured:true}));
   if(!alive(target)||env.protected(target)||evades(target,source,meta))return false;
   // V21 全局规则：真实伤害不受任何减伤影响（技能、装备、符文、地图增益、无兵线建筑保护）；护盾、无敌、格挡/闪避等完全免伤照旧生效。
   // V18 渊核庇护：持有者受到的伤害 -12%，对防御塔/水晶枢纽/水晶的伤害 +25%。
@@ -119,7 +119,7 @@ window.createChampionMechanics=function(env){
  function skillHit(u,t,i,e,options={}){let value=u.hero==='zero'&&e?.rawBase!==undefined?e.rawBase*((i===0||i===3)&&zeroCombo(u,t)?u.skills[i].comboMultiplier:1):raw(u,i,t);if(e?.damageHits.has(t.id)&&options.once!==false)return false;if(u.hero==='lux'&&i===3)illumination(u,t,true);let result=deal(t,value,u,u.skills[i].damageType||'magic',{event:e,once:options.once!==false});if(result){core.emit('AbilityHit',u,t,{castId:e?.castId,abilityId:i,hitIndex:options.hitIndex??0});if(u.hero==='lux')mark(u,t)}return result}
  function frost(source,target,strong=false){if(!alive(target)||!source?.passive?.slow||!source.passive.critSlow)return;let p=source.passive,base=p.slow[0]+(p.slow[1]-p.slow[0])*(source.level-1)/17,critical=p.critSlow[0]+(p.critSlow[1]-p.critSlow[0])*(source.level-1)/17;target.frostUntil=now()+p.duration;slow(target,strong?critical:base,p.duration,source,strong?{to:base,duration:p.strongDuration}:null)}
  function onHitResolver(u,t,p){if(api.longsword?.deferOnHit(u,t,p))return;let effectiveness=p.onHitEffectiveness??1;api.onHitContext={source:u,effectiveness,damageOnly:!!p.onHitDamageOnly};try{api.itemEffects?.basicHit(u,t,p);u.fractionalRuneOnHit=(u.fractionalRuneOnHit||0)+(p.runeOnHitEffectiveness??effectiveness);if(u.fractionalRuneOnHit+1e-9>=1){u.fractionalRuneOnHit-=1;api.onHitContext.effectiveness=1;api.runeEffects?.basicHit?.(u,t,p)}core.emit('AttackHit',u,t,{castId:p.event.castId,basic:true,onHitEffectiveness:effectiveness});api.longsword?.afterOnHit(u,t,p)}finally{api.onHitContext=null}}
- function basicImpact(u,t,p){if(u.type==='tower'&&!alive(u))return false;if(!alive(t)||p.impacted)return false;p.impacted=true;if(t.type==='ward')return api.runeEffects?.attackWard(u,t);let custom=heroHooks[u.hero]?.basicImpact?.(u,t,p);if(custom!==undefined)return custom;let landed;{/* V21：连射子弹触发的敌方受击反应（荆棘反伤、被动等）伤害按比例，控制/状态按累计概率生效 */let sc=p.onHitScale,prev=api._reactCtx;if(sc!=null){api._reactCtx={atk:u,def:t,scale:sc};if(core.apply&&!core.apply._bullet){let o=core.apply;core.apply=function(tt,type,dur,src,...r){let rc=api._reactCtx;if(rc&&tt===rc.atk&&(src===rc.def||src?.ownerId===rc.def.id)){tt._reactAcc=(tt._reactAcc||0)+rc.scale;if(tt._reactAcc<1-1e-9)return null;tt._reactAcc-=1}return o.call(this,tt,type,dur,src,...r)};core.apply._bullet=true}}try{
+ function basicImpact(u,t,p){if(u.type==='tower'&&!alive(u))return false;if(!alive(t)||p.impacted)return false;p.impacted=true;if(t.type==='ward')return api.runeEffects?.attackWard(u,t,true);let custom=heroHooks[u.hero]?.basicImpact?.(u,t,p);if(custom!==undefined)return custom;let landed;{/* V21：连射子弹触发的敌方受击反应（荆棘反伤、被动等）伤害按比例，控制/状态按累计概率生效 */let sc=p.onHitScale,prev=api._reactCtx;if(sc!=null){api._reactCtx={atk:u,def:t,scale:sc};if(core.apply&&!core.apply._bullet){let o=core.apply;core.apply=function(tt,type,dur,src,...r){let rc=api._reactCtx;if(rc&&tt===rc.atk&&(src===rc.def||src?.ownerId===rc.def.id)){tt._reactAcc=(tt._reactAcc||0)+rc.scale;if(tt._reactAcc<1-1e-9)return null;tt._reactAcc-=1}return o.call(this,tt,type,dur,src,...r)};core.apply._bullet=true}}try{
    // 建筑普攻只结算一次。连发攻击按每发的攻击系数分摊法强，不能每发加一次完整法强。
    let hit=p.damage,kind=p.damageType||'physical';
    if(u.type==='hero'&&['tower','inhibitor','nexus'].includes(t.type)&&u.ap>0){
@@ -136,9 +136,9 @@ window.createChampionMechanics=function(env){
  function effectiveAS(u){return heroHooks[u.hero]?.effectiveAS?.(u)??u.attackSpeed*(movingIntent(u)?1:C.stationaryAttackMultiplier)}
  function isMelee(u){return u.type==='hero'?(heroHooks[u.hero]?.isMelee?.(u)??['garen','yasuo','masteryi','khazix','sett','darius','illaoi'].includes(u.hero)):u.type==='monster'?(u.attackType==='MELEE'||u.attackType!=='RANGED'&&u.range<160):u.type==='minion'&&u.range<160}
  function attackRange(u){return (heroHooks[u.hero]?.attackRange?.(u)??u.range)+(heroHooks[u.hero]?.bonusRange?.(u)||0)+(u.hero==='garen'&&u.empowered>0?u.skills[0].bonusRange:0)+(u.itemRange||0)}
- function attack(u,t,{buffer=true}={}){if(u.type==='nexus'||u.type==='inhibitor')return false;if(api.temporal?.isFrozen(u))return false;let special=heroHooks[u.hero]?.attackRequest?.(u,t,{buffer});if(special!==undefined)return special;
+ function attack(u,t,{buffer=true}={}){if(u.type==='nexus'||u.type==='inhibitor')return false;if(api.temporal?.isFrozen(u))return false;let special=t?.type==='ward'?undefined:heroHooks[u.hero]?.attackRequest?.(u,t,{buffer});if(special!==undefined)return special;
   if(!alive(u)||(u.itemRevivingUntil||0)>now()||!t||!env.canTarget(u,t)||core.hardLocked(u)||(u.invisible>0&&u.hero!=='khazix'&&u.chainState?.borrow?.hero!=='khazix'&&!heroHooks[u.hero]?.stealthActs)||u.untargetable>0||u.spin>0)return false;
-  if(heroHooks[u.hero]?.beforeAttack?.(u,t)===false)return false;let busy=u.attackCd>1e-9||u.pendingAttack||u.castWindup>0||u.castRecovery>0||u.attackRecovery>0;
+  if(u.player&&buffer&&core.awaitingAbility(u))return false;if(heroHooks[u.hero]?.beforeAttack?.(u,t)===false)return false;let busy=u.attackCd>1e-9||u.pendingAttack||u.castWindup>0||u.castRecovery>0||u.attackRecovery>0;
   if(busy){if(buffer&&u.player&&u.attackCd<=.1&&!u.pendingAttack)return core.buffer(u,{kind:'attack',target:t},.2);return false}
   if(d(u,t)>attackRange(u)+(u.type==='tower'?0:t.radius||15))return false;api.runeEffects?.beforeAttack?.(u,t);
   let hookProfile=heroHooks[u.hero]?.attackProfile?.(u),profile=hookProfile||attackProfiles[u.hero]||{windup:.18,recovery:.15,projectileSpeed:u.type==='tower'?(C.tower.projectileSpeed||900):1500},speedRatio=u.type==='hero'&&!profile.fixedTiming?(u.baseAS||u.attackSpeed)/Math.max(.01,u.attackSpeed):1,interval=u.type==='hero'?1/effectiveAS(u):u.interval,windup=Math.min(profile.windup*(1+(profile.modifier??1)*(speedRatio-1)),interval*.45),recovery=Math.min(profile.recovery*speedRatio,interval*.35),e=event(u,'attack');
@@ -161,6 +161,13 @@ window.createChampionMechanics=function(env){
  function contactAttack(u,t,p){let tl=u.attackTimeline||{},radius=t.radius||20;u.attackContact={started:tl.started??now()-.1,contactAt:now(),holdUntil:now()+.08,endAt:now()+Math.max(.2,tl.recovery||.15),point:{x:t.x,y:t.y},targetRadius:radius,targetHeight:t.type==='hero'?48*(t.visualScale||1)*1.18:t.type==='monster'?Math.max(25,radius*.85):t.type==='tower'?70*(t.modelScale||1):t.type==='nexus'?65*(t.modelScale||1):20*(t.visualScale||1)*1.1,hand:p.contactHand||(p.settRight?'RIGHT':'LEFT'),style:p.contactStyle||'basic',castId:p.event?.castId};core.emit('MeleeContact',u,t,{castId:p.event?.castId})}
  function frostMul(u,t){return t.frostUntil>now()?u.passive.frostDamageBase+(u.crit||0)*(u.passive.critDamageScaling+(u.critDamageBonus||0)):1}
  function tickAttack(u,dt){if(api.temporal?.isFrozen(u))return;u.attackAnim=Math.max(0,(u.attackAnim||0)-dt);u.attackRecovery=Math.max(0,(u.attackRecovery||0)-dt);if(!u.pendingAttack){if(u.attackTimeline)u.attackTimeline.phase=u.attackRecovery>0?'Backswing':u.attackCd>0?'Cooldown':'Ready';return}let p=u.pendingAttack;if(vanished(u,p.target)&&abortAttack(u,{lost:true}))return;p.remaining-=dt;if(p.remaining>0)return;u.pendingAttack=null;if(!alive(u)||core.hardLocked(u)||!alive(p.target))return;let t=p.target;if(t.untargetable>0)return;u.attackRecovery=p.recovery;if(u.attackTimeline)u.attackTimeline.phase='Backswing';
+  if(t.type==='ward'){
+   if(!env.canTarget(u,t))return;
+   const packet={event:p.event,damage:1,melee:isMelee(u)};
+   if(packet.melee){contactAttack(u,t,packet);basicImpact(u,t,packet)}
+   else spawnProjectile({x:u.x,y:u.y,target:t,source:u,speed:p.profile.projectileSpeed||1500,blockable:true,radius:3,color:u.color||env.teamColor[u.team],life:Infinity,basic:packet});
+   return
+  }
   let critical=p.snapshot?.critical??(env.random()<(u.crit||0)),damage=p.snapshot?.attack??u.attack,silence=0;
   let frost;if(u.hero==='ashe'){frost=frostMul(u,t);damage*=frost;if(u.focus>0)damage*=rank(u,0,'adRatio');else u.focusStacks=Math.min(4,(u.focusStacks||0)+1)}else if(critical)damage*=R.critBase(u)+(u.critDamageBonus||0);
   if(u.hero==='garen'&&u.empowered>0){damage+=raw(u,0,t);silence=u.skills[0].silence;u.empowered=0}
@@ -171,6 +178,26 @@ window.createChampionMechanics=function(env){
  function onLearn(u,i){heroHooks[u.hero]?.learn?.(u,i);if(u.hero==='zero')ZeroGrowth.sync(u,j=>core.emit('EvolutionUnlocked',u,u,{abilityId:j,threshold:C.zeroEvolution.thresholds[j]}));if(u.hero==='ashe'&&i===2&&u.charges===undefined){u.charges=2;u.chargeTimer=0}derive(u)}
  function validTarget(u,t,s){if(s.ally)return alive(t)&&t.type==='hero'&&t.team===u.team&&!(t.untargetable>0)&&!(u.hero==='zarya'&&t===u)&&d(u,t)<=s.range;return alive(t)&&!t.tentacle&&t.team!==u.team&&isUnit(t)&&(!s.heroOnly||t.type==='hero')&&env.canTarget(u,t)&&d(u,t)<=s.range}
  // 缓冲输入只保存瞄准坐标和真实单位引用，避免把伤害结算到单位副本。
+ // 输入宽限只决定是否记住按键，伤害、技能急速和实际施法时刻仍由原战斗逻辑决定。
+ const INPUT_LEAD=.20,INPUT_GRACE=.24;
+ function queueAbility(u,i,point,busy){
+  if(!u.player||!abilityLearned(u,i)||u.mp<abilityCost(u,i))return false;
+  const cd=abilityCooldownRemaining(u,i);
+  if(cd>Math.max(INPUT_LEAD,busy+1e-9))return false;
+  const p=bufferPoint(point),s=u.skills[i];
+  const cmd={kind:'ability',index:i,point:p,combo:true,form:s.stolenFrom||u.hero};
+  if(p?.dragged&&s.target==='direction'){cmd.dx=p.x-u.x;cmd.dy=p.y-u.y}
+  if(p?.target)cmd.targetLife=p.target._life||0;
+  // 普攻出手后就允许接技能。单独的长硬直只在末段接收输入。
+  const wait=u.pendingCast||u.pendingAttack?Math.min(1.6,busy):Math.min(.2,busy);
+  return core.buffer(u,cmd,Math.max(wait,Math.min(cd,INPUT_LEAD))+INPUT_GRACE);
+ }
+ function queuedAim(u,c){
+  const p=c.point;
+  if(p?.auto&&env.aimFor)return env.aimFor(u,c.index)??p;
+  if(c.dx!=null)return {...p,x:u.x+c.dx,y:u.y+c.dy};
+  return p;
+ }
  function bufferPoint(point){return point?.type?{x:point.x,y:point.y,target:point}:point?{...point}:point}
  // 端游允许在其他技能的前摇或过程中直接放出的无前摇技能（如诺手 Q 期间的 W）：放完后原来的动作继续
  function castInstant(u,i,point){const keep={pendingCast:u.pendingCast,castWindup:u.castWindup,castRecovery:u.castRecovery,untargetable:u.untargetable,angle:u.angle,abilityState:u.abilityState};
@@ -179,10 +206,13 @@ window.createChampionMechanics=function(env){
   if(env.state()!=='playing'||!alive(u)||(u.itemRevivingUntil||0)>now()||!u.skills[i]||core.hardLocked(u)||u.silence>0||(u.invisible>0&&u.hero!=='khazix'&&u.chainState?.borrow?.hero!=='khazix'&&!heroHooks[u.hero]?.stealthActs)||u.untargetable>0)return false;
   if((u.groundedUntil||0)>now()&&(C.mobilitySkills?.[u.hero]||[]).includes(i))return fail(u,'被闪光弹命中：暂时无法使用位移技能');if(heroHooks[u.hero]?.prepare?.(u,i,point)===false)return false;
   if(!u.pendingAttack&&u.attackRecovery>0)attackReset(u,'backswing');
-  if(u.castWindup>0||u.castRecovery>0||u.pendingAttack){let busy=(u.castWindup||0)+(u.castWindup>0?u.skills[u.pendingCast?.i]?.recovery||0:u.castRecovery||0),lol=C.lolFeelV21?.ids.includes(u.hero);if(buffer&&u.player&&abilityLearned(u,i)&&abilityCooldownRemaining(u,i)<=(lol?Math.max(.12,busy):.12)&&u.mp>=abilityCost(u,i))return core.buffer(u,{kind:'ability',index:i,point:bufferPoint(point)},lol?Math.max(.3,busy+.1):.3);return false}
+  if(u.castWindup>0||u.castRecovery>0||u.pendingAttack){
+   const busy=Math.max(u.pendingAttack?.remaining||0,(u.castWindup||0)+(u.pendingCast?u.skills[u.pendingCast.i]?.recovery||0:u.castRecovery||0));
+   return buffer&&queueAbility(u,i,point,busy);
+  }
   if(u.hero==='lux'&&i===2&&areas.some(a=>a.source===u&&a.kind==='luxE')){detonate(u);return true}if(u.hero==='lux'&&i===2&&u.pendingLuxE){u.detonateOnArrival=true;return true}
   if(u.hero==='garen'&&i===2&&u.spin>0){if(now()-u.spinStart>=u.skills[2].recastAfter){u.spin=0;u.spinRemaining=0;return true}return false}
-  if(!abilityLearned(u,i))return fail(u,'请先点 + 学习技能');if(abilityCooldownRemaining(u,i)>0){if(buffer&&u.player&&abilityCooldownRemaining(u,i)<=.12)return core.buffer(u,{kind:'ability',index:i,point:bufferPoint(point)},.3);return fail(u,'技能冷却中')};let s=u.skills[i],cost=abilityCost(u,i);if(u.resourceType==='ENERGY'&&u.energy<energyCost(u,i))return fail(u,'能量不足');if(u.mp<cost)return fail(u,'法力不足');
+  if(!abilityLearned(u,i))return fail(u,'请先点 + 学习技能');if(abilityCooldownRemaining(u,i)>0){if(buffer&&queueAbility(u,i,point,0))return true;return fail(u,'技能冷却中')};let s=u.skills[i],cost=abilityCost(u,i);if(u.resourceType==='ENERGY'&&u.energy<energyCost(u,i))return fail(u,'能量不足');if(u.mp<cost)return fail(u,'法力不足');
   if(u.hero==='ashe'&&i===0&&(u.focusStacks||0)<s.requiredFocus)return fail(u,'专注不足：需要 4 层');if(u.hero==='ashe'&&i===2&&(u.charges??2)<=0)return fail(u,'鹰击长空尚未充能');
   // 直接传入的单位本身就是目标，只有瞄准点才从 target 取单位。
   let p={x:point?.x??u.x,y:point?.y??u.y,dragged:!!point?.dragged,target:point?.type?point:(point?.target??null)};if(heroHooks[u.hero]?.selectTarget)p.target=heroHooks[u.hero].selectTarget(u,i,p)??p.target;if(s.ally&&p.target&&!validTarget(u,p.target,s))return fail(u,'请选择射程内合法的友方英雄');if(s.target==='unit'){let t=validTarget(u,p.target,s)?p.target:(s.ally?nearby(u,s.range,t=>validTarget(u,t,s)).sort((a,b)=>p.dragged?d(a,p)-d(b,p):a.hp-b.hp)[0]:env.targetFor(u,s.range,s.heroOnly?'hero':'unit',p,p.dragged));if(!validTarget(u,t,s))return fail(u,'请选择射程内的敌方'+(s.heroOnly?'英雄':'英雄、小兵或野怪'));p.target=t;p.x=t.x;p.y=t.y}
@@ -264,7 +294,27 @@ window.createChampionMechanics=function(env){
  function restoreState(saved){areas=saved.areas||[];visions=saved.visions||[];core.restoreState(saved.core||{});api.temporal?.restoreState(saved.temporal);core.spatial.rebuild(units())}
  function reveal(team,t){return api.itemEffects?.reveal?.(team,t)||visions.some(v=>v.team===team&&d(v,t)<=v.radius)||shots().some(p=>p.vision&&p.source.team===team&&d(p,t)<300)}
  function describe(u,i){return heroHooks[u.hero]?.describe?.(u,i)||window.SkillText?.describe(u,i)||u.skills[i].desc||''}
- function drainInput(u){core.drain(u,c=>{if(u.pendingAttack||u.castWindup>0||u.castRecovery>0||u.attackRecovery>0||u.attackCd>1e-9&&c.kind==='attack'||c.kind==='ability'&&u.cd[c.index]>1e-9)return false;return c.kind==='ability'?requestCast(u,c.index,c.point,{buffer:false}):attack(u,c.target,{buffer:false})})}
+ function drainInput(u){
+  core.drain(u,c=>{
+   if(u.recall>0||core.hardLocked(u)||c.kind==='ability'&&u.silence>0)return 'cancel';
+   if(u.pendingCast||u.pendingAttack||u.castWindup>0||u.castRecovery>0||core.chainCasting(u))return false;
+   if(c.kind==='attack'){
+    if(!alive(c.target))return 'cancel';
+    if(u.attackCd>1e-9||u.attackRecovery>0)return false;
+    return attack(u,c.target,{buffer:false});
+   }
+   const s=u.skills[c.index];
+   if(!s||c.form&&c.form!==(s.stolenFrom||u.hero))return 'cancel';
+   // 充能、二段等技能由各英雄的冷却函数决定，不能只看第一段面板。
+   if(abilityCooldownRemaining(u,c.index)>1e-9)return false;
+   const p=queuedAim(u,c);
+   if(c.combo&&!p?.auto&&p?.target&&s.target==='unit'&&
+      ((p.target._life||0)!==c.targetLife||!validTarget(u,p.target,s)))return 'cancel';
+   // 延迟到真正出手再检查距离、资源和姿态。普通技能失败只提示一次。
+   const ok=requestCast(u,c.index,p,{buffer:false});
+   return ok|| (c.combo?'cancel':false);
+  })
+ }
  function cleanupProjectiles(){let write=0;for(let p of shots()){if(p.life>0){shots()[write++]=p}else{core.emit('ProjectileDestroyed',p.source,p.target,{castId:p.event?.castId,projectileId:p.projectileId});core.pool.release(p)}}shots().length=write}
  function castSummoner(u,id){if(id!=='heal'||!alive(u))return false;u.summonerCooldowns??={};if(u.summonerCooldowns.heal>0)return false;let e=event(u,'summoner:heal');core.emit('AbilityCastStarted',u,u,{castId:e.castId,abilityId:'summoner:heal'});u.summonerCooldowns.heal=45;core.emit('AbilityCommitted',u,u,{castId:e.castId,abilityId:'summoner:heal'});heal(u,250+u.level*25,u,{event:e,abilityId:'summoner:heal'});return true}
  function registerBehavior(id,handler,{attackTiming}={}){if(behaviorRegistry.has(id)||typeof handler!=='function')throw Error('Invalid or duplicate champion behavior');behaviorRegistry.set(id,handler);if(attackTiming)attackProfiles[id]={...attackTiming}}
