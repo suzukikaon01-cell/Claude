@@ -4,33 +4,38 @@
  *   毒：持续伤害；碰到火就爆炸。
  *   火：持续伤害；会顺着碰到的油和毒继续蔓延，所以先铺后点、先点后铺都行。
  *   同类地表重叠时效果不叠加；地表总数有上限，超出时最早的那片消失。
+ *   伤害重心在反应上：毒遇火爆炸、油遇火燃烧占大头，技能本身的伤害只是小头。
+ *   化石打击存 2 层。激光射线像原作那样从身前往远处推过去，比别的技能远得多。
  * 地表、飞石、流星都存在 v22State.zones，在 world() 里推进，阵亡后照样走完。
  * 造型、图标、台词都是本作自己画的、自己写的。技能距离按 端游 × 0.55 的尺度定。 */
 (()=>{'use strict';
 const ID='geopyro';
 const DEF={
-geopyro:{name:'地火法',title:'岩油与余烬',role:'远程法师',kind:'MAGE',res:'MANA',color:'#ff8a3a',tag:'铺油减速 · 毒池蚀血 · 一点即燃',ranged:true,magic:true,hit:'magic',
+geopyro:{name:'地火法',title:'岩油与余烬',role:'远程法师',kind:'MAGE',res:'MANA',color:'#ff8a3a',tag:'铺油洒毒 · 一点即燃 · 靠爆炸打伤害',ranged:true,magic:true,hit:'magic',
  stats:[580,100,470,26,53,3,21,4.2,30,1.1,.681,.02,5.5,.55,8,.8,211,0],asRatio:.625,attack:[550,.1875,2000],
- P:{cap:6,oil_slow:[.3,.45],poison:[16,54],poison_ap:.09,linger:1.5,tick:.5,burn:[24,90],burn_ap:.14,burn_time:3,blast:[50,190],blast_ap:.3,blast_extra:45,blast_gap:.6,spread:.15},
- Q:{cooldown:[7,6.5,6,5.5,5],mana:[45,50,55,60,65],range:620,width:66,speed:1050,damage:[70,105,140,175,210],ap_ratio:.5,pool:95,pool_time:5},
- W:{cooldown:[13,12.25,11.5,10.75,10],mana:[60,65,70,75,80],range:520,radius:150,core:76,delay:.6,damage:[70,110,150,190,230],ap_ratio:.5,stun:[.9,1,1.1,1.2,1.3],pool_time:6},
- E:{cooldown:[8,7.5,7,6.5,6],mana:[55,60,65,70,75],range:640,width:72,damage:[70,107,144,181,218],ap_ratio:.6},
- R:{cooldown:[105,90,75],mana:100,range:700,radius:270,delay:.8,count:12,first:.35,every:.16,core:150,core_damage:[150,225,300],core_ap:.5,small:105,damage:[45,65,85],ap_ratio:.15},
+ P:{cap:6,oil_slow:[.3,.45],poison:[16,54],poison_ap:.09,linger:1.5,tick:.5,burn:[24,90],burn_ap:.14,burn_time:4,blast:[150,480],blast_ap:.85,blast_extra:64,blast_gap:.6,spread:.15},
+ Q:{cooldown:[7,6.5,6,5.5,5],mana:[45,50,55,60,65],range:620,width:66,speed:1050,damage:[25,35,45,55,65],ap_ratio:.12,pool:134,pool_time:6},
+ W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[13,12.25,11.5,10.75,10],mana:[60,65,70,75,80],range:520,radius:150,core:76,delay:.6,damage:[30,45,60,75,90],ap_ratio:.15,stun:[.9,1,1.1,1.2,1.3],again:4,again_ratio:.5,pool:212,pool_time:7},
+ E:{cooldown:[8,7.5,7,6.5,6],mana:[55,60,65,70,75],range:1000,width:120,speed:700,damage:[30,45,60,75,90],ap_ratio:.15},
+ R:{cooldown:[105,90,75],mana:100,range:700,radius:604,delay:.8,waves:10,count:14,first:.5,every:.6,stagger:.05,core:180,core_damage:[80,120,160],core_ap:.3,small:130,damage:[30,42,55],ap_ratio:.13},
  passive:['地表反应','油减速、毒蚀血；碰到火，油会燃烧，毒会爆炸。'],
  skills:[['毒镖','毒','direction',{range:'range',width:'width',windup:.25}],['化石打击','岩','area',{range:'range',radius:'radius',windup:.25}],['激光射线','焰','direction',{range:'range',width:'width',windup:.3}],['流星雨','陨','area',{range:'range',radius:'radius',windup:.4}]],dashes:[]}
 };
-/* 流星雨的落点表：第一颗砸在正中，其余 12 颗按黄金角铺满整片区域，落下的先后打散。结算和画面用同一张表 */
+/* 流星雨的落点表：第一颗大陨石砸在正中，之后一波一波地落，每波按黄金角铺满整片区域，每波转一个角度，波内先后打散。结算和画面用同一张表 */
 const GOLD=Math.PI*(3-Math.sqrt(5));
-window.GeopyroV28={meteors(p,a=0){const list=[{dt:0,x:0,y:0,r:p.core,core:true}];for(let n=0;n<p.count;n++){const j=(n*5+3)%p.count,d=p.radius*.86*Math.sqrt((j+.6)/p.count),q=a+j*GOLD;list.push({dt:p.first+n*p.every,x:Math.cos(q)*d,y:Math.sin(q)*d,r:p.small})}return list}};
+const TABLE=new Map;
+window.GeopyroV28={meteors(p,a=0){const key=[a,p.radius,p.waves,p.count].join();let list=TABLE.get(key);if(list)return list;list=[{dt:0,x:0,y:0,r:p.core,core:true,wave:-1}];for(let w=0;w<p.waves;w++)for(let n=0;n<p.count;n++){const j=(n*5+3)%p.count,d=p.radius*.94*Math.sqrt((j+.35)/p.count),q=a+j*GOLD+w*.5;list.push({dt:p.first+w*p.every+(n%7)*p.stagger,x:Math.cos(q)*d,y:Math.sin(q)*d,r:p.small,wave:w})}list.sort((x,y)=>x.dt-y.dt);if(TABLE.size>12)TABLE.clear();TABLE.set(key,list);return list}};
 (window.HERO_PACKS_V22??=[]).push({id:'dos-geopyro',def:DEF,kits(K){
- const {m,C,core,now,units,EPS,HERO,alive,dist,at,lvl,S,foe,foes,power,fx,anim,strike,extra,zone,drop,shoot}=K;
+ const {m,env,C,core,now,units,EPS,HERO,alive,dist,at,lvl,S,foe,foes,power,fx,anim,strike,extra,zone,drop,shoot}=K;
  const PP=()=>C.heroParams[ID],lent=u=>!!m.chainbreaker?.inRole?.(u);
  const SOIL={oil:1,venom:1},SURFACE={oil:1,venom:1,blaze:1};
  // 最近一次被爆炸伤到的时间，只用于结算，不写进单位状态
  const blasted=new WeakMap;
+ // 每道射线推到哪里、扫到过谁；每名地火法的石头最近一次砸晕谁
+ const swept=new WeakMap,stoned=new WeakMap,showered=new WeakMap;
  HERO[ID]={
   // 阵亡后地上的东西（地表、飞石、流星）和目标身上的毒、火照常走完
-  keep:['zones','sick','burns'],
+  keep:['zones','sick','burns','stones','stoneAt'],
   surfaces:u=>(u.v22State?.zones||[]).filter(z=>!z.done&&SURFACE[z.kind]),
   badge(u){return'地表 '+this.surfaces(u).length+'/'+PP().P.cap},
   // ───── 地表 ─────
@@ -66,21 +71,36 @@ window.GeopyroV28={meteors(p,a=0){const list=[{dt:0,x:0,y:0,r:p.core,core:true}]
    for(const z of[...s.zones])if(!z.done&&z.fuse!==undefined&&T>=z.fuse-EPS)this.light(u,z,z.spark);
    for(const z of[...s.zones]){if(z.done||!SURFACE[z.kind])continue;for(const t of foes(u,z,z.r)){if(z.kind==='oil')m.slow(t,lvl(u,p.oil_slow),.2,u,null,'geopyro-oil:'+u.id);else if(z.kind==='venom')this.taint(u,'sick',t,p.tick);else this.taint(u,'burns',t,0)}}},
   // ───── 化石打击 ─────
-  rocks(u){const s=u.v22State,p=PP().W,T=now();for(const z of[...s.zones]){if(z.kind!=='gp-rock'||z.done||T<z.at-EPS)continue;drop(z);fx(u,{kind:'gp-crash',x:z.x,y:z.y,r:z.r,core:p.core,life:.7});for(const t of foes(u,z,z.r)){const hit=dist(t,z)<=p.core+(t.radius||20)*.5;if(strike(u,t,power(u,1,p),1,z.event,'w')&&hit)m.control(t,'stun',at(p.stun,u,1),u)}this.lay(u,'oil',z,z.r,p.pool_time,z.event)}},
+  // 存 2 层：stones 没有值就是满的，stoneAt 是下一块备好的时刻
+  stones:u=>(u.skillRanks?.[1]||0)>0?S(u).stones??PP().W.charges:0,
+  reload(u){const s=u.v22State,p=PP().W,T=now();while(s.stones!==undefined&&T>=s.stoneAt-EPS){if(++s.stones>=p.charges){s.stones=undefined;s.stoneAt=0}else s.stoneAt+=m.adjustCooldown(u,1,at(p.recharge,u,1))}},
+  restore(u){const s=S(u);s.stones=undefined;s.stoneAt=0},
+  validate(u,i){if(i===1&&!lent(u)&&this.stones(u)<1){if(u.player)env.toast?.('石头还没有备好');return false}},
+  ready(u,i){if(i===1&&!lent(u)&&(u.skillRanks?.[1]||0)>0&&this.stones(u)<1)return Math.max(u.cd[1]||0,S(u).stoneAt-now())},
+  rocks(u){const s=u.v22State,p=PP().W,T=now();for(const z of[...s.zones]){if(z.kind!=='gp-rock'||z.done||T<z.at-EPS)continue;drop(z);fx(u,{kind:'gp-crash',x:z.x,y:z.y,r:z.r,core:p.core,life:.7});for(const t of foes(u,z,z.r)){const hit=dist(t,z)<=p.core+(t.radius||20)*.5;if(strike(u,t,power(u,1,p),1,z.event,'w')&&hit){/* 两块石头连着砸中同一个人：第二次眩晕减半 */const seen=stoned.get(u)||{},again=T-(seen[t.id]??-99)<p.again;stoned.set(u,seen);seen[t.id]=T;m.control(t,'stun',at(p.stun,u,1)*(again?p.again_ratio:1),u)}}this.lay(u,'oil',z,p.pool,p.pool_time,z.event)}},
+  // ───── 激光射线 ─────
+  // 光束从身前慢慢往远处推，推到哪里就打到哪里、点着哪里；被眩晕或阵亡会中断
+  far:p=>p.range-p.width/2,
+  beam(u){const s=u.v22State,p=PP().E,T=now();for(const z of[...s.zones]){if(z.kind!=='gp-ray'||z.done)continue;const rec=swept.get(z)||{len:0,hit:new Set};swept.set(z,rec);
+    const stop=!alive(u)||core.hardLocked(u);if(stop){drop(z);fx(u,{kind:'gp-scorch',x:z.x,y:z.y,a:z.a,len:rec.len,w:p.width,life:.5});continue}
+    const len=Math.min(this.far(p),(T-z.start)*p.speed),pt=l=>({x:z.x+Math.cos(z.a)*l,y:z.y+Math.sin(z.a)*l}),from=pt(rec.len),end=pt(len),near=o=>m.segmentDistance(o,from,end),{hit}=rec;rec.len=len;
+    for(const t of foes(u,end,p.width+60))if(!hit.has(t.id)&&near(t)<=p.width/2+(t.radius||20)){hit.add(t.id);strike(u,t,power(u,2,p),2,z.event,'e')}
+    for(const o of[...s.zones])if(!o.done&&SOIL[o.kind]&&near(o)<=o.r+p.width/2-8)this.light(u,o,z.event);
+    if(len>=this.far(p)-EPS){drop(z);fx(u,{kind:'gp-scorch',x:z.x,y:z.y,a:z.a,len,w:p.width,life:.7})}}},
   // ───── 流星雨 ─────
-  rain(u,own){const s=u.v22State,p=PP().R,T=now();for(const z of[...s.zones]){if(z.kind!=='gp-shower'||z.done)continue;const list=GeopyroV28.meteors(p,z.a);while(z.n<list.length&&T>=z.at+list[z.n].dt-EPS){const n=z.n++,q=list[n],c={x:z.x+q.x,y:z.y+q.y};fx(u,{kind:q.core?'gp-meteor':'gp-shard',x:c.x,y:c.y,r:q.r,n,life:q.core?.8:.55});
-     const value=q.core?at(p.core_damage,u,3)+p.core_ap*(u.ap||0):power(u,3,p);for(const t of foes(u,c,q.r))strike(u,t,value,3,z.event,'r'+n);
+  rain(u,own){const s=u.v22State,p=PP().R,T=now();for(const z of[...s.zones]){if(z.kind!=='gp-shower'||z.done)continue;const list=GeopyroV28.meteors(p,z.a);while(z.n<list.length&&T>=z.at+list[z.n].dt-EPS){const n=z.n++,q=list[n],c={x:z.x+q.x,y:z.y+q.y};if(q.core)fx(u,{kind:'gp-meteor',x:c.x,y:c.y,r:q.r,n,life:.8});
+     // 同一波里每个人最多挨一颗
+     let hit=showered.get(z);if(!hit||hit.wave!==q.wave){showered.set(z,hit={wave:q.wave,ids:new Set});if(!q.core)fx(u,{kind:'gp-wave',x:z.x,y:z.y,r:z.r,life:.3})}
+     const value=q.core?at(p.core_damage,u,3)+p.core_ap*(u.ap||0):power(u,3,p);for(const t of foes(u,c,q.r))if(!hit.ids.has(t.id)){hit.ids.add(t.id);strike(u,t,value,3,z.event,'r'+q.wave)}
      // 第一颗把整片区域里的油和毒一起点着，后面的谁砸到谁点；借用的大招没有地表
      if(own)for(const o of[...s.zones])if(!o.done&&SOIL[o.kind]&&(q.core?dist(o,z)<=z.r+o.r*.5:dist(o,c)<=q.r+o.r*.6))this.light(u,o,z.event)}
-    if(z.n>=list.length)drop(z)}},
+    if(z.n>=list.length&&T>=z.at+list.at(-1).dt+.55)drop(z)}},
   raining:u=>(u.v22State?.zones||[]).some(z=>z.kind==='gp-shower'&&!z.done),
   // ───── 施法 ─────
   cast(u,c,e){const T=now(),p=PP(),a=c.angle;u.angle=a;
    if(c.i===0){anim(u,'throw',.35);shoot(u,c,{v22:'gp-dart',radius:p.Q.width/2,maxRange:p.Q.range})}
-   if(c.i===1){anim(u,'raise',.55);zone(u,{kind:'gp-rock',x:c.p.x,y:c.p.y,x0:u.x,y0:u.y,r:p.W.radius,core:p.W.core,at:T+p.W.delay,event:e})}
-   if(c.i===2){anim(u,'cast',.45);const end={x:u.x+Math.cos(a)*p.E.range,y:u.y+Math.sin(a)*p.E.range},near=o=>m.segmentDistance(o,u,end);fx(u,{kind:'gp-ray',x:u.x,y:u.y,a,len:p.E.range,w:p.E.width,life:.5});
-    for(const t of foes(u,u,p.E.range+60))if(near(t)<=p.E.width/2+(t.radius||20))strike(u,t,power(u,2,p.E),2,e,'e');
-    for(const z of[...S(u).zones])if(!z.done&&SOIL[z.kind]&&near(z)<=z.r+p.E.width/2)this.light(u,z,e)}
+   if(c.i===1){anim(u,'raise',.55);const s=S(u);s.stones=this.stones(u)-1;if(!(s.stoneAt>T))s.stoneAt=T+m.adjustCooldown(u,1,at(p.W.recharge,u,1));zone(u,{kind:'gp-rock',x:c.p.x,y:c.p.y,x0:u.x,y0:u.y,r:p.W.radius,core:p.W.core,at:T+p.W.delay,event:e})}
+   if(c.i===2){anim(u,'beam',p.E.range/p.E.speed);zone(u,{kind:'gp-ray',x:u.x,y:u.y,a,until:T+p.E.range/p.E.speed,event:e})}
    if(c.i===3){anim(u,'roar',.8);zone(u,{kind:'gp-shower',x:c.p.x,y:c.p.y,r:p.R.radius,a,at:T+p.R.delay,n:0,event:e})}},
   pool(u,q,e){this.lay(u,'venom',q,PP().Q.pool,PP().Q.pool_time,e)},
   projectile(u,p,t){if(p.v22!=='gp-dart')return;strike(u,t,power(u,0,PP().Q),0,p.event,'q');fx(u,{kind:'gp-splat',x:t.x,y:t.y,r:PP().Q.pool,life:.4});this.pool(u,t,p.event)},
@@ -88,9 +108,10 @@ window.GeopyroV28={meteors(p,a=0){const list=[{dt:0,x:0,y:0,r:p.core,core:true}]
   // 借去的流星雨由借用者自己推进
   tick(u){if(lent(u))this.rain(u,false)},
   // 每一步对每名地火法走一次，阵亡也照走
-  world(){for(const u of[...units()]){if(u.type!=='hero'||u.hero!==ID||u.clone||!u.v22State||m.temporal?.isFrozen?.(u))continue;const s=u.v22State;if(s.zones.length){this.rocks(u);this.rain(u,true);this.ground(u)}this.ache(u,'sick',this.poisonRate(u),0);this.ache(u,'burns',this.burnRate(u),'passive');if(!alive(u)&&s.zones.some(z=>z.done))s.zones=s.zones.filter(z=>!z.done)}},
+  world(){for(const u of[...units()]){if(u.type!=='hero'||u.hero!==ID||u.clone||!u.v22State||m.temporal?.isFrozen?.(u))continue;const s=u.v22State;if(s.zones.length){this.rocks(u);this.beam(u);this.rain(u,true);this.ground(u)}if(s.stones!==undefined)this.reload(u);this.ache(u,'sick',this.poisonRate(u),0);this.ache(u,'burns',this.burnRate(u),'passive');if(!alive(u)&&s.zones.some(z=>z.done))s.zones=s.zones.filter(z=>!z.done)}},
   dangers(v,add){const T=now();for(const z of S(v).zones){if(z.done)continue;
-    if(z.kind==='gp-rock')add({key:z.id,x:z.x,y:z.y,r:z.r,at:z.at,cc:1});
+    if(z.kind==='gp-ray'){const p=PP().E,x=Math.min(this.far(p),(T-z.start)*p.speed);add({key:z.id,line:1,x:z.x+Math.cos(z.a)*x,y:z.y+Math.sin(z.a)*x,a:z.a,len:p.range-x,w:p.width/2+4,at:T})}
+    else if(z.kind==='gp-rock')add({key:z.id,x:z.x,y:z.y,r:z.r,at:z.at,cc:1});
     else if(z.kind==='gp-shower')add({key:z.id,x:z.x,y:z.y,r:z.r,at:Math.max(T,z.at),big:1,field:T>=z.at?1:0});
     else if(SURFACE[z.kind])add({key:z.id,x:z.x,y:z.y,r:z.r,at:T,field:1,big:z.kind==='blaze'?1:0})}},
   ult(u){return this.raining(u)}
