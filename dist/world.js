@@ -23,6 +23,8 @@
      regen:6,gates:[.4,.7,1],respawnAfter:180,respawnHealth:.4},
    plateThresholds:[.90,.75,.55,.30,0],plateGold:120,towerKillGold:0,outerTowerBonus:300
  };
+ // 单挑训练场的塔只缩短射程，其余和峡谷外塔相同
+ C.duelTowers={...C.riftTowers,tower:{...C.riftTowers.tower,range:550}};
  // 冰桥五人对五人，血量按基础值加五份敌方英雄系数。
  if(C.aram)C.aram.tower_range_multiplier=1;
  C.aramTowers={

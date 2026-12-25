@@ -56,10 +56,12 @@ window.createBotAI=function(m,env){
  // 命中把握：目标在技能飞到之前最多能走开多远，和技能宽度相比（1 = 走不掉）
  function sure(u,t,{speed=0,delay=0,r=40}={}){let time=Math.max(0,delay+(speed?dist(u,t)/speed:0)-still(t));if(time<=.05)return 1;let sp=Math.max(80,(t.speed||215)*(1-(t.slow>0?t.slowAmount||0:0)));return clamp((r+(t.radius||22))/(sp*Math.max(.05,time-.12)),0,1)}
  // 直线上挡在目标前面的敌方单位
- function blockers(u,t,width,{heroesOnly=false,ignoreMinions=false}={}){let a=ang(u,t),d=dist(u,t),cos=Math.cos(a),sin=Math.sin(a);return units().filter(v=>v!==t&&v.team!==u.team&&alive(v)&&['hero','minion','monster'].includes(v.type)&&(!heroesOnly||hero(v))&&!(v.untargetable>0)).filter(v=>{let x=v.x-u.x,y=v.y-u.y,al=x*cos+y*sin;return al>0&&al<d-10&&Math.abs(-x*sin+y*cos)<width+(v.radius||18)}).length}
+ function blockers(u,t,width,{heroesOnly=false,ignoreMinions=false}={}){let a=ang(u,t),d=dist(u,t),cos=Math.cos(a),sin=Math.sin(a);return units().filter(v=>v!==t&&v.team!==u.team&&alive(v)&&['hero','minion','monster'].includes(v.type)&&(!heroesOnly||hero(v))&&!(v.untargetable>0)&&!unseen(u.team,v)).filter(v=>{let x=v.x-u.x,y=v.y-u.y,al=x*cos+y*sin;return al>0&&al<d-10&&Math.abs(-x*sin+y*cos)<width+(v.radius||18)}).length}
  const los=(a,b)=>!C.map?.lineOfSight||C.map.lineOfSight(a,b);
  function wallBehind(p,a,max,r=22){for(let s=30;s<=max;s+=30)if(env.blocked(p.x+Math.cos(a)*s,p.y+Math.sin(a)*s,r))return s;return 0}
- const near=(p,r,team)=>units().filter(v=>hero(v)&&v.team!==team&&alive(v)&&!(v.untargetable>0)&&dist(v,p)<=r+(v.radius||22));
+ // 已经隐身、这一队又看不见的英雄：人机当作不知道他在哪
+ const unseen=(team,v)=>v.invisible>0&&!env.sees({team},v);
+ const near=(p,r,team)=>units().filter(v=>hero(v)&&v.team!==team&&alive(v)&&!(v.untargetable>0)&&!unseen(team,v)&&dist(v,p)<=r+(v.radius||22));
  const mates=(p,r,team)=>units().filter(v=>hero(v)&&v.team===team&&alive(v)&&dist(v,p)<=r);
  const mobs=(p,r,team)=>units().filter(v=>v.team!==team&&(v.type==='minion'||v.type==='monster')&&!v.tentacle&&!v.spiritOwner&&alive(v)&&dist(v,p)<=r+(v.radius||15));
 
@@ -75,7 +77,7 @@ window.createBotAI=function(m,env){
    if(p.dx===undefined||p.target)continue;let n=Math.hypot(p.dx,p.dy)||1,dx=p.dx/n,dy=p.dy/n,al=(u.x-p.x)*dx+(u.y-p.y)*dy,side=Math.abs((u.x-p.x)*dy-(u.y-p.y)*dx),left=(p.maxRange??900)-(p.distance||0);if(al<-20||al>left+R+20||side>(p.radius||10)+R+70)continue;
    add({key:'s'+(p.projectileId||p.id),idx:p.index,kind:'line',src,x:p.x,y:p.y,dx,dy,len:left,w:(p.radius||10),t:Math.max(0,al)/Math.max(200,p.speed||1000),blockable:p.blockable!==false,skill:p.index>=0,big:p.index===3,cc:p.index===3})}
   let spot=(key,src,x,y,r,when,o={})=>{if(dist(u,{x,y})<r+R+90)add({key,kind:'spot',src,x,y,r,t:Math.max(0,when-T),skill:true,...o})};
-  for(let v of units()){if(v.type!=='hero'||v.team===u.team||!alive(v)||dist(u,v)>2300)continue;let c=v.pendingCast,w=c&&WIND[v.hero]?.[c.i];
+  for(let v of units()){if(v.type!=='hero'||v.team===u.team||!alive(v)||dist(u,v)>2300)continue;let c=v.pendingCast,w=c&&!unseen(u.team,v)&&WIND[v.hero]?.[c.i];
    if(w){let a=c.angle??v.angle??0,o={big:!!w.big,cc:!!w.cc,skill:true},key='c'+v.id+':'+(c.event?.castId??c.i),when=T+(c.remaining??v.castWindup??.2);if(w.k==='unit'){if(c.p?.target===u)add({key,idx:c.i,kind:'homing',src:v,x:v.x,y:v.y,t:when-T,...o})}else if(w.k==='spot')spot(key,v,c.p?.x??v.x,c.p?.y??v.y,w.r,when,o);else if(w.k==='self')spot(key,v,v.x,v.y,w.r,when,o);else if(w.k==='ring'){if(dist(u,v)<w.r+R+40)add({key,kind:'ring',src:v,x:v.x,y:v.y,r:w.r,inner:w.inner,t:when-T,...o})}else{let al=(u.x-v.x)*Math.cos(a)+(u.y-v.y)*Math.sin(a),side=Math.abs(-(u.x-v.x)*Math.sin(a)+(u.y-v.y)*Math.cos(a));if(al>-30&&al<w.len+R+40&&side<w.w/2+R+60)add({key,idx:c.i,kind:'line',src:v,x:v.x,y:v.y,dx:Math.cos(a),dy:Math.sin(a),len:w.len,w:w.w/2,t:when-T+(w.v?Math.max(0,al)/w.v:0),...o})}}
    for(let q of v.claudeState?.pending||[])spot('cl'+v.id+':'+q.at,v,q.x,q.y,q.radius,q.at,{cc:q.kind==='opus'});
    for(let q of v.cassidyState?.flash||[])spot('ca'+v.id+':'+q.land,v,q.x,q.y,PR('cassidy').E.radius,q.land);
