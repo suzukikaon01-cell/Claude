@@ -61,6 +61,7 @@
     RIFT_FULL=1 node online/server/build.mjs ../test/parity.mjs   # 服务器画面和玩家端画面逐条比较
     RIFT_FULL=1 node online/server/build.mjs ../test/play.mjs     # 多人带延迟随机操作
     RIFT_FULL=1 node online/server/build.mjs ../test/soak.mjs     # 打完整局，核对状态、胜负和内存
+    RIFT_FULL=1 node online/server/build.mjs ../test/red-view.mjs # 红方视角：红蓝两方做同样的操作，逐帧比较画面；新英雄有漏转的坐标字段会报出来
     node online/server/build.mjs ../test/profile.mjs              # 本机计算量，LATE=1 从后期开局
     node online/server/build.mjs ../test/spikes.mjs               # 本机逐帧耗时，找最慢的帧；PROF=20 看慢在哪些函数
     RIFT_FULL=1 node online/server/build.mjs ../test/stall.mjs    # 模拟停顿，逐帧比较玩家看到的画面差多少

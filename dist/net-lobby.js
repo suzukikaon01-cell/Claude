@@ -75,7 +75,8 @@ function handle(m){
  else if(m.k==='stopped'){leaveGame();panel.classList.remove('hidden');drawRoom();toast(m.text)}
  else if(m.k==='notice')setTimeout(()=>toast(m.text),300);
  else if(m.k==='error'){if(m.fatal){want=false;waiting('');leaveGame();const again=m.again;room=null;if(again){connect(null);return}put(localStorage,'riftNetLast',null);panel.classList.remove('hidden');drawHome(m.text)}else{drawRoom(m.text)}}}
-Net.onStart=()=>{label(true);waiting('');Net.game().toast('联机对局开始')};
+// 红方的画面转了 180 度，上单的路在屏幕下方、射手和辅助的路在上方，开局说一声
+Net.onStart=()=>{label(true);waiting('');const me=room?.players.find(p=>p.pid===room.you),side=game?.team===1&&room?.mode==='SR'&&{top:'下',adc:'上',support:'上'}[me?.role];Net.game().toast(side?'联机对局开始 · 你的路在屏幕'+side+'方':'联机对局开始')};
 Net.onMenu=()=>{if(!game)return;wait.classList.remove('hidden');wait.innerHTML='<div>联机对局不能暂停</div><button data-w="stay">继续打</button><button data-w="leave">离开对局（由人机接管）</button>'};
 Net.onExit=()=>{leaveGame();if(ws&&room){panel.classList.remove('hidden');drawRoom()}};
 function leaveGame(){if(!game)return;game=null;pingTag.classList.add('hidden');Net.leave();label(false)}
