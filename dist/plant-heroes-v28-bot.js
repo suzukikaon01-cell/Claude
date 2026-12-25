@@ -5,7 +5,7 @@ addBotsV22({
  order:{peashooter:[0,1,2]},
  wind:{peashooter:{0:{k:'line',len:605,w:66,v:935,cc:1}}},// 地雷由 dangers 报告给对方人机
  est(m){const P=()=>C.heroParams.peashooter,at=(v,r)=>Array.isArray(v)?v[Math.max(0,Math.min(v.length,r)-1)]:v||0,bad=u=>Math.max(0,u.attack-(u.baseAttack??u.attack)),r=(u,i)=>u.skillRanks[i];return{
-  peashooter:[u=>at(P().Q.damage,r(u,0))+P().Q.ad_ratio*u.attack,u=>2*(at(P().W.damage,r(u,1))+at(P().W.bonus_ad_ratio,r(u,1))*bad(u)),u=>.4*(at(P().E.damage,r(u,2))+P().E.bonus_ad_ratio*bad(u)),u=>.5*at(P().R.count,r(u,3))*(at(P().R.damage,r(u,3))+P().R.ad_ratio*u.attack)*(1+.75*(u.crit||0))]}},
+  peashooter:[u=>at(P().Q.damage,r(u,0))+P().Q.ad_ratio*u.attack,u=>2*(at(P().W.damage,r(u,1))+at(P().W.bonus_ad_ratio,r(u,1))*bad(u)),u=>.4*(at(P().E.damage,r(u,2))+P().E.bonus_ad_ratio*bad(u)),u=>.7*at(P().R.count,r(u,3))*(at(P().R.damage,r(u,3))+P().R.ad_ratio*u.attack)*(1+.75*(u.crit||0))]}},
  combos(k){
   const {m,now,dist,ang,env,aaDps,blockers,units}=k,M=m.v22,S=u=>M.state(u),K=M.HERO.peashooter,P=()=>C.heroParams.peashooter,at=(v,r)=>Array.isArray(v)?v[Math.max(0,Math.min(v.length,r)-1)]:v||0;
   const polar=(o,a,r)=>({x:o.x+Math.cos(a)*r,y:o.y+Math.sin(a)*r}),cost=i=>P()['QWER'[i]].energy_cost;
@@ -21,7 +21,7 @@ addBotsV22({
    move(c){const{u,t}=c;if(S(u).gat||c.stance==='kill'&&u.energy>=60)return null;const z=sun(u,u.energy<60?330:c.isHero?170:300);if(!z)return null;if(c.isHero&&dist(z,t)<Math.min(c.d-20,m.attackRange(t)+40)&&c.stance!=='kill')return null;return z},
    stroll:u=>S(u).gat?null:sun(u,600),
    combo(c){const{u,t}=c,s=S(u),p=P(),reach=c.range+(s.gat?0:p.R.range_bonus);
-    // 机枪 8 秒内靠普攻开火：进了射程、有得打才开，开了以后照常普攻
+    // 机枪靠普攻开火，按住 2.5 秒打空一匣：进了射程、有得打才开，开了以后照常普攻
     if(c.on(3)&&!s.gat&&c.isHero&&c.go&&c.d<=reach-30&&c.mine>.3&&!(c.tMelee&&c.d<230&&c.lock<.6)&&(c.lethal([3])||c.lock>1||c.inAA&&t.hp<t.maxHp*.8||c.foes(reach+80).length>1&&c.hp<.8)){if(c.on(1)&&spare(u,1,cost(3))&&!torch(u,t)&&c.d>150)return c.cast(1,polar(u,ang(u,t),70));return c.cast(3,u)}
     // 被近战贴上来：先冰住，再把地雷埋在脚前
     if(c.on(0)&&c.weave&&(!s.gat||c.d>c.range-50||c.lethal([0]))&&c.d<=p.Q.range-30&&spare(u,0,c.hp<.35||c.tMelee&&c.d<300?0:ultSave(u))&&(c.d>c.range||c.after||c.tMelee&&c.d<300||c.lethal([0]))&&blockers(u,t,p.Q.width/2-6)===0&&c.good(0,{speed:p.Q.speed,delay:.25,r:p.Q.width/2},.5))return c.cast(0,c.lead({speed:p.Q.speed,delay:.25}));
