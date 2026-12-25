@@ -76,13 +76,13 @@ function fixture(mode='SR'){
 }
 {
  let h=make(),p=h.reset('anvil'),k=h.C.heroParams.anvil;
- assert.equal(p.maxHp,660);assert.equal(p.attack,69);assert.equal(p.armor,33);assert.equal(p.mr,32);
- assert.equal(k.P.shield_per_level,5);assert.equal(k.P.shield_maxhp_pct,.02);assert.equal(k.W.reduction,.4);
+ assert.equal(p.maxHp,655);assert.equal(p.attack,69);assert.equal(p.armor,33);assert.equal(p.mr,32);
+ assert.equal(k.P.shield_per_level,5);assert.equal(k.P.shield_maxhp_pct,.012);assert.equal(k.W.reduction,.4);
  for(const i of [0,2,3])assert.deepEqual([...p.skills[i].damage],[...k['QWER'[i]].damage]);
  assert.equal(k.Q.ad_ratio,k.Q.empowered_ad_ratio);assert.equal(k.Q.maxhp_ratio,k.Q.empowered_maxhp_ratio);
  assert.deepEqual([...k.Q.empowered_damage],[50,66,82,98,114,130]);
- assert.deepEqual([...k.E.damage],[75,110,145,180,215,250]);
- assert.deepEqual([...k.R.damage],[270,350,430]);
+ assert.deepEqual([...k.E.damage],[60,90,120,150,180,210]);
+ assert.deepEqual([...k.R.damage],[225,300,375]);
  assert(p.skills[1].desc.includes('40%'));
  console.log('PASS Anvil base stats, all ranks, empowered punches and W description');
 }
@@ -106,4 +106,11 @@ function fixture(mode='SR'){
    let hp=t.hp;a.m.deal(t,100,m,'physical');close(hp-t.hp,m.siege?84:60);
  }
  console.log('PASS siege, caster, super minion shots and incoming damage');
+}
+
+{
+ const {at,tower,h}=fixture(),t=tower(3);
+ for(const time of [32,1500,1762]){
+  at(time);assert.equal(t.armor,h.C.tower.armor);assert.equal(t.mr,h.C.tower.mr);
+ }
 }

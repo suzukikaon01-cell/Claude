@@ -429,7 +429,8 @@ function towerStats(t){
    for(const h of heroList())if(alive(h)&&h.team!==t.team&&dist(h,t)<=r.localRange)count++;
    bonus+=t.bulwarks.length*r.bulwark[clamp(count-1,0,r.bulwark.length-1)];
  }
- t.armor=v.armor+bonus;t.mr=v.mr+bonus;
+ // 主水晶守卫塔复用全局塔双抗，成长刷新与建塔时按同一规则取值。
+ t.armor=(v.armor??C.tower.armor)+bonus;t.mr=(v.mr??C.tower.mr)+bonus;
 }
 function refreshBuildings(dt){
  for(const b of structures()){

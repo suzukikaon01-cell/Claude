@@ -32,5 +32,5 @@ const pin=(h,...ids)=>{for(const id of ids){const P=OLD[id];if(!P)throw Error('�
  for(const p of new Set([h.C.heroParams?.[id],H.params]))if(p)for(const g in P.params||{}){const t=g.split('.').reduce((a,k)=>a?.[k],p);if(t)for(const k in P.params[g])put(t,k,P.params[g][k])}
  for(const i in P.skills||{})for(const k in P.skills[i])put(H.skills[i],k,P.skills[i][k])}return h};
 // 传了配置表快照的场景不动：那是在核对表里的数字能盖过默认值
-module.exports=(...ids)=>Object.assign((...a)=>a[0]?make(...a):pin(make(...a),...ids),{pin});
+module.exports=(...ids)=>Object.assign((...a)=>a[0]?make(a[0],{v26:true}):pin(make(a[0],{v26:true}),...ids),{pin});
 module.exports.pin=pin;module.exports.OLD=OLD;

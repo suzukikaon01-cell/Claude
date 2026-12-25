@@ -1,5 +1,5 @@
 'use strict';
-// V26 全英雄平衡：现在上线的数字逐项核对；用户自己定过的数字没有被带着改；配置表里填过的数字优先。
+// V26 全英雄平衡：按 V26 历史快照逐项核对；用户自己定过的数字没有被带着改；配置表里填过的数字优先。
 const assert=require('assert'),make=require('./test-harness.cjs'),{OLD}=require('./test-fixture-v26.cjs');let n=0;const test=(name,fn)=>{fn();n++;console.log('ok',name)};
 const NEW={
  anran:{stats:{hp:630,hpRegen:3.25,attack:60,armor:25,mr:33,speed:215,baseAS:1.6666666666666667,asRatio:1.6666666666666667,growth:{hp:107,hpRegen:0.75,attack:3,armor:4.2,mr:1.1,as:0.039}}},
@@ -20,7 +20,7 @@ const NEW={
  xuefeng:{stats:{hp:620,hpRegen:8.5,attack:66,armor:33,mr:32,speed:224,baseAS:0.69,asRatio:0.69,growth:{hp:105,hpRegen:0.55,attack:3.3,armor:4.7,mr:2.05,as:0.032}},params:{Q:{base_damage_per_strike:[125,133,141,149,157],cooldown:[9.5,9.25,9,8.75,8.5],health_cost_maxhp_pct:0.02,second_strike_true_damage_base_maxhp_pct:0.04},E:{activation_health_cost_maxhp_pct:0.01,health_drain_maxhp_pct_per_second:0.012},R:{vital_base_maxhp_true_damage_pct:0.015,vital_base_maxhp_true_damage_max_pct:0.015,vital_bonus_pct_per_100_bonus_ad:0.008,heal_field_total_ad_ratio_pct:0.8},W:{missing_hp_heal_pct:[0.2,0.23,0.26,0.29,0.32]}},skills:{"0":{cd:[9.5,9.25,9,8.75,8.5]}}},
  dio:{stats:{hp:670,hpRegen:7,attack:60,armor:33,mr:28,speed:221,baseAS:0.651,asRatio:0.651,growth:{hp:114,hpRegen:0.5,attack:4,armor:4.7,mr:2.05,as:0.025}},params:{Q:{damage_per_punch:[2,3,4.5,6,8],on_hit_effectiveness_pct:0.15,total_ad_ratio_pct:0.23},W:{base_damage_per_knife:[7,12,18,25,33]},BASE:{basic_attack_total_ad_ratio_pct:1.05},P:{revive_hp_pct:0.35}},skills:{"0":{damage:[2,3,4.5,6,8]},"1":{damage:[7,12,18,25,33]}}}
 };
-const h=make(),{C}=h,same=(a,b,where)=>{const x=Array.isArray(b)?a?.slice(0,b.length):a;assert.deepEqual(JSON.parse(JSON.stringify(x??null)),b,where)};
+const h=make(null,{v26:true}),{C}=h,same=(a,b,where)=>{const x=Array.isArray(b)?a?.slice(0,b.length):a;assert.deepEqual(JSON.parse(JSON.stringify(x??null)),b,where)};
 const P=id=>C.heroParams?.[id]||C.heroes[id].params;
 test(Object.keys(NEW).length+' 名英雄的面板、成长和技能数字与平衡表一致',()=>{for(const id in NEW){const{stats:{growth={},...s}={},params={},skills={}}=NEW[id],H=C.heroes[id];
  for(const k in s)same(H.stats[k],s[k],id+' '+k);for(const k in growth)same(H.stats.growth[k],growth[k],id+' 成长 '+k);

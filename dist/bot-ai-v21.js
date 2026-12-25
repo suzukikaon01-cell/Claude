@@ -328,7 +328,7 @@ window.createBotAI=function(m,env){
    let hit=c.list?.some(h=>h.t>.12&&h.t<.6)||t.pendingAttack?.target===u&&t.pendingAttack.remaining>.12;
    if(c.on(1)&&c.d<=240&&hit&&(u.mp??999)>=P.W.mana)return c.cast(1,t);                                   // 看准对方出手再相杀
    if(c.on(3)&&c.d<=P.R.attack_range*.85&&(u.mp??999)>=P.R.mana&&(c.lock>.8||c.hp<.65&&(t.slow>0||c.d<P.R.attack_range*.7)))return c.cast(3,t);
-   let stage=s.combo?.next||1,reach=P['Q'+stage].attack_range;if(c.d<=reach&&c.d+(c.lock>.3?0:apart*.4)<=reach*(s.combo?1.02:.95)&&(s.combo||c.on(0))&&c.stance!=='flee'){s.botLevel=c.lock>1?3:c.lock>.5||apart<30&&!hit&&c.taken<.06&&c.d<reach*.92?2:1;u.angle=ang(u,t);return G.qPress(u)}
+   let stage=s.combo?.nextStage||1,reach=P['Q'+stage].attack_range;if(c.d<=reach&&c.d+(c.lock>.3?0:apart*.4)<=reach*(s.combo?1.02:.95)&&(s.combo||c.on(0))&&c.stance!=='flee'){s.botLevel=c.lock>1?3:c.lock>.5||apart<30&&!hit&&c.taken<.06&&c.d<reach*.92?2:1;u.angle=ang(u,t);return G.qPress(u)}
    if(c.on(2)&&s.combo&&c.d<=reach+90&&(u.mp??999)>=P.E.mana)return c.cast(2,t);return false}};
  H.claude={farm:{0:2},gap:.88,
   combo(c){let{u,t}=c,A=m.claude,s=A.state(u),T=now(),P=PR('claude'),recent=T-s.lastSkillHit<=(P.P.handoff_window||.5)*.9;
