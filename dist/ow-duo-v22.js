@@ -11,12 +11,12 @@ const M=48,rad=d=>d*Math.PI/180,push=v=>Math.round(v*M*.15);
 const DEF={
 vendetta:{name:'斩仇',title:'琥珀重剑',role:'近战战士',kind:'FIGHTER',res:'NONE',color:'#ffab45',tag:'三连重剑 · 招架攒势 · 无视屏障的劈地一剑',hit:'heavy',
  stats:[640,108,0,0,62,4.2,36,4.8,32,2.05,1.36,.035,8,.75,0,0,216,206],
- P:{swing:[.54,.44,1.22],windup:[.2,.1,.65],recovery:[.1,.1,.5],ad_ratio:[1,1,2.667],window:.9,cone:rad(120),heavy_range:Math.round(6.8*M),heavy_width:96,lunge:Math.round(4.6*M),
+ P:{swing:[.54,.44,1.22],windup:[.2,.1,.65],recovery:[.1,.1,.5],ad_ratio:[[.42,1],[.42,1],[1.1,1.75]],ad_full:11,ad_curve:1.35,/* 用户 12-25 要求削弱：1 级到 11 级逐级提高（前几级慢一点），之后不变；原来全程 100%/100%/266.7% */window:.9,cone:rad(120),heavy_range:Math.round(6.8*M),heavy_width:96,lunge:Math.round(4.6*M),
   as_to_ad:.5,stack_max:5,stack_as:.05,stack_ms:.03,stack_duration:7.5},
- Q:{cooldown:[10,10,10,10,10],/* 用户 12-25 要求削弱范围，不再照原版的 547/312/168；冲刺速度不变 */range:440,duration:.48,width:60,radius:250,core:135,edge:.5,damage:[95,125,155,185,215],bonus_ad_ratio:.9,push_hit:push(17.7),push_spin:push(5.8),push_time:.15,recovery:.75,clash:1.7},
+ Q:{cooldown:[10,10,10,10,10],/* 用户 12-25 要求削弱范围，不再照原版的 547/312/168；冲刺速度不变 */range:440,duration:.48,width:60,radius:250,core:135,edge:.5,damage:[45,80,115,160,215],bonus_ad_ratio:.9,push_hit:push(17.7),push_spin:push(5.8),push_time:.15,recovery:.75,clash:1.7},
  W:{cooldown:[0,0,0,0,0],energy:100,raise:30,regen:9,regen_delay:.75,arc:rad(106.3),reduction:.75,absorb_hp_ratio:250/275,slow:.3,minimum:.34,again:.5,
-  slash_cost:30,slash_cast:.43,slash_recovery:.35,slash_open:1.1,damage:[70,105,140,175,210],bonus_ad_ratio:.9,range:720,speed:37*M,half_width:87/* 用户 12-25 要求剑气加宽，原来 58 */},
- E:{cooldown:[7,7,7,7,7],range:580/* 用户 12-25 要求削弱，原来 720 */,sword_speed:50*M,fly_speed:25*M,follow:.1,half_width:44,damage:[70,90,110,130,150],bonus_ad_ratio:.65,air:.6},
+  slash_cost:30,slash_cast:.43,slash_recovery:.35,slash_open:1.1,damage:[35,65,105,155,210],bonus_ad_ratio:.9,range:720,speed:37*M,half_width:87/* 用户 12-25 要求剑气加宽，原来 58 */},
+ E:{cooldown:[7,7,7,7,7],range:580/* 用户 12-25 要求削弱，原来 720 */,sword_speed:50*M,fly_speed:25*M,follow:.1,half_width:44,damage:[35,60,90,120,150],bonus_ad_ratio:.65,air:.6},
  R:{cooldown:[110,95,80],startup:.38,step:1,hold:4,recovery:.5,damage:[400,650,900],bonus_ad_ratio:1.5,scale:[.25,.5,1],ranges:[8*M,16*M,24*M],widths:[101,134,154],direct:60,indirect:.5,slow_self:.5,steady:.6,turn:rad(150),range:24*M,width:308},
  passive:['越战越勇','命中敌人叠加攻速和移速。'],
  skills:[['旋风疾步','旋','direction',{range:'range',width:'width',windup:.1,fixedCd:false}],['招架姿态','架','direction',{range:'range',width:'half_width'}],['飞空斩击','飞','area',{range:'range',radius:'half_width',windup:.29}],['斩地巨剑','斩','direction',{range:'range',width:'width',type:'true'}]],dashes:[0,2]},
@@ -73,7 +73,9 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
    if(!t){this.cleave(u,null,w.a,w.n,0,w.event);this.advance(u,w.n);return}
    const crit=env.random()<(u.crit||0),packet={damage:u.attack*(crit?ChampionRules.critBase(u)+(u.critDamageBonus||0):1),critical:crit,event:w.event,melee:true,attackForm:'MELEE',combo:w.n,angle:w.a};this.attackPacket(u,t,packet);m.contactAttack(u,t,packet);m.basicImpact(u,t,packet)},
   attackStart(u,t,p,w){const s=S(u),n=p.combo=this.stage(u),k=this.pace(u),P=VP().P;s.swing={n,start:now(),wind:w,dur:P.swing[n]/k,t};s.combo=n;s.comboUntil=now()+P.swing[n]/k+P.window},
-  attackPacket(u,t,p){const n=p.combo??=0;p.damage*=VP().P.ad_ratio[n];this.advance(u,n)},
+  // 三连斩每一下的攻击力倍率：1 级到 ad_full 级逐级提高，之后不变
+  ratio(u,n){const p=VP().P,[a,b]=p.ad_ratio[n];return a+(b-a)*Math.min(1,((u.level||1)-1)/(p.ad_full-1))**p.ad_curve},
+  attackPacket(u,t,p){const n=p.combo??=0;p.damage*=this.ratio(u,n);this.advance(u,n)},
   attackHit(u,t,p){const n=p.combo||0;this.cleave(u,t,p.angle??ang(u,t),n,p.damage,p.event,p.critical)},
   // 攻击距离：竖直劈斩更远；举着招架时按剑气的射程算；半空中再加上前跃的距离
   bonusRange(u){if(u.hero!=='vendetta')return 0;const s=u.v22State,p=VP();if(!s)return 0;if(s.guard&&this.energy(u)>=p.W.slash_cost&&!s.plunge)return Math.max(0,p.W.range-u.range);if(this.flying(u)||s.air||s.plunge)return p.P.heavy_range+p.P.lunge-u.range;return this.stage(u)===2?p.P.heavy_range-u.range:0},
