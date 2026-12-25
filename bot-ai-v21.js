@@ -31,6 +31,7 @@ window.createBotAI=function(m,env){
  function mit(u,t,type){if(type==='true')return 1;if(type==='magic')return 100/(100+Math.max(0,(t.mr||0)*(1-(u.magicPenPct||0))-(u.magicPenFlat||0)));return 100/(100+Math.max(0,(t.armor||0)*(1-(u.armorPenPct||0))-(u.armorPenFlat||0)))}
  // 一个技能打满时的减免后伤害（自带公式的英雄在 EST 里给出）
  const EST={
+  great_sword:[u=>{let P=PR('great_sword'),r=u.skillRanks[0],f=k=>at(P[k].damage,r)+P[k].bonus_ad_ratio*bonusAD(u);return f('Q1')+f('Q2')*.8},u=>{let w=PR('great_sword').W;return at(w.damage,u.skillRanks[1])+w.bonus_ad_ratio*bonusAD(u)},u=>{let e=PR('great_sword').E;return .5*(at(e.damage,u.skillRanks[2])+e.bonus_ad_ratio*bonusAD(u))},(u,t)=>{let g=PR('great_sword').R;return(g.thrust_ratio+g.slam_ratio[1])*(at(g.damage,u.skillRanks[3])+g.bonus_ad_ratio*bonusAD(u))+(m.greatsword?.wounds(u,t)||0)*g.wound_max_hp*t.maxHp}],
   longsword_hunter:[u=>{let q=PR('longsword_hunter').Q,r=u.skillRanks[0];return at(q.stage5_damage,r)*1.6+1.3*bonusAD(u)},(u)=>at(PR('longsword_hunter').W.thrust_damage,u.skillRanks[1])+3*bonusAD(u)+u.attack,()=>0,u=>at(PR('longsword_hunter').R.spirit_iai_base_damage,u.skillRanks[3])+2.4*bonusAD(u)],
   herrscher_of_the_void:[u=>20*(u.skillRanks[0]+1)+.35*u.ap,u=>10*(at([2,4,6,8,10,12],u.skillRanks[1])+.015*u.ap),()=>0,u=>5*(at([20,30,40],u.skillRanks[3])+.15*u.ap)],
   xuefeng:[(u,t)=>2.5*(25+25*u.skillRanks[0]+bonusAD(u))+.05*t.maxHp,()=>0,()=>0,(u,t)=>4*u.attack+.06*t.maxHp],
@@ -46,7 +47,7 @@ window.createBotAI=function(m,env){
  function aaDps(u,t){let as=m.effectiveAS?.(u)||u.attackSpeed||.7,crit=1+(u.crit||0)*((window.ChampionRules?.critBase?.(u)??C.baseCritMultiplier??1.75)-1);return u.attack*as*crit*mit(u,t,'physical')*(u.hero==='tracer'?.8:u.hero==='cassidy'?PR('cassidy').P.aa_ad_ratio:1)}
  if(m.v22&&window.BOT_V22){Object.assign(EST,BOT_V22.est(m))}
  const cdOf=(u,i)=>m.abilityCooldownRemaining(u,i);
- function canPay(u,i){let cost=at(u.skills[i].mana,u.skillRanks[i]);return !u.maxMana||u.resourceType==='ENERGY'||(u.mp??0)>=(cost||0)}
+ function canPay(u,i){if(C.heroes[u.hero]?.resource&&(u.energy||0)+1e-6<at(PR(u.hero)['QWER'[i]]?.energy_cost,u.skillRanks[i]))return false;/* 豌豆射手的阳光不会自己恢复 */let cost=at(u.skills[i].mana,u.skillRanks[i]);return !u.maxMana||u.resourceType==='ENERGY'||(u.mp??0)>=(cost||0)}
  function burst(u,t,seconds=2.5){let total=aaDps(u,t)*seconds;for(let i=0;i<4;i++)if(u.skillRanks[i]>0&&cdOf(u,i)<=.3&&canPay(u,i))total+=dmg(u,i,t);return total}
  // ---------- 预判 ----------
  function lead(u,t,{speed=0,delay=0,exact=false}={}){let k=level(u),v=vel(t),p={x:t.x,y:t.y},hold=still(t);for(let n=0;n<3;n++){let time=Math.max(0,delay+(speed?dist(u,p)/speed:0)-hold);p={x:t.x+v.vx*time*k.lead,y:t.y+v.vy*time*k.lead}}
@@ -86,7 +87,8 @@ window.createBotAI=function(m,env){
    if(v.v22State)for(let q of m.v22.dangers(v)){if(q.cone){if(dist(u,q)<q.len+120)add({key:q.key,kind:'cone',src:v,x:q.x,y:q.y,a:q.a,near:30,far:q.len*Math.tan(Math.min(1.2,q.cone/2)),half:q.cone>=2.8,len:q.len,t:0,big:1,skill:true})}
     else if(q.line){if(dist(u,q)<q.len+q.w+120)add({key:q.key,kind:'line',src:v,x:q.x-Math.cos(q.a)*q.w,y:q.y-Math.sin(q.a)*q.w,dx:Math.cos(q.a),dy:Math.sin(q.a),len:q.len+q.w,w:q.w,t:0,big:1,skill:true,field:1})}else spot('v22'+q.key,v,q.x,q.y,q.r,q.at,{cc:q.cc,big:q.big,field:q.field})}
    let F=v.anvilState?.flight;/* 选好落点之前看不见他，也就无从躲起 */if(F?.descending)spot('af'+v.id+':'+F.start,v,F.x,F.y,300,F.land,{big:1,cc:1});
-   let G=v.greatswordState?.r;if(G){let a=G.angle??v.angle;add({key:'gr'+v.id+':'+G.start,kind:'line',src:v,x:v.x,y:v.y,dx:Math.cos(a),dy:Math.sin(a),len:360,w:90,t:Math.max(0,(G.chargeEnd??T)-T),big:1,skill:true})}
+   let G=v.greatswordState;if(G?.r||G?.swing){let R=PR('great_sword').R,r=G.r,sw=r?null:G.swing,h=sw?.hits.find(h=>!h.done),slam=r?.phase==='slam',o=r?{key:r.start+(slam?'s':''),a:r.angle,len:slam?R.attack_range:R.thrust_range,w:slam?R.attack_width:R.thrust_width,at:slam?r.chargeAt+R.impact:r.thrustAt,big:slam?1:0}:h&&sw.kind!=='W'?{key:sw.start,a:sw.angle,len:sw.range,w:sw.width,at:h.at,big:sw.kind==='R'||sw.stage===3?1:0}:null;
+    if(o)add({key:'gr'+v.id+':'+o.key,kind:'line',src:v,x:v.x,y:v.y,dx:Math.cos(o.a),dy:Math.sin(o.a),len:o.len+10,w:o.w/2,t:Math.max(0,o.at-T),big:o.big,skill:true})}
    let B=v.tracerState?.bomb;if(B&&B.target!==u&&B.state!=='fly')spot('tb'+v.id,v,B.x,B.y,PR('tracer').R.radius,B.fuseAt||T+1,{big:1});
    let D=v.v11State?.bomb;if(D&&dist(u,D)<760&&los(u,D))add({key:'db'+v.id+':'+D.started,kind:'spot',src:v,x:D.x,y:D.y,r:640,t:Math.max(0,D.at-T),big:1,skill:true,bomb:1})}
   for(let a of m.areas?.()||[]){if(!a.source||a.source.team===u.team)continue;if(a.kind==='zeroW')spot('zw'+a.event?.castId,a.source,a.x,a.y,a.radius,a.activateAt,{cc:1});else if(a.kind==='luxE')spot('le'+a.event?.castId,a.source,a.x,a.y,a.radius,T+.35)}
@@ -317,19 +319,53 @@ window.createBotAI=function(m,env){
    if(c.on(2)&&c.d<=510&&u.energy>=A.costOf(u,2)&&c.go&&c.good(2,{delay:.45,r:170},.5))return c.cast(2,c.lead({delay:.4}));
    if(c.on(0)&&c.d<=q.dash_range*.95&&c.weave&&u.energy>=A.costOf(u,0)){let a=ang(u,t),wall=wallBehind(t,a,q.knockback);s.botCharge=wall?clamp((wall-q.min_knockback)/(q.knockback-q.min_knockback)+.08,.15,1):clamp(c.d/q.dash_range+.1,.25,.7);if(m.anvil.qEmpowered(u)){c.free=true;s.botCharge=.2}if(A.beginCharge(u)){c.b.next=c.T+c.k.gap;return true}}
    return false}};
+ // 大剑侠：蓄力时跟着目标转剑，按目标能走多远决定蓄几级；看准对方出手用相杀或完美格挡接，来不及就用铁山靠扛着跳到下一刀；伤口攒够或对方跑不掉才交大招
+ const GS={
+  // 最近一下会打到自己的攻击：t 还有多久，src 谁打的，front 是不是从剑的正面来
+  incoming(c){let{u}=c,best=null,see=(t,src,o={})=>{if(src&&(!best||t<best.t))best={t,src,...o}};for(let v of near(u,600,u.team)){let p=v.pendingAttack;if(p?.target===u)see(p.remaining+(m.isMelee(v)?0:Math.max(0,dist(u,v)-20)/(p.profile?.projectileSpeed||1500)),v)}for(let h of c.list||[])if(h.kind==='homing'||inside(h,u.x,u.y,u.radius||22))see(h.t,h.src,{big:h.big||h.cc});return best},
+  front(u,src,deg){return Math.abs(wrap(ang(u,src)-(u.angle||0)))<deg*Math.PI/360},
+  mana(u,i){return(u.mp??999)>=(PR('great_sword')['QWER'[i]].mana||0)},
+  // 出刀的瞬间目标大概在多远
+  away(c,time,swing=time){let{u,t}=c,v=vel(t),apart=(v.vx*(t.x-u.x)+v.vy*(t.y-u.y))/(c.d||1),side=Math.abs(-v.vx*(t.y-u.y)+v.vy*(t.x-u.x))/(c.d||1);return{d:c.d+apart*Math.max(0,time-c.lock),side:side*Math.max(0,swing-c.lock)*.6,apart}},
+  // time 秒后打得到吗：蓄力时剑会跟着转，只有挥出去之后的 swing 秒里横向走位才躲得开（出手时已经带了提前量，所以打六折）
+  hits(c,range,width,time,swing=time){let q=GS.away(c,time,swing);return q.d<=range+(c.t.radius||20)*.6&&q.d>-20&&q.side<=width/2+(c.t.radius||20)*.8}};
  H.great_sword={gap:.95,
-  combo(c){let{u,t}=c,G=m.greatsword,s=G.state(u),P=G.params,T=now();G.steer(u,t);
-   let v=vel(t),apart=((v.vx)*(t.x-u.x)+(v.vy)*(t.y-u.y))/(c.d||1);                               // 对方远离自己的速度
-   if(s.charging){let tt=G.times(s.charging),e=G.elapsed(s.charging),reach=P['Q'+s.charging.stage].attack_range,want=s.botLevel||1,danger=c.list?.some(h=>h.t<.16)||t.pendingAttack?.target===u&&t.pendingAttack.remaining<.14;
-     if(c.on(2)&&(u.mp??999)>=P.E.mana&&(danger&&c.d<reach+80||c.d>reach&&c.d<reach+90)){c.free=true;return c.cast(2,t)}   // 蓄力途中用肩撞顶伤害或追上去，蓄力保留
-     if(c.d>reach+110||e>=tt[want-1]&&(c.d<=reach*.98||e>=tt[2])||c.d<=reach&&c.d+apart*.3>reach)G.qRelease(u,t);return true}
-   if(s.swing||s.tackle||s.offset||s.r||s.guard)return true;
-   if(T<s.crossUntil){u.angle=ang(u,t);return G.qPress(u)}
-   let hit=c.list?.some(h=>h.t>.12&&h.t<.6)||t.pendingAttack?.target===u&&t.pendingAttack.remaining>.12;
-   if(c.on(1)&&c.d<=240&&hit&&(u.mp??999)>=P.W.mana)return c.cast(1,t);                                   // 看准对方出手再相杀
-   if(c.on(3)&&c.d<=P.R.attack_range*.85&&(u.mp??999)>=P.R.mana&&(c.lock>.8||c.hp<.65&&(t.slow>0||c.d<P.R.attack_range*.7)))return c.cast(3,t);
-   let stage=s.combo?.nextStage||1,reach=P['Q'+stage].attack_range;if(c.d<=reach&&c.d+(c.lock>.3?0:apart*.4)<=reach*(s.combo?1.02:.95)&&(s.combo||c.on(0))&&c.stance!=='flee'){s.botLevel=c.lock>1?3:c.lock>.5||apart<30&&!hit&&c.taken<.06&&c.d<reach*.92?2:1;u.angle=ang(u,t);return G.qPress(u)}
-   if(c.on(2)&&s.combo&&c.d<=reach+90&&(u.mp??999)>=P.E.mana)return c.cast(2,t);return false}};
+  tick(c){let{u,t}=c,G=m.greatsword,s=G.state(u),P=G.params;if(s.charging||s.r||s.offset||s.guard){let hit=s.offset||s.guard?GS.incoming(c):null;G.steer(u,hit?.src||lead(u,t,{delay:s.charging?.stage===3?P.Q3.second_impact*.8:.25,exact:true}))}},
+  combo(c){let{u,t}=c,G=m.greatsword,s=G.state(u),P=G.params,T=now(),free=(i,p)=>{c.free=true;return c.cast(i,p??t)},hit=c.isHero?GS.incoming(c):null,trick=c.k.trick;
+   if(s.r){// 举剑：目标要走出落点、或者现在落下去就能收掉，就提前落剑
+    let g=P.R;if(s.r.phase==='slam'&&T-s.r.slamAt>.12&&GS.hits(c,g.attack_range,g.attack_width,g.impact)){let k=clamp((T-s.r.slamAt)/Math.max(.01,s.r.chargeAt-s.r.slamAt),0,1),power=(s.r.base||0)*(g.slam_ratio[0]+(g.slam_ratio[1]-g.slam_ratio[0])*k)*.85*mit(u,t,'physical');if(power>=ehp(t)||!GS.hits(c,g.attack_range,g.attack_width,s.r.chargeAt-T+g.impact,g.impact)&&!c.lock)free(3)}return true}
+   if(s.charging){let ch=s.charging,g=P['Q'+ch.stage],imp=ch.stage===3?P.Q3.second_impact:g.impact,tt=G.times(),e=G.elapsed(ch),l=G.chargeLevel(ch),want=s.botLevel||2,next=l<3?tt[l]-e:1e9,ok=GS.hits(c,g.attack_range,g.attack_width,imp),later=GS.hits(c,g.attack_range,g.attack_width,next+imp,imp);
+    if(hit&&!ch.released&&c.d<g.attack_range+120){
+     // 贴到起手那一瞬扛下来是精准铁山靠，蓄力等级留着；离出手还早就举剑相杀
+     if(trick&&c.on(1)&&hit.t>.16&&hit.t<.5&&hero(hit.src)&&dist(u,hit.src)<430&&!(ok&&l>=2)&&free(1,hit.src))return true;
+     if(c.on(2)&&hit.t<(trick?.17:.3)&&!(ok&&l>=want)&&free(2,t))return true}
+    if(c.on(3)&&c.isHero&&l>=2&&GS.hits(c,P.R.thrust_range,P.R.thrust_width,P.R.thrust_impact)&&c.lethal([3])&&!c.lethal([0])&&free(3,t))return true;
+    if(ch.stage<3&&c.on(2)&&l>=1&&!ok&&!ch.released&&c.d>g.attack_range*.9&&c.d<g.attack_range+95&&c.go&&free(2,t))return true;      // 差一步够不着：顶上去，直接接下一刀
+    if(c.d>g.attack_range+130||!ok&&!later&&l>=1&&e>.5||ok&&l>=1&&(l>=want||!later||c.isHero&&dmg(u,0,t)*.5>=ehp(t)||c.stance==='flee')||l>=3&&(ok||e>=tt[2]+P.P.overcharge_time-.12))G.qRelease(u,lead(u,t,{delay:imp,exact:true}));
+    return true}
+   if(s.offset){// 骗不到相杀、目标又要走远时提前上捞
+    if(!s.offset.swung&&!(hit&&hit.t<.45)&&T-s.offset.start>.32&&c.d<=P.W.attack_range&&!GS.hits(c,P.W.attack_range,P.W.attack_width,s.offset.readyAt-T,0))free(1);return true}
+   if(s.guard){let e=T-s.guard.start;if(s.guard.perfect){u.angle=ang(u,t);return G.qPress(u)||free(2,t)}
+    if(hit&&hit.t<.5)return true;if(e>.22&&c.d<P.E.hit_radius+40&&free(2,t))return true;if(e>.3&&c.on(0)&&c.d<P.Q1.attack_range)return start(1);return true}
+   if(s.swing||s.tackle)return true;
+   function start(stage){let reach=P['Q'+stage].attack_range,q=GS.away(c,.4);s.botLevel=c.lock>.9||!c.isHero&&c.mobs(200,t).length>2?3:c.lock>.4||q.apart<40&&c.taken<.08&&c.d<reach*.85?(trick&&!hit?3:2):q.apart>90?1:2;if(!c.isHero)s.botLevel=t.hp<900?1:2;u.angle=ang(u,t);return G.qPress(u)}
+   if(T<s.crossUntil||T<s.perfectUntil&&c.on(0)&&c.d<P.Q1.attack_range){u.angle=ang(u,t);s.botLevel=2;return G.qPress(u)}
+   let stage=s.combo?.nextStage||1,g=P['Q'+stage],reach=g.attack_range,chain=!!s.combo;
+   if(hit&&c.go||hit?.big){let src=hit.src,close=hero(src)&&dist(u,src)<P.W.offset_range-20;
+    if(c.on(1)&&close&&hit.t>.15&&hit.t<P.W.ready_duration-.02&&(c.d<=260||hit.big)&&(trick||hit.t>.22))return c.cast(1,src);   // 看准对方出手再相杀
+    if(c.on(2)&&hit.t<(trick?.18:.32)&&(chain||c.cast(2,src)))return chain?c.cast(2,t):true}
+   if(c.on(3)&&c.isHero&&c.go&&GS.hits(c,P.R.thrust_range*.92,P.R.thrust_width*.8,P.R.thrust_impact)){let n=G.wounds(u,t),pals=c.foes(260,t).length;
+    if(c.lethal([3])&&!(chain&&c.d<=reach&&c.lethal([0]))||n>=P.P.wound_max&&(c.hp<.62||c.lock>.5||pals>1)||c.lock>.9&&c.hp<.75)return c.cast(3,c.lead({delay:P.R.thrust_impact}))}
+   if(c.stance==='flee')return false;
+   // 连段里普攻转好了就先横扫一次：开伤口，下一刀也少蓄一级
+   if(chain&&!s.combo.swept&&c.inAA&&attackReady(u,t)&&!(stage===3&&s.combo.bank&&G.wounds(u,t)>=1&&c.hp<.35))return false;
+   if(chain&&u.pendingAttack)return true;
+   let imp=stage===3?P.Q3.second_impact:g.impact;if((chain||c.on(0))&&GS.hits(c,reach*(chain?1:.94),g.attack_width,(s.combo?.bank?.1:P.P.charge_level_1_time)+imp,imp))return start(stage);
+   if(chain&&c.on(2)&&c.d>reach*.9&&c.d<=reach+85&&c.go)return c.cast(2,t);return false},
+  def(c,h){let{u}=c,G=m.greatsword,s=G.state(u),src=h.src;if(!src||s.swing||s.offset||s.r||s.guard)return false;c.free=true;
+   if(c.on(1)&&hero(src)&&h.t>.15&&h.t<.6&&dist(u,src)<G.params.W.offset_range-15)return c.cast(1,src);
+   return h.t<(h.big||h.cc?.22:.18)&&c.on(2)?c.cast(2,src):false},
+  flee(c){let hit=GS.incoming(c);if(!hit)return false;if(c.on(1)&&hit.t>.15&&hit.t<.55&&hero(hit.src)&&dist(c.u,hit.src)<430)return c.cast(1,hit.src);return hit.t<.2&&c.on(2)?c.cast(2,hit.src):false}};
  H.claude={farm:{0:2},gap:.88,
   combo(c){let{u,t}=c,A=m.claude,s=A.state(u),T=now(),P=PR('claude'),recent=T-s.lastSkillHit<=(P.P.handoff_window||.5)*.9;
    if(s.finisher)return true;
@@ -458,6 +494,8 @@ window.createBotAI=function(m,env){
   return position(c)}
  // 没有对手时的收尾：关闭持续技能
  function idle(u){sync(u);let z=u.v11State;if(u.hero==='zarya'&&z?.laser)m.zarya?.stopLaser?.(u);if(u.hero==='dva'&&z?.matrix&&now()-(brain(u).matrixAt||0)>.3)env.cast(u,1,u);let s=u.hovState;if(u.hero==='herrscher_of_the_void'&&s?.mode)env.cast(u,0,u);let x=u.xuefengState;if(u.hero==='xuefeng'){if(x?.eActive)env.cast(u,2,u);else if(!x?.action&&u.hp<u.maxHp*.6&&u.skillRanks[1]&&u.cd[1]<=0)env.cast(u,1,u)}if(u.hero==='claude'&&u.claudeState?.deployed)env.cast(u,2,u)}
+ // 没有对手时顺路去做的事（豌豆射手捡阳光）：返回要走去的位置
+ const stroll=u=>H[u.hero]?.stroll?.(u)||null;
  // 被控时净化：等级够高才会用
  function cleanse(u){let S=env.summoners;if(!S||level(u).r<4||!u.summoners?.includes('cleanse')||S.cooldown(u,'cleanse')>0)return;if((u.stun>.5||u.root>.7)&&near(u,650,u.team).length)S.cast(u,'cleanse')}
  // 没有敌人时安娜给残血队友打治疗枪
@@ -469,5 +507,5 @@ window.createBotAI=function(m,env){
  // 目标选择：能击杀的 > 打得到的残血 > 近的；尽量不频繁换人
  function score(u,v){let d=dist(u,v),r=m.attackRange(u)+(v.radius||22),s=-d*.9;if(d<=r+30)s+=220;let k=burst(u,v,1.6)/Math.max(1,ehp(v));s+=Math.min(1.2,k)*380;s+=(1-v.hp/v.maxHp)*160;if(v===brain(u).focus)s+=130;if(v.sleep>0)s-=300;if(v.invulnerable>0)s-=500;return s}
  function pickHero(u,list){let v=list.map(v=>({v,s:score(u,v)})).sort((a,b)=>b.s-a.s)[0]?.v||null;brain(u).focus=v;return v}
- return{escapeStep,inside,fight,skills,idle,dodge,cleanse,support,farmFirst,pickHero,threats,assess,heroes:H,brain,lead,sure,dmg,level}};
+ return{escapeStep,inside,fight,skills,idle,stroll,dodge,cleanse,support,farmFirst,pickHero,threats,assess,heroes:H,brain,lead,sure,dmg,level}};
 })();
