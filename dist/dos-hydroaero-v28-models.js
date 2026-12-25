@@ -96,8 +96,8 @@ const rim=(ctx,r,c,T,w=3)=>{ctx.setLineDash?.([18,12]);ctx.lineDashOffset=-T*26;
 const pond=(ctx,r,seed)=>{ctx.beginPath();for(let j=0;j<=28;j++){const a=j*TAU/28,q=r*(.97+.022*Math.sin(seed*2.1+j*1.35)+.014*Math.sin(seed+j*2.7));ctx[j?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}ctx.closePath()};
 /* 水面效果的公共画法：每片水从入口往外铺，只画已经走到的部分。水洼按圆裁，河道按路程取一段粗线，再按离入口的距离裁；和结算是同一个形状。
  * fill 收到“把当前这块涂满”的函数；deco 收到散布在水面上的固定点，用来画电弧和裂纹 */
-function flow(ctx,z,T,fill,deco,edge){const left=z.until-T;if(z.done||left<=0||!z.seeds)return;const P=GAME_CONFIG.heroParams.hydroaero.P,map=GAME_CONFIG.map,V=window.HydroaeroV28,f=Math.min((T-z.start)*P.flow,z.reach),fade=Math.min(1,left/.5);
- for(const q of z.seeds){const l=f-q.d;if(!q.on||l<=2||z.kind==='volt'&&T>=q.e)continue;ctx.save();ctx.globalAlpha=fade;const pts=[],near=o=>Math.hypot(o.x-q.x,o.y-q.y)<l-30;
+function flow(ctx,z,T,fill,deco,edge){const left=z.until-T;if(z.done||left<=0||!z.seeds)return;const P=GAME_CONFIG.heroParams.hydroaero.P,map=GAME_CONFIG.map,V=window.HydroaeroV28,fade=Math.min(1,left/.5);
+ for(const q of z.seeds){const gone=(T-q.at)*P.flow,room=z.reach-q.d,l=Math.min(gone,room);if(!q.on||l<=2||z.kind==='volt'&&T>=q.e)continue;ctx.save();ctx.globalAlpha=fade;const pts=[],near=o=>Math.hypot(o.x-q.x,o.y-q.y)<l-30;
   if(q.r){ctx.beginPath();ctx.arc(q.ox,q.oy,q.r*.985,0,TAU);ctx.clip();fill(()=>{ctx.beginPath();ctx.arc(q.x,q.y,l,0,TAU);ctx.fill()});for(let j=0;j<26;j++){const a=j*2.39996,d=q.r*.93*Math.sqrt((j+.5)/26),o={x:q.ox+Math.cos(a)*d,y:q.oy+Math.sin(a)*d,k:j+z.id};if(near(o))pts.push(o)}}
   else{const C=V.course(map);if(!C){ctx.restore();continue}const[from,to]=C.parts[q.k],lo=Math.max(from,q.s-Math.min(l,q.back??1e9)),hi=Math.min(to,q.s+Math.min(l,q.fore??1e9)),cut=C.cuts[q.k];
    // 水边是直线：越过它的部分裁掉
@@ -107,7 +107,7 @@ function flow(ctx,z,T,fill,deco,edge){const left=z.until-T;if(z.done||left<=0||!
    // 两岸亮边：靠它看清哪里算水面
    ctx.strokeStyle=rgba(edge,.75);ctx.lineWidth=5;for(const side of[-1,1]){ctx.beginPath();for(let s=lo,i=0;s<=hi;s+=90,i++){const o=V.onRiver(map,s),n=V.onRiver(map,s+6),b=V.onRiver(map,s-6),a=Math.atan2(n.y-b.y,n.x-b.x)+Math.PI/2;ctx[i?'lineTo':'moveTo'](o.x+Math.cos(a)*C.half*.985*side,o.y+Math.sin(a)*C.half*.985*side)}ctx.stroke()}if(cut){const e=C.half*.985/Math.cos(map.riverSkew||0);ctx.beginPath();ctx.moveTo(cut.x-cut.ny*e-cut.nx*4,cut.y+cut.nx*e-cut.ny*4);ctx.lineTo(cut.x+cut.ny*e-cut.nx*4,cut.y-cut.nx*e-cut.ny*4);ctx.stroke()}
    for(let s=Math.ceil(lo/62);s<=Math.floor(hi/62);s++){const o=V.onRiver(map,s*62),n=V.onRiver(map,s*62+8),a=Math.atan2(n.y-o.y,n.x-o.x)+Math.PI/2,w=C.half*.92*Math.sin(s*2.17+s*s*.61);const v={x:o.x+Math.cos(a)*w,y:o.y+Math.sin(a)*w,k:s};if(near(v)&&V.beyond(C,q.k,v)<0)pts.push(v)}}
-  deco(pts,fade);if(f<z.reach){ctx.globalAlpha=fade*.8;if(q.r)circle(ctx,q.x,q.y,l-6,null,rgba(edge,.9),10);else{
+  deco(pts,fade);if(gone<room){ctx.globalAlpha=fade*.8;if(q.r)circle(ctx,q.x,q.y,l-6,null,rgba(edge,.9),10);else{
    // 最前沿那圈只画在水里的部分，不画到岸上
    ctx.strokeStyle=rgba(edge,.9);ctx.lineWidth=10;ctx.beginPath();let pen=false;for(let j=0;j<=72;j++){const a=j*TAU/72,o={x:q.x+Math.cos(a)*(l-6),y:q.y+Math.sin(a)*(l-6)},A=V.along(map,o,q.k),wet=A?.wet;if(wet)ctx[pen?'lineTo':'moveTo'](o.x,o.y);pen=wet}ctx.stroke()}}ctx.restore()}}
 const zone={

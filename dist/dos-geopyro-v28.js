@@ -3,7 +3,7 @@
  *   油：减速；碰到火就爆炸，炸完原地烧成火焰。油的爆炸比毒的更疼。
  *   毒：持续伤害；碰到火就爆炸。
  *   油和毒的爆炸各算各的：同一种短时间内只算一次，两种一起炸时两下都吃。
- *   火：持续伤害；会顺着碰到的油和毒继续蔓延，所以先铺后点、先点后铺都行。
+ *   火：持续伤害；会顺着碰到的油和毒继续蔓延，所以先铺后点、先点后铺都行。每蔓延一次，连在一起的火焰都重新计时。
  *   同类地表重叠时效果不叠加；地表总数有上限，超出时最早的那片消失。
  *   伤害重心在反应上：油和毒遇火爆炸、油炸完燃烧占大头，技能本身的伤害只是小头。
  *   化石打击存 2 层。激光射线像原作那样从身前往远处推过去，比别的技能远得多。
@@ -49,12 +49,14 @@ window.GeopyroV28={meteors(p,a=0){const key=[a,p.radius,p.waves,p.count].join();
    const list=this.surfaces(u);for(let n=list.length-PP().P.cap+1,j=0;j<n;j++)drop(list[j]);
    return zone(u,{kind,x:q.x,y:q.y,r,until:now()+time,event})},
   // 碰到火：油和毒都当场爆炸，油炸完原地烧成火焰
-  light(u,z,event){if(z.done||!SOIL[z.kind])return false;const p=PP().P,oil=z.kind==='oil';drop(z);if(oil)this.lay(u,'blaze',z,z.r,p.burn_time,event);
+  light(u,z,event){if(z.done||!SOIL[z.kind])return false;const p=PP().P,oil=z.kind==='oil';drop(z);if(oil)this.lay(u,'blaze',z,z.r,p.burn_time,event);this.stoke(u,z);
    const T=now(),r=z.r+p.blast_extra,both=blasted.get(u)||{},seen=both[z.kind]??={};blasted.set(u,both);fx(u,{kind:oil?'gp-burst':'gp-blast',x:z.x,y:z.y,r,life:oil?.75:.6});core.emit('SurfaceIgnited',u,u,{surface:z.kind});
    for(const t of foes(u,z,r)){if(T-(seen[t.id]??-9)<p.blast_gap-EPS)continue;if(extra(u,t,this.blastDamage(u,z.kind),'magic',(oil?'oilblast':'blast')+z.id,event))seen[t.id]=T}
    // 爆炸的火星点着旁边的油和毒
    for(const o of[...S(u).zones])if(!o.done&&SOIL[o.kind]&&dist(o,z)<=r+o.r*.6)this.fuse(o,event);
    return true},
+  // 火传到 z：和它连在一起的火焰都重新计时
+  stoke(u,z){const until=now()+PP().P.burn_time,rest=new Set(this.surfaces(u).filter(o=>o.kind==='blaze')),todo=[z];while(todo.length){const b=todo.pop();for(const o of rest)if(dist(b,o)<b.r+o.r-10){rest.delete(o);todo.push(o);o.until=Math.max(o.until,until)}}},
   fuse(z,event){if(z.fuse===undefined){z.fuse=now()+PP().P.spread;z.spark=event}},
   // 毒和火的持续伤害：离开后再留一会儿，再次沾上只刷新时间，不叠加
   taint(u,key,t,first){const s=S(u),p=PP().P,T=now(),b=(s[key]??={})[t.id];if(b&&b.until>T){if(b.until<T+p.linger-.2)b.until=T+p.linger}else s[key][t.id]={start:T,until:T+p.linger,next:T+first}},

@@ -25,6 +25,8 @@ addBotsV22({
     if(c.on(3)&&c.isHero&&c.go&&c.d<=p.R.range+40&&c.mine>.2){const crowd=c.foes(p.R.radius-30,t).length,setup=wet&&free||c.lock>.5||raining(u,t);if(setup&&(c.lethal([0,2,3],aaDps(u,t)*2)||crowd>1||c.hp<.55)||crowd>2)return c.cast(3,c.lead({delay:.7}))}
     // 残血的人站在水里：把水冻住，踩上去就动不了
     if(low&&free&&c.on(2)&&c.d<=p.E.range+p.E.cone*60){if(c.d<=p.E.range-50)return c.cast(2,c.lead({speed:p.E.speed,delay:.25}));const v=through(u,t,2);if(v)return c.cast(2,v)}
+    // 旁边的水正带着电、人站在岸上：把雨下到他脚下，电会接过去
+    if(c.isHero&&c.on(1)&&free&&c.d<=p.W.range+60&&spare(u,1,0)&&!K.water(t)&&K.linked(u,t))return c.cast(1,c.lead({delay:.45}));
     // 人在水里、但直接打不到：借水面把电传过去
     if(c.isHero&&c.on(0)&&free&&spare(u,0,keep)&&(c.go||c.mana>.55)&&(c.d>p.Q.range-20||blockers(u,t,wide())>0)&&c.d<p.Q.range+p.P.reach*.6){const v=through(u,t,0);if(v)return c.cast(0,v)}
     // 湿着、还能被控：近处先冻，远处先电；站在积水里时先电，免得冰把水冻住就不导电了
