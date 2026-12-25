@@ -1,4 +1,4 @@
-/* V21 新英雄「缚链者 · 维克」（近战法术战士，原创角色：挣脱青铜枷锁的流放者，青绿色灵魂锁链）。
+/* V21 锁链战士（近战法术战士，原创角色：挣脱青铜枷锁的流放者，青绿色灵魂锁链）。
  * 玩法与数值按玩家给的资料表设定；基础属性按资料表（生命 525、每级 +115，不套用统一血量档位）；技能距离按联盟技能比例 lolSkillScale 换算，近战普攻距离见 lol-feel-v21.js（端游塞拉斯 175 换算成 185）、移速 218。
  * 被动 枷锁余震：每施放一个技能获得 1 层（最多 3 层，4 秒）；有层数时攻速 +125%，普攻消耗 1 层并在身边挥舞锁链。
  * Q 交叉链鞭：无前摇，选取一个落点，两条锁链 0.4 秒后落地交叉（伤害+减速），再过 0.6 秒交点爆炸，减速提升 50%。
@@ -7,10 +7,10 @@
  * R 窃魂枷锁：用锁链锁住一名敌方英雄，夺取对方的大招（90 秒内可施放一次，等级按自己的 R 等级）；
  *   同一目标内置冷却为原大招的 200%，可缩减至 100%（最少 40 秒）；纯 AD 伤害按额外或总攻击力分别计入 40% / 60% 法强。 */
 (()=>{'use strict';
-const ID='chainbreaker',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
+const ID='chainbreaker',NAME='塞拉斯',C=window.GAME_CONFIG;if(!C||!C.heroes)return;
 const z=v=>Math.round(v*(C.lolSkillScale??.65)/.65);// 技能距离：下面写的是地图比例 ×0.65 的数值，再换算成联盟技能比例
 const P={
- BASE:{hp_base:525,hp_growth:115,mana_base:280,mana_growth:70,ad_base:61,ad_growth:3,armor_base:27,armor_growth:4,mr_base:32,mr_growth:1.75,as_base:.645,as_ratio:.645,as_growth:.035,move_speed:218,attack_range:125,is_ranged:0,hero_name:'缚链者'},
+ BASE:{hp_base:525,hp_growth:115,mana_base:280,mana_growth:70,ad_base:61,ad_growth:3,armor_base:27,armor_growth:4,mr_base:32,mr_growth:1.75,as_base:.645,as_ratio:.645,as_growth:.035,move_speed:218,attack_range:125,is_ranged:0,hero_name:NAME},
  P:{max_charges:3,duration:4,bonus_as:1.25,radius:z(195),ad_ratio:1.3,ap_ratio:.3,minion_ad_ratio:.4,minion_ap_ratio:.2,minion_execute:25},
  Q:{windup:0,cooldown:[9,8,7,6,5],mana:55,range:z(505),width:z(70),spread:z(110),damage:[40,70,100,130,160],ap_ratio:.4,slow:[.15,.2,.25,.3,.35],slow_duration:1.5,land:.4,delay:.6,radius:z(58.5),blast:[80,140,200,260,320],blast_ap:.8,blast_slow_mult:1.5,blast_pve_ratio:.35},
  W:{cooldown:[12,10,8,6,5],mana:[50,60,70,80,90],range:z(260),leap_time:.1,damage:[75,125,175,225,275],ap_ratio:.9,heal:[30,60,90,120,150],heal_ap:.5,low_hp:.4,low_hp_mult:2},
@@ -20,8 +20,8 @@ const P={
 C.heroParams[ID]=P;
 const skill=o=>({maxRank:5,windup:0,recovery:0,damageType:'magic',heroOnly:false,...o});
 const R_SKILL={key:'R',name:'窃魂枷锁',icon:'窃',target:'unit',heroOnly:true,range:P.R.range,cd:P.R.cooldown,mana:P.R.mana,damage:null,maxRank:3,windup:0,recovery:0,damageType:'magic',
- desc:'向 '+P.R.range+' 码内一名敌方英雄甩出锁链，夺取对方的大招：90 秒内可施放一次，效果与原大招相同，技能等级按自己的 R 等级计算；施放后进入本技能冷却（80/55/30 秒）。同一目标的窃取间隔为所借大招基础冷却的 200%，享受自身冷却缩减，最低 100% 且不少于 40 秒。敌方缚链者只有持有外来大招时才能被窃取。纯攻击力收益的伤害每 100% 额外攻击力加成附加 '+P.R.ap_to_bonus_ad*100+'% 法强，每 100% 总攻击力加成附加 '+P.R.ap_to_total_ad*100+'% 法强。自带法强加成的大招不重复转化。'};
-C.heroes[ID]={name:'缚链者',title:'挣脱枷锁的流放者',role:'近战法术战士',tagline:'锁链牵制 · 汲魂续航 · 窃取大招',primaryRole:'FIGHTER',secondaryRole:'MAGE',color:'#3fd1b0',resourceType:'MANA',
+ desc:'向 '+P.R.range+' 码内一名敌方英雄甩出锁链，夺取对方的大招：90 秒内可施放一次，效果与原大招相同，技能等级按自己的 R 等级计算；施放后进入本技能冷却（80/55/30 秒）。同一目标的窃取间隔为所借大招基础冷却的 200%，享受自身冷却缩减，最低 100% 且不少于 40 秒。敌方'+NAME+'只有持有外来大招时才能被窃取。纯攻击力收益的伤害每 100% 额外攻击力加成附加 '+P.R.ap_to_bonus_ad*100+'% 法强，每 100% 总攻击力加成附加 '+P.R.ap_to_total_ad*100+'% 法强。自带法强加成的大招不重复转化。'};
+C.heroes[ID]={name:NAME,title:'挣脱枷锁的流放者',role:'近战法术战士',tagline:'锁链牵制 · 汲魂续航 · 窃取大招',primaryRole:'FIGHTER',secondaryRole:'MAGE',color:'#3fd1b0',resourceType:'MANA',
  stats:{hp:P.BASE.hp_base,mana:P.BASE.mana_base,attack:P.BASE.ad_base,ap:0,armor:P.BASE.armor_base,mr:P.BASE.mr_base,baseAS:P.BASE.as_base,asRatio:P.BASE.as_ratio,speed:P.BASE.move_speed,range:P.BASE.attack_range,hpRegen:9,manaRegen:7,
   growth:{hp:P.BASE.hp_growth,mana:P.BASE.mana_growth,attack:P.BASE.ad_growth,armor:P.BASE.armor_growth,mr:P.BASE.mr_growth,as:P.BASE.as_growth,hpRegen:.9,manaRegen:.8}},
  passive:{name:'枷锁余震',desc:'每施放一个技能获得 1 层余震（最多 3 层，4 秒内未再施放则清空）。有余震时攻击速度 +125%；借用大招或变身期间同样生效。每次普攻命中消耗 1 层，在身边 '+P.P.radius+' 码挥舞锁链：对敌方英雄和野怪造成 130%攻击力+30%AP 魔法伤害，对其他小兵造成 40%攻击力+20%AP，并直接斩杀生命低于 25 的小兵。',params:P.P},
