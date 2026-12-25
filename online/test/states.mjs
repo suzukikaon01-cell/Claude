@@ -89,7 +89,7 @@ scene('peashooter',o=>{
  for(const id in o.view)ok(plant(id,'sunflower')?.maxHp===3,'向日葵：'+id+' 看得到，3 点生命');
  const f=g.units.find(v=>v.plant==='sunflower');f.nextSun=undefined;me.energy=80;let sun=null;for(let i=0;i<30*7&&!sun;i++){o.step();sun=S().zones.find(z=>z.kind==='sun'&&!z.done)}
  ok(!!sun&&o.mirror('me',me).v22State.zones.some(z=>z.kind==='sun'),'掉落的阳光画在玩家端');
- me.x=sun.x;me.y=sun.y;o.step(24);ok(me.energy>=104&&Math.abs(o.mirror('me',me).energy-me.energy)<1,'捡起来加阳光，数字同步',me.energy);
+ me.energy=80;me.x=sun.x;me.y=sun.y;o.step(24);ok(me.energy>=104&&me.energy<120&&Math.abs(o.mirror('me',me).energy-me.energy)<1,'捡起来加阳光，数字同步',me.energy);
  me.energy=me.maxEnergy;turn(330,0);foe.hp=foe.maxHp;ok(o.cast('me',1,{x:me.x+110,y:me.y}),'种下树桩');o.step(14);
  ok(['me','foe','pal'].every(id=>plant(id,'torchwood')),'树桩三个人都看得到');
  // 敌人顶着树桩走：服务器挡住，他自己的画面也不会穿过去再弹回来
@@ -98,7 +98,9 @@ scene('peashooter',o=>{
  turn(330,0);foe.stun=99;foe.hp=foe.maxHp;me.energy=me.maxEnergy;o.cast('me',0,foe);let lit=false,mark=false;for(let i=0;i<30;i++){o.step();lit||=o.view.foe.Net.game().shots?.some?.(p=>p.v22==='ice-fire');mark||=!!o.mirror('foe',me).v22State?.burns?.[foe.id]}
  ok(mark,'燃烧状态同步到敌方');
  // 机枪模式：可以边走边打，速度降低 35%
- const pace=n=>{const x=me.x,y=me.y;o.match.input('me',['j',0,-1]);o.step(n);o.match.input('me',['j',0,0]);const d=Math.hypot(me.x-x,me.y-y);o.step(4);return d};const full=pace(15);me.energy=me.maxEnergy;me.cd=[0,0,0,0];o.cast('me',3,foe);o.step(12);ok(!!S().gat,'机枪开火');const slow=pace(15);ok(Math.abs(slow/full-.65)<.07,'扫射时移动速度降低 35%',(slow/full).toFixed(2));o.step(70);
+ const pace=n=>{const x=me.x,y=me.y;o.match.input('me',['j',0,-1]);o.step(n);o.match.input('me',['j',0,0]);const d=Math.hypot(me.x-x,me.y-y);o.step(4);return d};const full=pace(15);me.energy=me.maxEnergy;me.cd=[0,0,0,0];turn(260,0);foe.hp=foe.maxHp;o.cast('me',3,me);o.step(4);ok(S().gat&&!S().gat.on&&foe.hp===foe.maxHp,'架好机枪，没按普攻不开火');const idle=pace(15);ok(Math.abs(idle/full-1)<.05,'没开火不减速',(idle/full).toFixed(2));
+ turn(260,0);o.match.input('me',['a',0]);let peas=0;for(let i=0;i<20;i++){o.step();peas=Math.max(peas,[...(o.view.foe.Net.game().shots||[])].filter(p=>String(p.v22||'').startsWith('gat')).length)}ok(S().gat.on===foe.id&&foe.hp<foe.maxHp,'按住普攻锁定目标连射',Math.round(foe.maxHp-foe.hp));ok(peas>0,'敌方画面看得到豌豆',peas);ok(o.mirror('foe',me).v22State?.gat?.on===foe.id,'开火状态同步到敌方');
+ const slow=pace(15);ok(Math.abs(slow/full-.65)<.07,'边走边打，移动速度降低 35%',(slow/full).toFixed(2));const hp1=foe.hp;o.step(10);ok(foe.hp<hp1,'走完继续打');o.match.input('me',['u']);o.step(20);const hp2=foe.hp;ok(!S().gat.on&&S().gat,'松开普攻就停火');o.step(30*6);ok(!S().gat,'8 秒后结束');turn(330,0);foe.hp=foe.maxHp;me.energy=me.maxEnergy;me.cd=[0,0,0,0];const T2=g.units.find(v=>v.plant==='torchwood'&&v.hp>0);if(!T2){o.cast('me',1,{x:me.x+110,y:me.y});o.step(14)}else{T2.x=me.x+110;T2.y=me.y}o.cast('me',0,foe);o.step(25);
  g.mechanics.deal(me,1e7,foe,'true',{});const h=foe.hp;o.step(20);ok(!g.alive(me)&&foe.hp<h,'射手阵亡后燃烧继续','掉血 '+Math.round(h-foe.hp));
 });
 /** 新英雄通用检查：逐个放技能，敌我三人的画面都不报错、模型显隐一致；敌方收到的状态、地上区域、飞行物、位置和血量与服务器相同 */
