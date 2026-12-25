@@ -50,9 +50,6 @@
  set('dva','P','wave_total_ad_ratio',.3,.27);
  set('dva','P','wave_edge_ad_ratio',.17,.145);
  set('dva','R','bonus_hp_ratio',.3,.24,'bonusHpRatio');
- set('dmon','P','bonus_hp_ratio',[.006,.016],[.005,.012]);
- set('dmon','P','call_hp_ratio',.8,.68);
- set('dmon','Q','ad_ratio',[.15,.2,.27,.33,.38],[.13,.18,.23,.28,.33],'adRatio');
  set('zarya','Q','laser_maxhp_ratio',.015,.013);
  set('anvil','Q','wall_damage_multiplier',2,1.55);
  set('anvil','P','shield_maxhp_pct',.02,.012);
@@ -62,9 +59,11 @@
  ap('claude','Q.opus',.8,.68);ap('claude','Q.fable',.42,.36);
  set('claude','Q.fable','link_ap',.25,.2);
  set('claude','E','bonus',[45,72,102,132,162],[40,64,88,112,136]);
- dmg('zero','R',[180,290,390],[160,250,340]);ap('zero','R',.7,.6);
+ // 零是后期法师：低等级的基础伤害下调，满级不变，AP 系数和熵增不动。
+ dmg('zero','Q',[155,190,225,260,290],[115,165,215,255,290]);
+ dmg('zero','R',[180,290,390],[140,240,340]);ap('zero','R',.7,.6);
  ap('zero','W',.7,.55);
- dmg('zero','W',[100,140,175,210,245],[85,115,145,175,205]);
+ dmg('zero','W',[100,140,175,210,245],[70,105,140,175,205]);
  set('anvil','Q','empowered_ad_ratio',.65,.55);
  set('anvil','Q','ad_ratio',.65,.55,'adRatio');
  set('anvil','Q','missing_hp_base_pct',.06,.045);

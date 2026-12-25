@@ -5,11 +5,14 @@ Usage: python3 scripts/build-pages.py <output-dir>
 Copies only the files the game needs, wraps index.html in a full HTML document
 (viewport, home-screen / fullscreen metadata) and writes a web app manifest + icons.
 """
-import json, os, shutil, sys
+import json, os, shutil, subprocess, sys
 from PIL import Image, ImageDraw
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src, out = os.path.join(root, 'dist'), os.path.abspath(sys.argv[1])
+# 直连用的房主程序要和游戏脚本同一版。过期了网页会自己改走服务器，但直连就用不了
+if subprocess.run(['node', os.path.join(root, 'online', 'server', 'build.mjs'), 'check']).returncode:
+    sys.exit('dist/net-host.js 过期：先运行 node online/server/build.mjs host，再发布')
 SKIP_DIRS = {'client', os.path.join('config', 'versions'), os.path.join('assets', 'monster-previews')}
 SKIP_FILES = {os.path.join('assets', 'heroes', 'xuefeng-reference.jpg'), 'map.html', 'monsters.html',
               'monster-gallery.js', 'map-debug-v14.js'}

@@ -44,7 +44,7 @@ for(const [id,k,key,x] of [
  ['chainbreaker','W','heal_ap',.45],['lux','E','ap_ratio',1.05],
  ['zarya','W','bonus_hp_ratio',.055],['zarya','E','bonus_hp_ratio',.055]
 ])assert.equal(p[id][k][key],x,id+' '+k+' '+key);
-assert.deepEqual([...p.zero.Q.damage],[...old.C.heroParams.zero.Q.damage]);
+assert.deepEqual([...p.zero.Q.damage].slice(0,5),[115,165,215,255,290]);assert.equal(C.heroes.zero.stats.attack,50);
 for(const id of ['yasuo','lux','fizz','akali','caitlyn','great_sword','vendetta']){
  const rec=env.ItemSystem.recommended(id);assert.equal(new Set(rec).size,6,id);
  for(const item of rec)assert(env.ItemSystem.get(item)&&!env.ItemSystem.get(item).shopHidden,id+' '+item);

@@ -23,7 +23,7 @@ const REBIND=['update','cast','learn','startAttack','stopAttack','recall','useSu
 /** conn：{send(数组)}；info：{mode,team,unitId,hero,snap} */
 Net.enter=(info,conn)=>{if(S)Net.leave(true);
  const saved=Object.fromEntries(REBIND.map(k=>[k,g[k]])),m=g.mechanics;
- S={info,conn,saved,mine:info.team,flip:info.team===1,names:[],units:new Map,all:[],shots:new Map,queue:[],waiting:new Map,offset:null,lastT:0,lastAt:0,ahead:{on:false,x:0,y:0,log:[]},delay:.1,late:[],time:0,started:false,me:null,undo:0,joy:'0,0',joyAt:0,laser:'',ended:null,areas:[],hud:0,targets:null,stats:{bytes:0,messages:0,snaps:0},undoList:[],methods:[]};
+ S={info,conn,saved,mine:info.team,flip:info.team===1,names:[],units:new Map,all:[],shots:new Map,queue:[],waiting:new Map,offset:null,offs:[],lastT:0,lastAt:0,ahead:{on:false,x:0,y:0,log:[]},delay:.1,time:0,started:false,me:null,undo:0,joy:'0,0',joyAt:0,laser:'',ended:null,areas:[],hud:0,targets:null,stats:{bytes:0,messages:0,snaps:0},undoList:[],methods:[]};
  for(const k of ['pause','result','help','shop','heroInfo','lobby'])document.getElementById(k)?.classList.add('hidden');
  g.selectedMode=info.mode;g.selected=info.hero;window.GameModes.activate(info.mode);if(info.mode==='ARAM')window.GameModes.prepare(Math.random,info.hero);
  window.ConfigRuntime?.setState?.('playing');{const modes=window.GameModes,activate=modes.activate;if(S.flip)modes.activate=id=>turnMap(activate(id));try{g.setup()}finally{modes.activate=activate}}
@@ -86,9 +86,9 @@ function quiet(fn){const core=g.mechanics.core,emit=core.emit;try{core.emit=()=>
 function recheck(...keys){const u=g.player,s=S;setTimeout(()=>{if(S!==s||g.player!==u)return;for(const [k,raw]of u._raw)if(keys.some(x=>k===x||k.startsWith(x+'/')))assign(u,k,raw)},600)}
 function sendInputs(now){const u=g.player,k=g.keys;if(!u)return;
  let x=g.joystick.x+(k.ArrowRight?1:0)-(k.ArrowLeft?1:0),y=g.joystick.y+(k.ArrowDown?1:0)-(k.ArrowUp?1:0);const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}
- // 方向取 64 份、力度取 5 档；变化时才发，每秒最多 12 次；松手立刻发
- let key='0,0',qx=0,qy=0;if(d>.05){const a=Math.round(Math.atan2(y,x)/Math.PI*32)*Math.PI/32,r=Math.max(.2,Math.round(Math.min(1,d)*5)/5);qx=Math.round(Math.cos(a)*r*1000)/1000;qy=Math.round(Math.sin(a)*r*1000)/1000;key=qx+','+qy}
- if(key!==S.joy&&(key==='0,0'||S.joy==='0,0'||now-S.joyAt>=80)){S.joy=key;S.joyAt=now;S.flip?send('j',-qx,-qy):send('j',qx,qy)}
+ // 方向取 64 份、力度取 5 档；变化时才发，每秒最多 12 次；只偏一点点（不到 12 度、力度没变）时每秒最多 6 次；松手立刻发
+ let key='0,0',qx=0,qy=0,slight=false;if(d>.05){const a=Math.round(Math.atan2(y,x)/Math.PI*32)*Math.PI/32,r=Math.max(.2,Math.round(Math.min(1,d)*5)/5);qx=Math.round(Math.cos(a)*r*1000)/1000;qy=Math.round(Math.sin(a)*r*1000)/1000;key=qx+','+qy;slight=S.joyR===r&&Math.cos(a-S.joyA)>.978;if(key!==S.joy&&now-S.joyAt>=(slight?165:80)||S.joy==='0,0'){S.joyA=a;S.joyR=r}}
+ if(key!==S.joy&&(key==='0,0'||S.joy==='0,0'||now-S.joyAt>=(slight?165:80))){S.joy=key;S.joyAt=now;S.flip?send('j',-qx,-qy):send('j',qx,qy)}
  S.joyOn=key!=='0,0';
  const a=g.aim,follow=a&&a.dragged&&!a.canceled&&(u.hero==='great_sword'?[0,1,3].includes(a.i):a.i===0&&a.charge==='zarya'||a.i===3&&['vendetta','anran','peashooter'].includes(u.skills[3]?.stolenFrom||u.hero)&&!!(u.v22State?.big||u.v22State?.asc||u.v22State?.gat));// 蓄力时跟着手指转向的技能
  if(follow){const o=[a.i,...offset(a.offset&&u.hero!=='great_sword'?{x:u.x+a.offset.x,y:u.y+a.offset.y}:a.point,u)].join();if(o!==S.laser&&now-(S.laserAt||0)>=80){S.laser=o;S.laserAt=now;send('z',...o.split(',').map(Number))}}else S.laser='';
@@ -144,11 +144,12 @@ function event(e,t){const {s,t:to,...rest}=e,d=dec(rest);d.id=++eventId;d.time=t
  for(const [type,fn]of uiListeners)if(type===d.type)try{fn(d)}catch(err){if(!event.warned){event.warned=true;console.error('[net] 事件显示出错',err)}}}
 
 /** 收到一条服务器消息（文本或已解析的对象） */
-Net.receive=text=>{if(!S)return;const m=typeof text==='string'?JSON.parse(text):text,now=performance.now()/1000;if(typeof m.T!=='number')return;S.lastT=m.T;S.lastAt=now;S.stats.messages++;if(typeof text==='string')S.stats.bytes+=text.length;
+Net.receive=text=>{if(!S)return;const m=typeof text==='string'?JSON.parse(text):text,now=performance.now()/1000;if(typeof m.T!=='number')return;if(now-S.lastAt>1)S.offs.length=0;S.lastT=m.T;S.lastAt=now;S.stats.messages++;if(typeof text==='string')S.stats.bytes+=text.length;
  if(m.n)S.names.push(...m.n);
  if(S.flip){m.m?.forEach(turnRow);m.sm?.forEach(turnRow)}
- // 时钟：记住“最快到达”的那次作为基准，晚到多少就需要多少缓冲
- const off=m.T-now;if(S.offset===null||off>S.offset)S.offset=off;else S.offset-=.00002;const late=S.offset-off;S.late.push(late);if(S.late.length>90)S.late.shift();
+ // 时钟：最近约 3 秒里“最快到达”的那次作为基准，晚到多少就需要多少缓冲。
+ // 只看最近的：服务器停久了、房主切到后台时，对局会比现实少走一截，拿很早以前的基准会一直等不到画面
+ S.offs.push(m.T-now);if(S.offs.length>90)S.offs.shift();S.offset=Math.max(...S.offs);
  const q={m,at:m.T,shotMotion:null};
  // 位置提前登记，播放到那一刻时前后两段才能平滑衔接
  if(m.m)for(const row of m.m)push(row,m.T,q);if(m.sm){q.shotMotion=[];for(const r of m.sm){const p=S.shots.get(r[0]),n={x:r[1],y:r[2],vx:r[3],vy:r[4],a:r[5],t:m.T};if(p)p._seg.push(n);else q.shotMotion.push([r[0],n])}}
@@ -185,8 +186,9 @@ function predict(u,dt){const now=performance.now()/1000,P=S.ahead,seg=u._seg,las
  u.x=P.x;u.y=P.y}
 function tick(dt){if(!S?.started)return;const now=performance.now()/1000;
  // 缓冲：平时约 1.5 个快照，网络抖动大时自动加长
- const sorted=S.late.slice().sort((a,b)=>a-b),jitter=sorted[Math.floor(sorted.length*.95)]||0,want=Math.min(.4,1.3/(S.info.snap||20)+jitter+.008);S.delay+=(want-S.delay)*Math.min(1,dt*(want>S.delay?4:.4));
- const goal=now+S.offset-S.delay,gap=goal-S.time;let step=dt;if(Math.abs(gap)>.6)step=Math.max(0,gap);else step=Math.max(0,dt+Math.max(-dt*.12,Math.min(dt*.25,gap*Math.min(1,dt*3))));
+ const sorted=S.offs.map(o=>S.offset-o).sort((a,b)=>a-b),jitter=sorted[Math.floor(sorted.length*.95)]||0,want=Math.min(.4,1.3/(S.info.snap||20)+jitter+.008);S.delay+=(want-S.delay)*Math.min(1,dt*(want>S.delay?4:.4));
+ const goal=now+S.offset-S.delay,gap=goal-S.time;let step=dt;if(gap>.6)step=gap;else if(gap<-.6)step=0;else step=Math.max(0,dt+Math.max(-dt*(gap<-.1?.5:.12),Math.min(dt*.25,gap*Math.min(1,dt*3))));
+ step=Math.max(0,Math.min(step,S.lastT+.25-S.time));// 收不到新画面时最多往前推 0.25 秒，然后原地等
  S.time+=step;sendInputs(performance.now());play(S.time,step,dt);
  if(S.ended&&!S.shownEnd&&!S.queue.length){S.shownEnd=true;finish()}}
 function play(t,step,dt){g.time=t;for(const f of g.fx)f.life-=step;for(const f of g.floating)f.life-=step;flush(t);

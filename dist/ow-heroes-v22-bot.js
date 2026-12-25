@@ -4,8 +4,8 @@ const C=window.GAME_CONFIG;
 addBotsV22({
  order:{dmon:[0,1,2]},
  wind:{dmon:{}},// 大招蓄力由 dangers 报告给对方人机
- est(m){const P=()=>C.heroParams.dmon,at=(v,r)=>v[Math.max(0,Math.min(v.length,r)-1)],bhp=u=>Math.max(0,u.bonusHp||0),bad=u=>Math.max(0,u.attack-(u.baseAttack??u.attack));return{
-  dmon:[(u,t)=>{const q=P().Q;return 10*(at(q.damage,u.skillRanks[0])+at(q.ad_ratio,u.skillRanks[0])*u.attack+at(q.bonus_hp_ratio,u.skillRanks[0])*bhp(u))},(u,t)=>{const w=P().W;return at(w.damage,u.skillRanks[1])+at(w.bonus_ad_ratio,u.skillRanks[1])*bad(u)+at(w.bonus_hp_ratio,u.skillRanks[1])*bhp(u)},()=>0,(u,t)=>{const r=P().R;return at(r.damage,u.skillRanks[3])+at(r.bonus_ad_ratio,u.skillRanks[3])*bad(u)+at(r.bonus_hp_ratio,u.skillRanks[3])*bhp(u)}]}},
+ est(m){const P=()=>C.heroParams.dmon,at=(v,r)=>v[Math.max(0,Math.min(v.length,r)-1)],bhp=u=>Math.max(0,u.bonusHp||0);return{
+  dmon:[(u,t)=>{const q=P().Q;return 10*(at(q.damage,u.skillRanks[0])+at(q.ad_ratio,u.skillRanks[0])*u.attack+at(q.bonus_hp_ratio,u.skillRanks[0])*bhp(u))},(u,t)=>{const w=P().W;return at(w.damage,u.skillRanks[1])+at(w.ad_ratio,u.skillRanks[1])*u.attack+at(w.bonus_hp_ratio,u.skillRanks[1])*bhp(u)},()=>0,(u,t)=>{const r=P().R;return at(r.damage,u.skillRanks[3])+at(r.ad_ratio,u.skillRanks[3])*u.attack+at(r.bonus_hp_ratio,u.skillRanks[3])*bhp(u)}]}},
  combos(k){
   const {m,now,dist,ang,ehp,dmg,aaDps,env,hero}=k,V=m.v22,S=u=>V.state(u),D=V.HERO.dmon,P=()=>C.heroParams.dmon;
   const H={};

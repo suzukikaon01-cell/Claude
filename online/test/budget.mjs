@@ -19,4 +19,9 @@ for(const k of ['seconds','messages']){
  assert(next.ok);assert.equal(db[k],next[k]);
  roll(db,db.day,180005);assert.equal(Object.keys(db.live).length,0);
 }
+{// 回信丢了再要一次：拿到同一份，不重复扣；真正过期的仍然拒绝
+ const db=initial(day),a=reserve(db,limits,'a',0),b=reserve(db,limits,'a',9,{...a,seconds:30,messages:250}),used=[db.seconds,db.messages];
+ assert.deepEqual(reserve(db,limits,'a',9,{...a,seconds:30,messages:250}),b);assert.deepEqual([db.seconds,db.messages],used);
+ assert(!reserve(db,limits,'a',9,{...a,seq:a.seq-1}).ok);
+}
 console.log('PASS concurrent reservations, quota exhaustion, unspent balance, stale requests and day reset');

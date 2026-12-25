@@ -21,10 +21,10 @@ addBotsV22({
    move(c){const{u,t}=c;if(S(u).gat||c.stance==='kill'&&u.energy>=60)return null;const z=sun(u,u.energy<60?330:c.isHero?170:300);if(!z)return null;if(c.isHero&&dist(z,t)<Math.min(c.d-20,m.attackRange(t)+40)&&c.stance!=='kill')return null;return z},
    stroll:u=>S(u).gat?null:sun(u,600),
    combo(c){const{u,t}=c,s=S(u),p=P();if(s.gat)return true;
-    if(c.on(3)&&c.isHero&&c.go&&c.d<=p.R.range-120&&c.mine>.3&&!(c.tMelee&&c.d<230&&c.lock<.6)&&(c.lethal([3],aaDps(u,t)*.4)||c.lock>1||c.foes(p.R.range).length>1&&c.hp<.7)){if(c.on(1)&&spare(u,1,cost(3))&&!torch(u,t)&&c.d>150)return c.cast(1,polar(u,ang(u,t),70));return c.cast(3,t)}
+    if(c.on(3)&&c.isHero&&c.go&&c.d<=p.R.range-120&&c.mine>.3&&!(c.tMelee&&c.d<230&&c.lock<.6)&&(c.lethal([3],aaDps(u,t)*.4)||c.lock>1||c.inAA&&t.hp<t.maxHp*.7||c.foes(p.R.range).length>1&&c.hp<.7)){if(c.on(1)&&spare(u,1,cost(3))&&!torch(u,t)&&c.d>150)return c.cast(1,polar(u,ang(u,t),70));return c.cast(3,t)}
     // 被近战贴上来：先冰住，再把地雷埋在脚前
     if(c.on(0)&&c.weave&&c.d<=p.Q.range-30&&spare(u,0,c.hp<.35||c.tMelee&&c.d<300?0:ultSave(u))&&(c.d>c.range||c.after||c.tMelee&&c.d<300||c.lethal([0]))&&blockers(u,t,p.Q.width/2-6)===0&&c.good(0,{speed:p.Q.speed,delay:.25,r:p.Q.width/2},.5))return c.cast(0,c.lead({speed:p.Q.speed,delay:.25}));
-    if(c.on(1)&&c.isHero&&c.go&&c.weave&&c.d>130&&c.d<=c.range+40&&!torch(u,t)&&spare(u,1,ultSave(u)))return c.cast(1,polar(u,ang(u,t),Math.min(85,c.d*.45)));
+    if(c.on(1)&&c.isHero&&(c.go||u.energy>=120)&&c.weave&&c.d>130&&c.d<=c.range+40&&!torch(u,t)&&spare(u,1,ultSave(u)))return c.cast(1,polar(u,ang(u,t),Math.min(85,c.d*.45)));
     if(c.on(2)&&c.isHero&&K.ammo(u)>0&&spare(u,2,ultSave(u))&&!s.zones.some(z=>z.kind==='mine'&&!z.done&&dist(z,t)<130)){if(c.lock>1.2&&c.d<=p.E.range)return c.cast(2,t);if(c.tMelee&&c.d<380&&c.weave)return c.cast(2,polar(u,ang(u,t),Math.min(60,c.d*.3)));
      // 存满了就在自己和对手之间埋一颗：看得见也得绕着走
      if(K.ammo(u)>=P().E.charges&&c.weave&&c.d>200&&c.d<=p.E.range+120&&!s.zones.some(z=>z.kind==='mine'&&!z.done&&dist(z,u)<220))return c.cast(2,polar(u,ang(u,t),Math.min(p.E.range,c.d*.5)))}

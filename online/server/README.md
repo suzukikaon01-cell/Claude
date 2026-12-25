@@ -11,6 +11,17 @@
 
 网页这边是 `dist/net-config.js`（服务器地址，只有这一处）、`dist/net-client.js`（还原画面和发送操作）、`dist/net-lobby.js`（房间界面）。地址留空时不显示“联机对战”，单机不受影响。
 
+## 玩家直连
+
+默认优先直连：整局在房主浏览器的后台线程里算（`dist/net-host.js`，由 `browser-host.mjs` 和同一套 `match.mjs` 打包），玩家和房主用 WebRTC 直接收发（`dist/net-direct.js`）。房间服务器只负责候场和递连接信息，不占对局时长和操作额度。
+
+- 有人直连不上、房主程序没下载好、或网页和 `net-host.js` 不是同一版，整局自动走服务器。房主也可以在房间里把“线路”改成“只用服务器”。
+- 房主切到后台或锁屏，全场停住，回来接着打；断线超过 2 分钟、离开或刷新页面，本局结束。
+- 房主能看到自己这台设备每秒要算多少毫秒（右上角）。房间里显示“你到 Cloudflare 入口”“到房间”“直连房主”三段往返，慢在哪段一看就知道。
+- 房主能改动自己网页里的数值，也没有网络延迟；适合和朋友打，不适合和陌生人排名。直连的玩家之间能看到彼此的网络地址。
+
+**改了任何游戏脚本或 `online/server` 里的对局代码，都要重新打包一次：** `node online/server/build.mjs host`（要 esbuild，见下）。`node online/server/build.mjs check` 只检查是不是最新，不需要装东西；`scripts/build-pages.py` 发布前会自动检查。
+
 ## 构建
 
 需要 `wrangler`（自带 esbuild），装在仓库外面的目录里即可：
@@ -68,5 +79,10 @@
     python3 online/test/versions.py . origin/gh-pages             # 发布前：改过的脚本有没有换 ?v=
     node online/server/build.mjs ../test/hash.mjs                 # 改了共用代码后，和改之前逐步比对结果是否完全一样
     node online/test/rooms.mjs ws://localhost:8791 http://localhost:8092   # 房间流程
+
+    RIFT_FULL=1 node online/server/build.mjs ../test/clock.mjs    # 服务器多次停顿后，玩家端时钟会不会越跑越偏
+    RIFT_FULL=1 node online/server/build.mjs ../test/joystick.mjs # 摇杆每秒发多少条操作
+    node online/test/stops.mjs ws://localhost:8791 60 4           # 续领额度时对局停不停（本机服务用 test-worker 加 --var METER_DELAY:200）
+    ONLINE_TOOLS=… CHROME=… node online/test/direct.mjs http://localhost:8092 ws://localhost:8791   # 真浏览器直连、退回服务器、重连、房主离开和切后台
 
 构建结果都在 `online/server/dist/`。
