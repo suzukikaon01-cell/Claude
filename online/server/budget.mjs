@@ -9,6 +9,8 @@ export function roll(s,day,now){
 export function reserve(s,limits,code,stamp,previous=null,finish=false){
  const last=s.live[code];
  if(previous){
+  // 上一次续领其实成功了、只是回信丢了：把那一份原样再给一次，不重复扣
+  if(!finish&&last&&last.token===previous.token&&last.seq===previous.seq+1)return {ok:true,...last};
   if(!last||last.token!==previous.token||last.seq!==previous.seq)return {ok:false,text:'本局已结束'};
   if(last.day===s.day){
    s.seconds-=Math.max(0,Math.min(last.seconds,previous.seconds));
