@@ -20,6 +20,8 @@ L.rapid=.3;L.volley={tracer:1.35,dva:1,dmon:1};L.plantPct={vendetta:.24};L.windu
 Object.assign(L.windupPct,{genji:.2193/* 艾希 */,ana:.17708/* 凯特琳 */,dio:.19737/* 亚托克斯 */,great_sword:.19737/* 亚托克斯 */,longsword_hunter:.13793/* 菲奥娜 */,xuefeng:.13793/* 菲奥娜 */,herrscher_of_the_void:.19355/* 凯尔 */,anvil:.21875/* 奥恩 */,claude:.18727/* 彗 */,cassidy:.15/* 卢锡安 */,chainbreaker:.16774/* 塞拉斯 */});
 // V34 端游操作规则。queue：冷却剩多少秒以内可以先按技能（端游多数是 0.5；伊泽瑞尔 Q 端游只有 0.05，触屏上保留原来的 0.2）。
 // weave：普攻前摇中按下立即生效、不打断这一下普攻的技能。chase：按住普攻、目标差这么远以内时自己走过去。
+// 站着普攻也按满攻速（端游没有“站着打折”这条；原来是 0.8）。英雄自带固定射速的不经过这里
+C.stationaryAttackMultiplier=1;
 L.queue={lead:.5,ezreal:[.2],vendetta:[,.2]};
 L.weave={garen:[1],masteryi:[2,3],vayne:[3],zed:[1,2],talon:[3],zarya:[1,2]};
 L.chase=g(300);

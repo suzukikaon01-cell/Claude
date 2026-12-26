@@ -42,4 +42,6 @@ test('塞拉斯：E 一段 1450 速度、二段 0.25 秒起手（被控打断）
  let{h,a,u,t}=duel('chainbreaker',200);const s=()=>a.m.chainbreaker.state(u);assert(a.cast(u,2,{x:2000,y:2300}));near(u.displacement.endTime-u.displacement.startTime,.276,1e-6,'E');h.step(.4,DT);assert(a.cast(u,2,t));assert(!s().eChain);h.step(.2,DT);assert(!s().eChain);h.step(.1,DT);assert(s().eChain||t.airborne>0||u.committedDash);
  ({h,a,u,t}=duel('chainbreaker',200));a.cast(u,2,{x:2000,y:2300});h.step(.4,DT);a.cast(u,2,t);h.step(.1,DT);a.m.control(u,'stun',.5,t);h.step(.4,DT);assert(!s().eChain&&!s().eWind);
  near(C.heroes.chainbreaker.skills[3].windup,.25,1e-9,'R')});
+test('站着普攻也按满攻速：和走着打一样快',()=>{
+ assert.equal(C.stationaryAttackMultiplier,1);for(const id of ['ashe','vayne','jinx','caitlyn','cassidy','genji','garen','zero']){const iv=mv=>{const{h,a,u,t}=duel(id);a.walk(mv,0);u.attackCd=0;assert(a.m.attack(u,t,{buffer:false}),id);const v=u.attackCd;a.walk(0,0);return v};near(iv(0),iv(1),1e-6,id)}});
 console.log('PASS V34 手感 '+n+' 组');
