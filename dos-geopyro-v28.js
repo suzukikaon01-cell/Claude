@@ -2,7 +2,7 @@
  * 玩法来自《神界：原罪2》土系 + 火系的地表反应，数值是按本作法师的水平自拟的：
  *   油：减速；碰到火就爆炸，炸完原地烧成火焰。油的爆炸比毒的更疼。
  *   毒：持续伤害；碰到火就爆炸。
- *   油和毒的爆炸各算各的：同一种短时间内只算一次，两种一起炸时两下都吃。
+ *   油和毒的爆炸各算各的：同一种短时间内只算一次，两种一起炸时两下都吃。爆炸只伤到站在那片地表上的人，范围和油、毒本身一样。
  *   火：持续伤害；会顺着碰到的油和毒继续蔓延，所以先铺后点、先点后铺都行。每蔓延一次，连在一起的火焰都重新计时。
  *   身上着火的敌人踩到油或毒，也会把脚下那片点着。
  *   同类地表重叠时效果不叠加；地表总数有上限，超出时最早的那片消失。
@@ -15,11 +15,11 @@ const ID='geopyro';
 const DEF={
 geopyro:{name:'地火法',title:'岩油与余烬',role:'远程法师',kind:'MAGE',res:'MANA',color:'#ff8a3a',tag:'铺油洒毒 · 一点即燃 · 靠爆炸打伤害',ranged:true,magic:true,hit:'magic',
  stats:[580,100,470,26,53,3,21,4.2,30,1.1,.681,.02,5.5,.55,8,.8,211,0],asRatio:.625,attack:[550,.1875,2000],
- P:{cap:6,oil_slow:[.3,.45],poison:[16,54],poison_ap:.09,linger:1.5,tick:.5,burn:[18,60],burn_ap:.09,burn_time:4,blast:[50,330],blast_ap:.55,oil_blast:[70,460],oil_blast_ap:.75,blast_extra:64,blast_gap:.6,spread:.15},
- Q:{cooldown:[7,6.5,6,5.5,5],mana:[45,50,55,60,65],range:620,width:66,speed:1050,damage:[25,35,45,55,65],ap_ratio:.12,pool:134,pool_time:6},
- W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[13,12.25,11.5,10.75,10],mana:[60,65,70,75,80],range:520,radius:150,core:76,delay:.6,damage:[30,45,60,75,90],ap_ratio:.15,stun:[.9,1,1.1,1.2,1.3],again:4,again_ratio:.5,pool:212,pool_time:7},
- E:{cooldown:[8,7.5,7,6.5,6],mana:[55,60,65,70,75],range:1000,width:120,speed:700,damage:[30,45,60,75,90],ap_ratio:.15},
- R:{cooldown:[105,90,75],mana:100,range:700,radius:604,delay:.8,waves:10,count:14,first:.5,every:.6,stagger:.05,core:180,core_damage:[80,120,160],core_ap:.3,small:130,damage:[30,42,55],ap_ratio:.13},
+ P:{cap:6,oil_slow:[.3,.45],poison:[15,45],poison_ap:.05,linger:1.5,tick:.5,burn:[15,50],burn_ap:.05,burn_time:4,blast:[40,250],blast_ap:.4,oil_blast:[55,345],oil_blast_ap:.55,blast_gap:.6,spread:.15},
+ Q:{cooldown:[7,6.5,6,5.5,5],mana:[45,50,55,60,65],range:620,width:66,speed:1050,damage:[20,25,35,40,50],ap_ratio:.1,pool:134,pool_time:6},
+ W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[13,12.25,11.5,10.75,10],mana:[60,65,70,75,80],range:520,radius:150,core:76,delay:.6,damage:[20,35,45,60,70],ap_ratio:.1,stun:[.9,1,1.1,1.2,1.3],again:4,again_ratio:.5,pool:212,pool_time:7},
+ E:{cooldown:[8,7.5,7,6.5,6],mana:[55,60,65,70,75],range:1000,width:120,speed:700,damage:[20,35,45,60,70],ap_ratio:.1},
+ R:{cooldown:[105,90,75],mana:100,range:700,radius:604,delay:.8,waves:10,count:14,first:.5,every:.6,stagger:.05,core:180,core_damage:[60,90,120],core_ap:.25,small:130,damage:[20,30,40],ap_ratio:.1},
  passive:['地表反应','油减速、毒蚀血；碰到火都会爆炸，油炸得更狠，炸完还会烧起来。'],
  skills:[['毒镖','毒','direction',{range:'range',width:'width',windup:.25}],['化石打击','岩','area',{range:'range',radius:'radius',windup:.25}],['激光射线','焰','direction',{range:'range',width:'width',windup:.3}],['流星雨','陨','area',{range:'range',radius:'radius',windup:.4}]],dashes:[]}
 };
@@ -51,10 +51,10 @@ window.GeopyroV28={meteors(p,a=0){const key=[a,p.radius,p.waves,p.count].join();
    return zone(u,{kind,x:q.x,y:q.y,r,until:now()+time,event})},
   // 碰到火：油和毒都当场爆炸，油炸完原地烧成火焰
   light(u,z,event){if(z.done||!SOIL[z.kind])return false;const p=PP().P,oil=z.kind==='oil';drop(z);if(oil)this.lay(u,'blaze',z,z.r,p.burn_time,event);this.stoke(u,z);
-   const T=now(),r=z.r+p.blast_extra,both=blasted.get(u)||{},seen=both[z.kind]??={};blasted.set(u,both);fx(u,{kind:oil?'gp-burst':'gp-blast',x:z.x,y:z.y,r,life:oil?.75:.6});core.emit('SurfaceIgnited',u,u,{surface:z.kind});
+   const T=now(),r=z.r,both=blasted.get(u)||{},seen=both[z.kind]??={};blasted.set(u,both);fx(u,{kind:oil?'gp-burst':'gp-blast',x:z.x,y:z.y,r,life:oil?.75:.6});core.emit('SurfaceIgnited',u,u,{surface:z.kind});
    for(const t of foes(u,z,r)){if(T-(seen[t.id]??-9)<p.blast_gap-EPS)continue;if(extra(u,t,this.blastDamage(u,z.kind),'magic',(oil?'oilblast':'blast')+z.id,event))seen[t.id]=T}
-   // 爆炸的火星点着旁边的油和毒
-   for(const o of[...S(u).zones])if(!o.done&&SOIL[o.kind]&&dist(o,z)<=r+o.r*.6)this.fuse(o,event);
+   // 挨在一起的油和毒接着点着，标准和火焰蔓延一样
+   for(const o of[...S(u).zones])if(!o.done&&SOIL[o.kind]&&dist(o,z)<r+o.r-10)this.fuse(o,event);
    return true},
   // 火传到 z：和它连在一起的火焰都重新计时
   stoke(u,z){const until=now()+PP().P.burn_time,rest=new Set(this.surfaces(u).filter(o=>o.kind==='blaze')),todo=[z];while(todo.length){const b=todo.pop();for(const o of rest)if(dist(b,o)<b.r+o.r-10){rest.delete(o);todo.push(o);o.until=Math.max(o.until,until)}}},

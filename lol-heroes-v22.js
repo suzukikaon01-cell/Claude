@@ -13,7 +13,7 @@ akali:{name:'阿卡丽',title:'离群之刺',role:'近战刺客',kind:'ASSASSIN'
  stats:[600,119,0,0,62,3.3,23,4.7,37,2.05,.625,.032,9,.9,0,0,224,0],attack:[125,.139],
  P:{ring:k(500-120),ring_duration:4,speed:[.3,.4,.5,.6],speed_duration:2,window:4,range:g(125),damage:[35,38,41,44,47,50,53,62,71,80,89,98,107,122,137,152,167,182],bonus_ad_ratio:.6,ap_ratio:.55},
  Q:{energy_cost:[110,100,90,80,70],cooldown:[1.5,1.5,1.5,1.5,1.5],range:k(500),tip:k(120),cone:rad(40),damage:[45,70,95,120,145],ad_ratio:.65,ap_ratio:.6,slow:.5,slow_duration:.5,cast:[.25,.225,.2,.175]},
- W:{energy_cost:[0,0,0,0,0],cooldown:[20,19,18,17,16],throw:k(250),radius:g(350),radius_max:g(625),smoke:g(491),grow:5,drag:.5,duration:[5,5.5,6,6.5,7],restore:100,restore_time:.4,extra_energy:100,speed:[.3,.35,.4,.45,.5],speed_duration:2,reveal:[1,.9,.825,.725,.625]},
+ W:{energy_cost:[0,0,0,0,0],cooldown:[20,19,18,17,16],throw:k(250),radius:g(350),radius_max:g(625),smoke:g(491),grow:5,drag:.5,duration:[5,5.5,6,6.5,7],restore:100,restore_time:.4,extra_energy:100,speed:[.3,.35,.4,.45,.5],speed_duration:2,reveal:[1,.9,.825,.725,.625],relock:.35},
  E:{energy_cost:[30,30,30,30,30],cooldown:[16,14.5,13,11.5,10],range:k(825),width:k(120),speed:k(1800),flip:k(400),flip_time:.3,damage:[21,42,63,84,105],ad_ratio:.3,ap_ratio:.33,mark:3,dash_speed:k(1500),recast_damage:[49,98,147,196,245],recast_ad_ratio:.7,recast_ap_ratio:.77},
  R:{energy_cost:[0,0,0],cooldown:[120,90,60],range:k(675),dash:k(750),past:k(150),dash_max:k(900),dash_speed:k(1500),width:k(220),damage:[110,220,330],bonus_ad_ratio:.5,ap_ratio:.3,delay:2.5,window:10,range2:k(800),dash_speed2:k(3000),damage2:[70,140,210],ap_ratio2:.3,missing_bonus:2,missing_cap:.7},
  passive:['潜龙印','技能命中英雄后走出光圈，下次普攻强化。'],
@@ -123,7 +123,13 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
   smokeRadius(u,z){const w=Pr(u).W,far=t=>1-Math.exp(-w.drag*t);return w.radius+(w.radius_max-w.radius)*far(Math.min(w.grow,Math.max(0,now()-z.start)))/far(w.grow)},
   // 烟圈厚度固定，扩得比厚度还大时中间才慢慢空出来，最大时空隙半径约 87
   inSmoke(u,z,p,pad=0){const R=this.smokeRadius(u,z),d=dist(p,z);return d<=R+pad&&d>=R-Pr(u).W.smoke-pad},
-  revealFor(u){const w=Pr(u).W;S(u).revealed=now()+tier(u,w.reveal,[1,7,10,13,16]);reveal(u)},
+  revealFor(u){const w=Pr(u).W;S(u).revealed=now()+tier(u,w.reveal,[1,7,10,13,16]);this.show(u);reveal(u)},
+  // 在烟雾里隐身着：点燃也照不出来（端游的点燃没有真实视野）
+  veiled:u=>!!S(u).veiled&&u.invisible>0,
+  // 从烟雾里现身的时刻：敌人按住普攻、人机要过 relock 秒才会重新锁定（见 champion-mechanics.js 的 fresh）
+  show(u){const s=S(u);if(s.veiled){s.veiled=false;s.shown=now()}},
+  // 隐身的一刻，看不见她的敌方英雄丢掉手动锁定
+  lose(u){for(const v of units())if(hero(v)&&v.team!==u.team&&(v.manualTarget===u||v.target===u)&&m.vanished(v,u)){if(v.manualTarget===u)v.manualTarget=null;if(v.target===u)v.target=null}},
   castStart(u,c){if(c.i!==1)this.revealFor(u)},
   // Q 在施法时间的 75% 命中，剩下 25% 仍算施法；W 烟雾立即放出，但有 0.25 秒施法时间，期间可以走
   windup(u,i,base){return i===0?tier(u,Pr(u).Q.cast)*.75:base},recovery(u,i,base){return i===0?tier(u,Pr(u).Q.cast)*.25:i===1?.25:base},
@@ -153,7 +159,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
    for(const b of mine(u,'flip'))if(z&&this.inSmoke(u,z,b))b.smoke={x:b.x,y:b.y};
    if(z){z.r=this.smokeRadius(u,z);if(z.until<=T){drop(z);m.recalc(u)}}
    const inside=!!z&&!z.done&&!u.displacement&&this.inSmoke(u,z,u);
-   if(inside&&T>=(s.revealed||0)){if(!hidden(u))hide(u,Math.max(.05,z.until-T),1)}else if(s.veiled)reveal(u);s.veiled=inside&&hidden(u)},
+   if(inside&&T>=(s.revealed||0)){if(!hidden(u))hide(u,Math.max(.05,z.until-T),1);const was=s.veiled;s.veiled=hidden(u);if(s.veiled&&!was)this.lose(u)}else if(s.veiled){this.show(u);reveal(u)}},
   // 强化普攻的动作（端游）：目标在平时的攻击距离以外横着扫过去，在以内从下往上撩
   kamaMove:(u,t)=>dist(u,t)>m.attackRange(u)-Pr(u).P.range+(t.radius||15)?'sweep':'rise',
   attackStart(u,t,p){this.revealFor(u);const s=S(u);if(!s.kama)return;p.locked=true;if(foe(u,t)){p.v22KamaMove=this.kamaMove(u,t);s.swing={kind:p.v22KamaMove,start:now(),a:ang(u,t)}}},
