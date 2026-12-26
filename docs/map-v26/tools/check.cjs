@@ -1,0 +1,10 @@
+// grid flood fill: connectivity, dead pockets, corridor stats, camp & bush clearances
+process.chdir(process.argv[2]);const h=require(process.argv[2]+'/test-harness.cjs')();h.reset('garen',true);const M=h.C.map,a=h.a;
+const N=300,s=50;for(const r of [22,45,90]){const free=new Uint8Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++)free[y*N+x]=a.blocked((x+.5)*s,(y+.5)*s,r)?0:1;
+const comp=new Int32Array(N*N);let sizes=[];for(let i=0;i<N*N;i++)if(free[i]&&!comp[i]){let id=sizes.length+1,q=[i],n=0,c=null;comp[i]=id;while(q.length){let k=q.pop();n++;let x=k%N,y=(k-x)/N;for(const [dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){let X=x+dx,Y=y+dy;if(X<0||Y<0||X>=N||Y>=N)continue;let K=Y*N+X;if(free[K]&&!comp[K]){comp[K]=id;q.push(K)}}}sizes.push([n,(i%N+.5)*s,(Math.floor(i/N)+.5)*s])}
+const main=sizes.indexOf(sizes.slice().sort((p,q)=>q[0]-p[0])[0])+1,cof=p=>comp[Math.floor(p.y/s)*N+Math.floor(p.x/s)];
+console.log('r',r,'components',sizes.length,JSON.stringify(sizes.filter(v=>v[0]!==sizes[main-1][0]).slice(0,12)),'camps off main:',M.camps.filter(c=>cof(c)!==main).map(c=>c.campId).join()||'none')}
+let sym=0;for(let i=0;i<20000;i++){let x=Math.random()*15000,y=Math.random()*15000;if(M.queryWalls(x,y,22).some(w=>M.wallContains(w,x,y,22))!==M.queryWalls(15000-x,15000-y,22).some(w=>M.wallContains(w,15000-x,15000-y,22)))sym++}console.log('asym samples',sym);
+const len=p=>p.slice(1).reduce((n,q,i)=>n+Math.hypot(q.x-p[i].x,q.y-p[i].y),0);console.log('lane len',M.paths.map(len).map(Math.round));
+for(let l=0;l<3;l++){let A=M.towerPoint(l,0,0),B=M.towerPoint(l,1,0),t=M.towerPositions[l],L=len(M.paths[l]);let P=M.paths[l],n=6000,out=0;for(let i=0;i<n;i++){let k=t[0][0]+(t[1][0]-t[0][0])*i/n,left=k*L,q;for(let j=1;j<P.length;j++){let d=Math.hypot(P[j].x-P[j-1].x,P[j].y-P[j-1].y);if(left<=d){q={x:P[j-1].x+(P[j].x-P[j-1].x)*left/d,y:P[j-1].y+(P[j].y-P[j-1].y)*left/d};break}left-=d}if(q&&Math.hypot(q.x-A.x,q.y-A.y)>750&&Math.hypot(q.x-B.x,q.y-B.y)>750)out++}
+console.log('lane',l,'outer straight',Math.round(Math.hypot(A.x-B.x,A.y-B.y)),'along',Math.round((t[1][0]-t[0][0])*L),'outside range',Math.round(out/n*(t[1][0]-t[0][0])*L))}
