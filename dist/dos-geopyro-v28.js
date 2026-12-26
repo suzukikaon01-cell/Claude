@@ -4,7 +4,8 @@
  *   毒：持续伤害；碰到火就爆炸。
  *   油和毒的爆炸各算各的：同一种短时间内只算一次，两种一起炸时两下都吃。爆炸只伤到站在那片地表上的人，范围和油、毒本身一样。
  *   火：持续伤害；会顺着碰到的油和毒继续蔓延，所以先铺后点、先点后铺都行。每蔓延一次，连在一起的火焰都重新计时。
- *   身上着火的敌人踩到油或毒，也会把脚下那片点着。激光射线直接扫中的人也会着火，和站在火里是同一种燃烧，不叠加。
+ *   身上着火的敌人踩到油或毒，也会把脚下那片点着。
+ *   激光射线扫过的地方留下一条火：每一处从被扫到起烧 2 秒，和射线一样宽。规则和火一样，只是不占地表名额，也不会被重新计时，固定 2 秒。
  *   同类地表重叠时效果不叠加；地表总数有上限，超出时最早的那片消失。
  *   伤害重心在反应上：油和毒遇火爆炸、油炸完燃烧占大头，技能本身的伤害只是小头。
  *   化石打击存 2 层。激光射线像原作那样从身前往远处推过去，比别的技能远得多。
@@ -18,7 +19,7 @@ geopyro:{name:'地火法',title:'岩油与余烬',role:'远程法师',kind:'MAGE
  P:{cap:6,oil_slow:[.3,.45],poison:[15,45],poison_ap:.05,linger:1.5,tick:.5,burn:[15,50],burn_ap:.05,burn_time:4,blast:[40,250],blast_ap:.4,oil_blast:[55,345],oil_blast_ap:.55,blast_gap:.6,spread:.15},
  Q:{cooldown:[7,6.5,6,5.5,5],mana:[45,50,55,60,65],range:620,width:66,speed:1050,damage:[20,25,35,40,50],ap_ratio:.1,pool:134,pool_time:6},
  W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[13,12.25,11.5,10.75,10],mana:[60,65,70,75,80],range:520,radius:150,core:76,delay:.6,damage:[20,35,45,60,70],ap_ratio:.1,stun:[.9,1,1.1,1.2,1.3],again:4,again_ratio:.5,pool:212,pool_time:7},
- E:{cooldown:[8,7.5,7,6.5,6],mana:[55,60,65,70,75],range:1000,width:120,speed:700,damage:[20,35,45,60,70],ap_ratio:.1,burn_time:2},
+ E:{cooldown:[8,7.5,7,6.5,6],mana:[55,60,65,70,75],range:1000,width:120,speed:700,damage:[20,35,45,60,70],ap_ratio:.1,trail_time:2},
  R:{cooldown:[105,90,75],mana:100,range:700,radius:604,delay:.8,waves:10,count:14,first:.5,every:.6,stagger:.05,core:180,core_damage:[60,90,120],core_ap:.25,small:130,damage:[20,30,40],ap_ratio:.1},
  passive:['地表反应','油减速、毒蚀血；碰到火都会爆炸，油炸得更狠，炸完还会烧起来。'],
  skills:[['毒镖','毒','direction',{range:'range',width:'width',windup:.25}],['化石打击','岩','area',{range:'range',radius:'radius',windup:.25}],['激光射线','焰','direction',{range:'range',width:'width',windup:.3}],['流星雨','陨','area',{range:'range',radius:'radius',windup:.4}]],dashes:[]}
@@ -60,7 +61,7 @@ window.GeopyroV28={meteors(p,a=0){const key=[a,p.radius,p.waves,p.count].join();
   stoke(u,z){const until=now()+PP().P.burn_time,rest=new Set(this.surfaces(u).filter(o=>o.kind==='blaze')),todo=[z];while(todo.length){const b=todo.pop();for(const o of rest)if(dist(b,o)<b.r+o.r-10){rest.delete(o);todo.push(o);o.until=Math.max(o.until,until)}}},
   fuse(z,event){if(z.fuse===undefined){z.fuse=now()+PP().P.spread;z.spark=event}},
   // 毒和火的持续伤害：离开后再留一会儿，再次沾上只刷新时间，不叠加
-  taint(u,key,t,first,time=PP().P.linger){const s=S(u),T=now(),b=(s[key]??={})[t.id];if(b&&b.until>T){if(b.until<T+time-.2)b.until=T+time}else s[key][t.id]={start:T,until:T+time,next:T+first}},
+  taint(u,key,t,first){const s=S(u),p=PP().P,T=now(),b=(s[key]??={})[t.id];if(b&&b.until>T){if(b.until<T+p.linger-.2)b.until=T+p.linger}else s[key][t.id]={start:T,until:T+p.linger,next:T+first}},
   ache(u,key,rate,index){const s=u.v22State,p=PP().P,T=now(),rec=s[key];if(!rec)return;for(const id of Object.keys(rec)){const b=rec[id],t=units().find(v=>String(v.id)===id);if(!alive(t)){delete rec[id];continue}
     while(b.next<=T+EPS&&b.next<=b.until+EPS){b.next+=p.tick;m.deal(t,rate*p.tick,u,'magic',{delayed:true,abilityId:index,burn:true});if(!alive(t))break}if(b.until<=T+EPS)delete rec[id]}},
   // 画面用：身上记着中毒 / 燃烧目标的地火法
@@ -72,7 +73,16 @@ window.GeopyroV28={meteors(p,a=0){const key=[a,p.radius,p.waves,p.count].join();
    // 火顺着碰到的油和毒蔓延
    for(const b of s.zones)if(b.kind==='blaze'&&!b.done)for(const z of s.zones)if(!z.done&&SOIL[z.kind]&&dist(b,z)<b.r+z.r-10)this.fuse(z,b.event);
    for(const z of[...s.zones])if(!z.done&&z.fuse!==undefined&&T>=z.fuse-EPS)this.light(u,z,z.spark);
-   for(const z of[...s.zones]){if(z.done||!SURFACE[z.kind])continue;for(const t of foes(u,z,z.r)){/* 身上着火的人把脚下的油和毒点着 */if(SOIL[z.kind]&&this.burning(u,t))this.fuse(z,z.event);if(z.kind==='oil')m.slow(t,lvl(u,p.oil_slow),.2,u,null,'geopyro-oil:'+u.id);else if(z.kind==='venom')this.taint(u,'sick',t,p.tick);else this.taint(u,'burns',t,0)}}},
+   for(const z of[...s.zones]){if(z.done||!SURFACE[z.kind])continue;for(const t of foes(u,z,z.r)){/* 身上着火的人把脚下的油和毒点着 */if(SOIL[z.kind]&&this.burning(u,t))this.fuse(z,z.event);if(z.kind==='oil')m.slow(t,lvl(u,p.oil_slow),.2,u,null,'geopyro-oil:'+u.id);else if(z.kind==='venom')this.taint(u,'sick',t,p.tick);else this.taint(u,'burns',t,0)}}
+   // 射线留下的火放在最后结算：同时站在普通的火里时，按普通的火算
+   for(const z of[...s.zones])if(z.kind==='gp-trail'&&!z.done)this.trail(u,z)},
+  // ───── 射线留下的火 ─────
+  // 此刻还在烧的一段：从 from 到 to（离起点的距离）。射线推到哪里点到哪里，每一处烧满 trail_time 就熄；被打断时 end 记下停在哪里，扫过的部分照常烧完
+  burnt(z,T=now()){const p=PP().E,far=z.end??this.far(p),t=T-z.start;return{from:Math.max(0,(t-p.trail_time)*p.speed),to:Math.min(far,t*p.speed),far,over:(t-p.trail_time)*p.speed>=far-EPS}},
+  trail(u,z){const p=PP(),b=this.burnt(z);if(b.over)return drop(z);if(b.to<=0)return;const pt=l=>({x:z.x+Math.cos(z.a)*l,y:z.y+Math.sin(z.a)*l}),A=pt(b.from),B=pt(b.to),w=p.E.width/2,near=o=>m.segmentDistance(o,A,B);
+   for(const o of S(u).zones)if(!o.done&&SOIL[o.kind]&&near(o)<o.r+w-10)this.fuse(o,z.event);
+   // 刚着火的人半秒后才跳第一下，免得和射线本身的伤害挤在一起
+   for(const t of foes(u,pt((b.from+b.to)/2),(b.to-b.from)/2+w+60))if(near(t)<=w+(t.radius||20))this.taint(u,'burns',t,p.P.tick)},
   // ───── 化石打击 ─────
   // 存 2 层：stones 没有值就是满的，stoneAt 是下一块备好的时刻
   stones:u=>(u.skillRanks?.[1]||0)>0?S(u).stones??PP().W.charges:0,
@@ -85,9 +95,9 @@ window.GeopyroV28={meteors(p,a=0){const key=[a,p.radius,p.waves,p.count].join();
   // 光束从身前慢慢往远处推，推到哪里就打到哪里、点着哪里；被眩晕或阵亡会中断
   far:p=>p.range-p.width/2,
   beam(u){const s=u.v22State,p=PP().E,T=now();for(const z of[...s.zones]){if(z.kind!=='gp-ray'||z.done)continue;const rec=swept.get(z)||{len:0,hit:new Set};swept.set(z,rec);
-    const stop=!alive(u)||core.hardLocked(u);if(stop){drop(z);fx(u,{kind:'gp-scorch',x:z.x,y:z.y,a:z.a,len:rec.len,w:p.width,life:.5});continue}
+    const stop=!alive(u)||core.hardLocked(u);if(stop){drop(z);for(const o of s.zones)if(o.kind==='gp-trail'&&o.ray===z.ray)o.end=rec.len;fx(u,{kind:'gp-scorch',x:z.x,y:z.y,a:z.a,len:rec.len,w:p.width,life:.5});continue}
     const len=Math.min(this.far(p),(T-z.start)*p.speed),pt=l=>({x:z.x+Math.cos(z.a)*l,y:z.y+Math.sin(z.a)*l}),from=pt(rec.len),end=pt(len),near=o=>m.segmentDistance(o,from,end),{hit}=rec;rec.len=len;
-    for(const t of foes(u,end,p.width+60))if(!hit.has(t.id)&&near(t)<=p.width/2+(t.radius||20)){hit.add(t.id);/* 打中才着火：被法术护盾挡掉、无敌时不会；已经在烧的只延长时间 */if(strike(u,t,power(u,2,p),2,z.event,'e')&&alive(t))this.taint(u,'burns',t,PP().P.tick,p.burn_time)}
+    for(const t of foes(u,end,p.width+60))if(!hit.has(t.id)&&near(t)<=p.width/2+(t.radius||20)){hit.add(t.id);strike(u,t,power(u,2,p),2,z.event,'e')}
     for(const o of[...s.zones])if(!o.done&&SOIL[o.kind]&&near(o)<=o.r+p.width/2-8)this.light(u,o,z.event);
     if(len>=this.far(p)-EPS){drop(z);fx(u,{kind:'gp-scorch',x:z.x,y:z.y,a:z.a,len,w:p.width,life:.7})}}},
   // ───── 流星雨 ─────
@@ -103,7 +113,7 @@ window.GeopyroV28={meteors(p,a=0){const key=[a,p.radius,p.waves,p.count].join();
   cast(u,c,e){const T=now(),p=PP(),a=c.angle;u.angle=a;
    if(c.i===0){anim(u,'throw',.35);shoot(u,c,{v22:'gp-dart',radius:p.Q.width/2,maxRange:p.Q.range})}
    if(c.i===1){anim(u,'raise',.55);const s=S(u);s.stones=this.stones(u)-1;if(!(s.stoneAt>T))s.stoneAt=T+m.adjustCooldown(u,1,at(p.W.recharge,u,1));zone(u,{kind:'gp-rock',x:c.p.x,y:c.p.y,x0:u.x,y0:u.y,r:p.W.radius,core:p.W.core,at:T+p.W.delay,event:e})}
-   if(c.i===2){anim(u,'beam',p.E.range/p.E.speed);zone(u,{kind:'gp-ray',x:u.x,y:u.y,a,until:T+p.E.range/p.E.speed,event:e})}
+   if(c.i===2){anim(u,'beam',p.E.range/p.E.speed);const ray=e?.castId??T;zone(u,{kind:'gp-trail',x:u.x,y:u.y,a,ray,reach:p.E.range,until:T+p.E.range/p.E.speed+p.E.trail_time,event:e});zone(u,{kind:'gp-ray',x:u.x,y:u.y,a,ray,until:T+p.E.range/p.E.speed,event:e})}
    if(c.i===3){anim(u,'roar',.8);zone(u,{kind:'gp-shower',x:c.p.x,y:c.p.y,r:p.R.radius,a,at:T+p.R.delay,n:0,event:e})}},
   pool(u,q,e){this.lay(u,'venom',q,PP().Q.pool,PP().Q.pool_time,e)},
   projectile(u,p,t){if(p.v22!=='gp-dart')return;strike(u,t,power(u,0,PP().Q),0,p.event,'q');fx(u,{kind:'gp-splat',x:t.x,y:t.y,r:PP().Q.pool,life:.4});this.pool(u,t,p.event)},
@@ -114,6 +124,7 @@ window.GeopyroV28={meteors(p,a=0){const key=[a,p.radius,p.waves,p.count].join();
   world(){for(const u of[...units()]){if(u.type!=='hero'||u.hero!==ID||u.clone||!u.v22State||m.temporal?.isFrozen?.(u))continue;const s=u.v22State;if(s.zones.length){this.rocks(u);this.beam(u);this.rain(u,true);this.ground(u)}if(s.stones!==undefined)this.reload(u);this.ache(u,'sick',this.poisonRate(u),0);this.ache(u,'burns',this.burnRate(u),'passive');if(!alive(u)&&s.zones.some(z=>z.done))s.zones=s.zones.filter(z=>!z.done)}},
   dangers(v,add){const T=now();for(const z of S(v).zones){if(z.done)continue;
     if(z.kind==='gp-ray'){const p=PP().E,x=Math.min(this.far(p),(T-z.start)*p.speed);add({key:z.id,line:1,x:z.x+Math.cos(z.a)*x,y:z.y+Math.sin(z.a)*x,a:z.a,len:p.range-x,w:p.width/2+4,at:T})}
+    else if(z.kind==='gp-trail'){const p=PP().E,b=this.burnt(z,T),l=b.to-b.from;if(l>1)add({key:z.id,line:1,x:z.x+Math.cos(z.a)*b.from,y:z.y+Math.sin(z.a)*b.from,a:z.a,len:l,w:p.width/2,at:T})}
     else if(z.kind==='gp-rock')add({key:z.id,x:z.x,y:z.y,r:z.r,at:z.at,cc:1});
     else if(z.kind==='gp-shower')add({key:z.id,x:z.x,y:z.y,r:z.r,at:Math.max(T,z.at),big:1,field:T>=z.at?1:0});
     else if(SURFACE[z.kind])add({key:z.id,x:z.x,y:z.y,r:z.r,at:T,field:1,big:z.kind==='blaze'?1:0})}},

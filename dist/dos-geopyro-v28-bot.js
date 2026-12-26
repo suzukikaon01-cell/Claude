@@ -7,7 +7,7 @@ addBotsV22({
  est(m){const r=(u,i)=>u.skillRanks[i],K=()=>m.v22.HERO[ID],ap=u=>u.ap||0;return{[ID]:[
   u=>at(P().Q.damage,r(u,0))+P().Q.ap_ratio*ap(u)+K().poisonRate(u)*1.5,
   u=>at(P().W.damage,r(u,1))+P().W.ap_ratio*ap(u),
-  u=>at(P().E.damage,r(u,2))+P().E.ap_ratio*ap(u)+K().burnRate(u)*P().E.burn_time,
+  u=>at(P().E.damage,r(u,2))+P().E.ap_ratio*ap(u)+K().burnRate(u)*P().P.linger,
   u=>at(P().R.core_damage,r(u,3))+P().R.core_ap*ap(u)+4*(at(P().R.damage,r(u,3))+P().R.ap_ratio*ap(u))]}},
  combos(k){
   const {m,now,dist,ang,aaDps,blockers}=k,H={},K=()=>m.v22.HERO[ID],polar=(o,a,r)=>({x:o.x+Math.cos(a)*r,y:o.y+Math.sin(a)*r});
