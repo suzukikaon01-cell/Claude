@@ -40,11 +40,11 @@
 
 `test-v34-feel.cjs` 是新加的。全部脚本测试里没有新增失败；原来就失败的 13 项（缺 three、esbuild、输出目录或断言早已过期）和改之前一样。test-v3、test-v4 是超长模拟，500 秒内没跑完；跑到的部分各有 18 项早已过期的断言失败，和改之前逐项相同。
 
-真浏览器（触屏）：单机操作、45 名英雄逐个开局、本机服务器上的双人联机都正常。没测 iPad 真机和直连。
+真浏览器（触屏）：单机操作、45 名英雄逐个开局、本机服务器上的双人联机都正常。真浏览器里的玩家直连（`online/test/direct.mjs`：三人同局、刷新重连、连不上时改走服务器、房主离开和切后台）也通过。没测 iPad 真机。
 
 ## 上线顺序
 
 1. 先 `git fetch`，确认 dev 没有新提交，有就合并后重测。
-2. 装好 esbuild 后运行 `node online/server/build.mjs host`，重新生成 `dist/net-host.js`（现在的还是 V33 的，不更新的话直连会自动改走服务器）。
+2. `dist/net-host.js` 已用 esbuild 0.28.2 重新打包；如果第 1 步合并了新提交，要再运行一次 `node online/server/build.mjs host`。
 3. 部署服务器 rift-online，核对 `/status` 的规则值。
 4. 合并到 dev，再发布 gh-pages 和 Artifact。
