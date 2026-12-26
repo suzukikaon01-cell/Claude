@@ -16,6 +16,17 @@ const ATTACK={...C.lolAttackV22,ashe:[600,.2193,2500],garen:[175,.18,0,.5],lux:[
 // volley 是一轮的秒数：猎空＝打空弹匣 0.75 ＋ 换弹 0.6；D.Va、D.Mon 驾驶员没有弹匣节奏，取 1 秒（与端游普通射手的攻击间隔相近）。
 // plantPct：斩仇的挥剑节奏照守望先锋，举剑很长；只在落剑前站定 挥剑时长 × 比例（与同样用大剑的大剑侠相同）。安燃按普通射手的比例站定。
 L.rapid=.3;L.volley={tracer:1.35,dva:1,dmon:1};L.plantPct={vendetta:.24};L.windupPct={zero:.18,genji:.18,ana:.2,dva:.2,zarya:.2,dio:.2,longsword_hunter:.2,herrscher_of_the_void:.18,xuefeng:.2,anvil:.2,great_sword:.24,claude:.18,cassidy:.2,chainbreaker:.18,tracer:.2,anran:.18,...C.windupPctV22};
+// V34：前摇占比改成“攻速参照的那位端游英雄”自己的数值（对应关系见 lol-stats-v21.js）。零＝维克托 18% 本来就一致；猎空、D.Va、查莉娅、D.Mon、安燃的射速照守望先锋，不动。
+Object.assign(L.windupPct,{genji:.2193/* 艾希 */,ana:.17708/* 凯特琳 */,dio:.19737/* 亚托克斯 */,great_sword:.19737/* 亚托克斯 */,longsword_hunter:.13793/* 菲奥娜 */,xuefeng:.13793/* 菲奥娜 */,herrscher_of_the_void:.19355/* 凯尔 */,anvil:.21875/* 奥恩 */,claude:.18727/* 彗 */,cassidy:.15/* 卢锡安 */,chainbreaker:.16774/* 塞拉斯 */});
+// V34 端游操作规则。queue：冷却剩多少秒以内可以先按技能（端游多数是 0.5；伊泽瑞尔 Q 端游只有 0.05，触屏上保留原来的 0.2）。
+// weave：普攻前摇中按下立即生效、不打断这一下普攻的技能。chase：按住普攻、目标差这么远以内时自己走过去。
+// 站着普攻也按满攻速（端游没有“站着打折”这条；原来是 0.8）。英雄自带固定射速的不经过这里
+C.stationaryAttackMultiplier=1;
+L.queue={lead:.5,ezreal:[.2],vendetta:[,.2]};
+L.weave={garen:[1],masteryi:[2,3],vayne:[3],zed:[1,2],talon:[3],zarya:[1,2]};
+L.chase=g(300);
+// 移速软上限（端游）：415 以上的部分打八折，490 以上打五折；220 以下按 110＋一半算，所以减速再重也不会完全走不动。数值按地图比例换算
+L.softSpeed=v=>{const raw=v/MAP;return MAP*(raw>490?raw*.5+230:raw>415?raw*.8+83:raw<=0?raw:raw<220?110+raw*.5:raw)};
 const both=(id,slot,values)=>{for(const p of new Set([P[id],H[id]?.params]))if(p)Object.assign(p[slot]??={},values)};
 for(const [id,[range,pct,missile,modifier]] of Object.entries(ATTACK)){const h=H[id];if(!h)continue;
  h.stats.range=missile||!C.meleeReach?g(range)+BODY:C.meleeReach(range);both(id,'BASE',{attack_range:h.stats.range});
@@ -70,6 +81,10 @@ both('illaoi','P',{spawn_search_radius:k(1000)});both('illaoi','Q',{range:k(802.
 both('illaoi','W',{range_bonus:k(225),range_total:H.illaoi.stats.range+k(225),tentacle_command_range:k(950),empower_duration:6});
 both('illaoi','E',{range:k(950),cast_range:k(950),projectile_speed:k(1900),width:k(100),projectile_width:k(100),spirit_distance:k(100),tether_min:k(1500),tether_max:k(1630)});
 both('illaoi','R',{radius:k(500),windup:.5,tentacle_distance:k(700),tentacle_spawn_delay:.25});
+// V34：端游里技能放完（前摇结束）就能马上走动、普攻、接下一招，没有额外的收招。非端游英雄身上通用的收招硬直去掉；
+// 英雄自己设计的收招（太刀侠、大剑侠、斩仇等的动作段）不在这里，保持原样
+for(const [id,slots] of Object.entries({zero:[0,1,3],genji:[0],ana:[1,2,3],zarya:[3],dio:[1],herrscher_of_the_void:[0,1,2,3],xuefeng:[3],anvil:[0,1,2,3],great_sword:[0,1,2,3],claude:[0,1,2,3]}))for(const i of slots)S(id,i,{recovery:0});
+if(H.genji?.skills?.[2])H.genji.skills[2].endRecovery=0;// 疾影斩停下就能动
 // 引擎参数表里登记的同名字段一起更新，避免两处数值不一致
 for(const id of L.ids)for(const p of new Set([P[id],H[id]?.params])){if(!p?.ENGINE)continue;
  for(const key of Object.keys(p.ENGINE)){const m=key.match(new RegExp('^C\\.heroes\\.'+id+'\\.(?:skills\\.(\\d)\\.(\\w+)|range)$'));if(!m)continue;
@@ -87,7 +102,7 @@ window.installLolFeel=function(m,env){
   attackStart(u){if(u.focusStacks>0&&!(u.focus>0))u.focusUntil=now()+4}});
  // 盖伦：E 期间可以用 Q、W，放 R 会立即结束旋转；Q 和 E 的冷却在效果结束后才开始算；R 起手后不再检查距离
  Object.assign(m.heroHooks.garen,{castStart(u,c){if(c.i===3){u.spin=0;u.spinRemaining=0}},cooldownPaused:(u,i)=>i===0&&u.empowered>0||i===2&&u.spin>0,ignoreRangeAtRelease:(u,c)=>c.i===3,
-  attackStart(u,t,p,windup){if(u.empowered>0)m.lunge(u,t,u.range,windup)}});
+  attackStart(u,t,p,windup){if(u.empowered>0){p.locked=true/* 端游：强化普攻的前摇打不断 */;m.lunge(u,t,u.range,windup)}}});
  // 拉克丝：R 吟唱时可以引爆 E；起手普攻时保住快要消失的印记
  Object.assign(m.heroHooks.lux,{instantCast:(u,i)=>i===2&&u.pendingCast?.i===3&&(!!u.luxEZone||!!u.pendingLuxE),
   attackStart(u,t,p,windup){let until=t.luxMarks?.[u.id];if(until>now())t.luxMarks[u.id]=Math.max(until,now()+windup+.25)}});
