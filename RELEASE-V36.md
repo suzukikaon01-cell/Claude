@@ -54,3 +54,7 @@
 2. `dist/net-host.js` 还是旧的，**必须重新打包**：`node online/server/build.mjs host`（要 esbuild），再测直连。
 3. 部署服务器 rift-online，核对 `/status` 的规则值。
 4. 合并到 dev，再发布 gh-pages。
+
+## 测试
+
+全部脚本测试（182 个，不含超长的 test-v3、test-v4）没有新增失败；原来就失败的 13 个和 V34 一样。新加了三项：爆炸范围和地形一致、接连引爆、画面和结算是同一圈（把画法跑一遍，量画出来的点）。没有在真浏览器和 iPad 上看过，也没测联机。
