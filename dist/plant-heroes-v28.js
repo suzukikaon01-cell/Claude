@@ -5,7 +5,7 @@
  *        只有豌豆射手在附近时向日葵才产出阳光，阳光 6 秒后消失，捡到恢复阳光。
  *   W 火炬树桩：穿过树桩的攻击会被点燃，命中敌方后附加燃烧伤害（吃额外 AD）。树桩是实体，能替人挡伤害和卡位，但血量比较脆。
  *   E 土豆地雷：埋下后过一会儿长出来，对踩到的敌方造成高额物理伤害并减速。
- *   R 豌豆机枪：开启后持续 8 秒，期间按普攻连射，锁定目标；弹量 30/35/40 不变，攻击特效按比例结算；开火时移动速度降低。
+ *   R 豌豆机枪：开启后持续 8 秒，期间按普攻连射，锁定目标；不限弹量（12-26 用户改，原来是 30/35/40 颗），攻击特效按比例结算；开火时移动速度降低。
  * Q 和没有指定的数值是自拟的。造型、图标、台词都是本作自己画的、自己写的。
  * 换算同 lol-heroes-v22.js：技能距离 = 端游 × 0.55，普攻距离由框架换算。 */
 (()=>{'use strict';
@@ -18,7 +18,7 @@ peashooter:{name:'豌豆射手',title:'后院第一炮手',role:'远程射手',k
  Q:{cooldown:[8,7.25,6.5,5.75,5],energy_cost:40,range:k(1100),width:k(120),speed:k(1700),damage:[55,95,135,175,215],ad_ratio:1.1,slow:[.3,.35,.4,.45,.5],slow_duration:1.75},
  W:{cooldown:[18,17,16,15,14],energy_cost:50,range:k(600),radius:70,body:36,hp:[240,340,440,560,680],hp_bonus_ad:.6,duration:10,damage:[15,30,50,75,105],bonus_ad_ratio:[1.2,1.6,2.1,2.7,3.4],burn:3,stacks:3,tick:.5},
  E:{cooldown:[.5,.5,.5,.5,.5],charges:3,recharge:[14,13,12,11,10],energy_cost:25,range:k(700),radius:k(230),trigger:k(110),arm:1.5,life:45,max:5,damage:[100,155,210,265,320],bonus_ad_ratio:1.2,stun:1.5,slow:.5,slow_duration:2,again:1,again_ratio:.4},
- R:{cooldown:[110,95,80],energy_cost:80,duration:8,count:[30,35,40],fire_time:2.5,hold:.12,damage:[4,8,22],ad_ratio:.2,on_hit:.1,range_bonus:100,speed:k(2300),radius:8,move_slow:.35},
+ R:{cooldown:[110,95,80],energy_cost:80,duration:8,fire_rate:[12,14,16],hold:.12,damage:[4,8,22],ad_ratio:.2,on_hit:.1,range_bonus:100,speed:k(2300),radius:8,move_slow:.35},
  passive:['向日葵','身边会长出向日葵，走过去捡它产出的阳光能更快回满。'],
  skills:[['寒冰豌豆','冰','direction',{range:'range',width:'width',windup:.25}],['火炬树桩','炬','area',{range:'range',radius:'radius',windup:.2}],['土豆地雷','雷','area',{range:'range',radius:'radius',windup:.2}],['豌豆机枪','机','self',{}]],dashes:[]}
 };
@@ -90,21 +90,21 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
   rearm(u){const s=u.v22State,p=PP().E,T=now();while(s.ammo!==undefined&&T>=s.mineAt-EPS){if(++s.ammo>=p.charges){s.ammo=undefined;s.mineAt=0}else s.mineAt+=m.adjustCooldown(u,2,at(p.recharge,u,2))}},
   restore(u){const s=S(u);s.ammo=undefined;s.mineAt=0},
   validate(u,i){if(i===2&&this.ammo(u)<1){if(u.player)env.toast?.('土豆地雷还没有长好');return false}},
-  // ───── 豌豆机枪：开启后 8 秒内按普攻连射，锁定目标；弹匣打空就提前收枪 ─────
-  // 连续按住 2.5 秒打空一匣：每秒 弹量÷2.5 颗。每按一次普攻（长按就是接着按）往后续一段火；
+  // ───── 豌豆机枪：开启后 8 秒内按普攻连射，锁定目标；不限弹量，时间到才收枪 ─────
+  // 每秒 fire_rate 颗。每按一次普攻（长按就是接着按）往后续一段火；
   // 豌豆按自己的节拍出，不受画面帧率影响，松手再按也不会提前出下一颗
-  gun:u=>u.v22State?.gat||null,rate:u=>at(PP().R.count,u,3)/PP().R.fire_time,
+  gun:u=>u.v22State?.gat||null,rate:u=>at(PP().R.fire_rate,u,3),
   attackProfile(u,base){return this.gun(u)?{windup:.02,recovery:0,fixedTiming:true,rapid:true,projectileSpeed:PP().R.speed}:base},
   attackStart(u,t,p){if(this.gun(u))p.peaGun=true},
   trigger(u,t,p){const T=now();firing.set(u,{until:T+1/this.rate(u)+PP().R.hold,t,p});this.spray(u)},
   spray(u){const s=S(u),g=s.gat,c=firing.get(u),b=belt.get(u),T=now();if(!c)return;
    if(!g||T>c.until||!alive(u)||!alive(c.t)||c.t.untargetable>0||!env.canTarget(u,c.t)||core.hardLocked(u)||u.castWindup>0||dist(u,c.t)>m.attackRange(u)+(c.t.radius||15)+40){firing.delete(u);if(g&&g.on!==null)g.on=null;return}
    if(g.on!==c.t.id)g.on=c.t.id;u.angle=ang(u,c.t);
-   if(b.next<T-.1)b.next=T;while(g.left>0&&b.next<=T+EPS){b.next+=1/this.rate(u);g.left--;this.pellet(u,c.t,c.p,b.n++)}},
+   if(b.next<T-.1)b.next=T;while(b.next<=T+EPS&&b.next<g.until-EPS){b.next+=1/this.rate(u);this.pellet(u,c.t,c.p,b.n++)}},
   // 单颗伤害走大招的 AD 口径（塞拉斯借去时按比例吃法强）；每颗单独判定暴击
   pellet(u,t,p,n){const r=PP().R,a=ang(u,t),e=m.event(u,'attack'),side=Math.sin(n*2.4)*5,critical=!['tower','nexus','inhibitor'].includes(t.type)&&env.random()<(u.crit||0),damage=power(u,3,r)*(critical?ChampionRules.critBase(u)+(u.critDamageBonus||0):1);
    m.spawnProjectile({x:u.x+Math.cos(a)*24-Math.sin(a)*side,y:u.y+Math.sin(a)*24+Math.cos(a)*side,target:t,source:u,event:e,basic:{...p,event:e,damage,critical,onHitScale:r.on_hit,hitIndex:'gat'+n,impacted:false},speed:r.speed,radius:r.radius,color:'#a6ee5c',v22:'gat',pea:'gat',n,distance:0,life:Infinity,blockable:true,ignoreWalls:true,hits:new Set});m.sfx?.(u,'pea')},
-  gatling(u){const s=S(u),g=s.gat;if(!g)return;this.spray(u);if(g.left<=0||now()>=g.until-EPS){firing.delete(u);s.gat=null;s.lull=now()+.7;anim(u,'settle',.3);m.sfx?.(u,'r3')}},
+  gatling(u){const s=S(u),g=s.gat;if(!g)return;this.spray(u);if(now()>=g.until-EPS){firing.delete(u);s.gat=null;s.lull=now()+.7;anim(u,'settle',.3);m.sfx?.(u,'r3')}},
   // 人机估算普攻输出用：机枪模式里一次“普攻”相当于几倍攻击力
   aaScale(u){return this.gun(u)?power(u,3,PP().R)/Math.max(1,u.attack):1},
   ready(u,i){if(i===2&&!lent(u)&&(u.skillRanks?.[2]||0)>0&&this.ammo(u)<1)return Math.max(u.cd[2]||0,S(u).mineAt-now())},
@@ -113,7 +113,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')d[key].mana=0;
    if(c.i===0){anim(u,'shoot',.35);u.angle=a;shoot(u,c,{v22:'ice',pea:'ice',radius:p.Q.width/2,maxRange:p.Q.range})}
    if(c.i===1){anim(u,'plant',.4);const q=core.safePoint(u,c.p,22,{crossWalls:true});this.plantTree(u,q);fx(u,{kind:'kindle',x:q.x,y:q.y,life:.5})}
    if(c.i===2){anim(u,'plant',.4);const old=s.zones.filter(z=>z.kind==='mine'&&!z.done);if(old.length>=p.E.max)drop(old[0]);s.ammo=this.ammo(u)-1;if(!(s.mineAt>T))s.mineAt=T+m.adjustCooldown(u,2,at(p.E.recharge,u,2));zone(u,{kind:'mine',open:true,x:c.p.x,y:c.p.y,x0:u.x,y0:u.y,r:p.E.radius,armed:T+p.E.arm,until:T+p.E.life,event:e})}
-   if(c.i===3){u.pendingAttack=null;u.attackCd=u.attackRecovery=0;firing.delete(u);belt.set(u,{next:T,n:0});anim(u,'arm',.35);fx(u,{kind:'arm',x:u.x,y:u.y,life:.45});s.gat={start:T,until:T+p.R.duration,on:null,left:at(p.R.count,u,3)}}},
+   if(c.i===3){u.pendingAttack=null;u.attackCd=u.attackRecovery=0;firing.delete(u);belt.set(u,{next:T,n:0});anim(u,'arm',.35);fx(u,{kind:'arm',x:u.x,y:u.y,life:.45});s.gat={start:T,until:T+p.R.duration,on:null}}},
   projectile(u,p,t){const P=PP();
    if(p.pea==='ice'&&strike(u,t,power(u,0,P.Q),0,p.event,'q')){m.slow(t,at(P.Q.slow,u,0),P.Q.slow_duration,u);fx(u,{kind:'frost',x:t.x,y:t.y,life:.35});if(p.lit)this.burn(u,t)}},
   // 机枪模式：可以边走边打，开火时移动速度降低（守望先锋堡垒强攻模式同为 35%）
