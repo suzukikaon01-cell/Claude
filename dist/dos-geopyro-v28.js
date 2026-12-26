@@ -15,11 +15,11 @@ const ID='geopyro';
 const DEF={
 geopyro:{name:'地火法',title:'岩油与余烬',role:'远程法师',kind:'MAGE',res:'MANA',color:'#ff8a3a',tag:'铺油洒毒 · 一点即燃 · 靠爆炸打伤害',ranged:true,magic:true,hit:'magic',
  stats:[580,100,470,26,53,3,21,4.2,30,1.1,.681,.02,5.5,.55,8,.8,211,0],asRatio:.625,attack:[550,.1875,2000],
- P:{cap:6,oil_slow:[.3,.45],poison:[12,40],poison_ap:.07,linger:1.5,tick:.5,burn:[14,45],burn_ap:.07,burn_time:4,blast:[40,250],blast_ap:.42,oil_blast:[54,345],oil_blast_ap:.56,blast_gap:.6,spread:.15},
- Q:{cooldown:[7,6.5,6,5.5,5],mana:[45,50,55,60,65],range:620,width:66,speed:1050,damage:[20,27.5,35,42.5,50],ap_ratio:.09,pool:134,pool_time:6},
- W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[13,12.25,11.5,10.75,10],mana:[60,65,70,75,80],range:520,radius:150,core:76,delay:.6,damage:[22,34,46,58,70],ap_ratio:.11,stun:[.9,1,1.1,1.2,1.3],again:4,again_ratio:.5,pool:212,pool_time:7},
- E:{cooldown:[8,7.5,7,6.5,6],mana:[55,60,65,70,75],range:1000,width:120,speed:700,damage:[22,34,46,58,70],ap_ratio:.11},
- R:{cooldown:[105,90,75],mana:100,range:700,radius:604,delay:.8,waves:10,count:14,first:.5,every:.6,stagger:.05,core:180,core_damage:[60,90,120],core_ap:.23,small:130,damage:[22,32,42],ap_ratio:.1},
+ P:{cap:6,oil_slow:[.3,.45],poison:[15,45],poison_ap:.05,linger:1.5,tick:.5,burn:[15,50],burn_ap:.05,burn_time:4,blast:[40,250],blast_ap:.4,oil_blast:[55,345],oil_blast_ap:.55,blast_gap:.6,spread:.15},
+ Q:{cooldown:[7,6.5,6,5.5,5],mana:[45,50,55,60,65],range:620,width:66,speed:1050,damage:[20,25,35,40,50],ap_ratio:.1,pool:134,pool_time:6},
+ W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[13,12.25,11.5,10.75,10],mana:[60,65,70,75,80],range:520,radius:150,core:76,delay:.6,damage:[20,35,45,60,70],ap_ratio:.1,stun:[.9,1,1.1,1.2,1.3],again:4,again_ratio:.5,pool:212,pool_time:7},
+ E:{cooldown:[8,7.5,7,6.5,6],mana:[55,60,65,70,75],range:1000,width:120,speed:700,damage:[20,35,45,60,70],ap_ratio:.1},
+ R:{cooldown:[105,90,75],mana:100,range:700,radius:604,delay:.8,waves:10,count:14,first:.5,every:.6,stagger:.05,core:180,core_damage:[60,90,120],core_ap:.25,small:130,damage:[20,30,40],ap_ratio:.1},
  passive:['地表反应','油减速、毒蚀血；碰到火都会爆炸，油炸得更狠，炸完还会烧起来。'],
  skills:[['毒镖','毒','direction',{range:'range',width:'width',windup:.25}],['化石打击','岩','area',{range:'range',radius:'radius',windup:.25}],['激光射线','焰','direction',{range:'range',width:'width',windup:.3}],['流星雨','陨','area',{range:'range',radius:'radius',windup:.4}]],dashes:[]}
 };
