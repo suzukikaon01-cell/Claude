@@ -16,11 +16,11 @@ const DEF={
 hydroaero:{name:'水雷法',title:'唤雨引雷者',role:'远程控制法师',kind:'MAGE',res:'MANA',color:'#4fc3f0',tag:'下雨积水 · 冻住水面或让它带电',magic:true,ranged:true,hit:'magic',
  stats:[575,98,480,25,53,3,21,4,30,1.1,.658,.035,5.5,.55,8,.8,214,0],attack:[525,.1754,1450],
  P:{wet:5,freeze:1,shock:.75,guard:5,slow:.3,slow_duration:1,arcs:3,arc_range:300,arc_ratio:.5,
-  flow:900,reach:1200,puddle:3,pools:3,volt:[11,34],volt_ap:.0475,volt_tick:.25,volt_hits:3,volt_time:3,ice:[27,86],ice_ap:.125,ice_tick:.5,ice_slow:.3,ice_time:4.5,ice_hp:.5,ice_freeze:1.25},
- Q:{cooldown:[7,6.5,6,5.5,5],mana:[50,55,60,65,70],range:k(1000),width:k(120),speed:k(2200),damage:[60,90,120,150,180],ap_ratio:.55,slow:.2,slow_duration:1},
- W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[14,13,12,11,10],mana:[70,75,80,85,90],range:k(900),radius:369,delay:.2,duration:5,tick:.5,damage:[22.5,35,47.5,60,72.5],ap_ratio:.15,slow:.2,slow_duration:.75,heal:[40,60,80,100,120],heal_ap:.25,max:2},
- E:{cooldown:[10,9.5,9,8.5,8],mana:[60,65,70,75,80],range:k(850),width:k(60),speed:k(1900),cone:50*Math.PI/180,shards:5,max_hits:3,repeat:.25,damage:[50,80,110,140,170],ap_ratio:.45,slow:.35,slow_duration:1.5},
- R:{cooldown:[100,85,70],mana:100,range:k(1000),radius:k(450),delay:.5,interval:.6,bolts:8,targets:3,damage:[45,75,105],ap_ratio:.18,slow:.2,slow_duration:.8,max:2},
+  flow:900,reach:1200,puddle:3,pools:3,volt:[9,27],volt_ap:.038,volt_tick:.25,volt_hits:3,volt_time:3,ice:[22,69],ice_ap:.1,ice_tick:.5,ice_slow:.3,ice_time:4.5,ice_hp:.5,ice_freeze:1.25},
+ Q:{cooldown:[7,6.5,6,5.5,5],mana:[50,55,60,65,70],range:k(1000),width:k(120),speed:k(2200),damage:[48,72,96,120,144],ap_ratio:.44,slow:.2,slow_duration:1},
+ W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[14,13,12,11,10],mana:[70,75,80,85,90],range:k(900),radius:369,delay:.2,duration:5,tick:.5,damage:[18,28,38,48,58],ap_ratio:.12,slow:.2,slow_duration:.75,heal:[40,60,80,100,120],heal_ap:.25,max:2},
+ E:{cooldown:[10,9.5,9,8.5,8],mana:[60,65,70,75,80],range:k(850),width:k(60),speed:k(1900),cone:50*Math.PI/180,shards:5,max_hits:3,repeat:.25,damage:[40,64,88,112,136],ap_ratio:.36,slow:.35,slow_duration:1.5},
+ R:{cooldown:[100,85,70],mana:100,range:k(1000),radius:k(450),delay:.5,interval:.6,bolts:8,targets:3,damage:[36,60,84],ap_ratio:.145,slow:.2,slow_duration:.8,max:2},
  passive:['潮湿与水面','淋湿的敌人再吃冰会冻住，再吃雷会电晕。水面能被冻住，也能带电。'],
  skills:[['连锁闪电','电','direction',{range:'range',width:'width',windup:.25}],['祈雨','雨','area',{range:'range',radius:'radius',windup:.25}],['冰扇','冰','direction',{range:'range',width:'width',windup:.25}],['闪电风暴','暴','area',{range:'range',radius:'radius',windup:.4}]],dashes:[]}
 };

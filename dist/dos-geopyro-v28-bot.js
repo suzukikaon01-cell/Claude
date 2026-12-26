@@ -13,7 +13,7 @@ addBotsV22({
   const {m,now,dist,ang,aaDps,blockers}=k,H={},K=()=>m.v22.HERO[ID],polar=(o,a,r)=>({x:o.x+Math.cos(a)*r,y:o.y+Math.sin(a)*r});
   const soil=u=>K().surfaces(u).filter(z=>z.kind!=='blaze'&&z.fuse===undefined);
   // 激光沿 u→p 打出去，能点着哪些正好在目标脚下的地表
-  const lit=(u,p,t)=>{const a=ang(u,p),end=polar(u,a,P().E.range);return soil(u).filter(z=>m.segmentDistance(z,u,end)<z.r+P().E.width/2-8&&dist(z,t)<z.r+P().P.blast_extra+8)};
+  const lit=(u,p,t)=>{const a=ang(u,p),end=polar(u,a,P().E.range);return soil(u).filter(z=>m.segmentDistance(z,u,end)<z.r+P().E.width/2-8&&dist(z,t)<z.r+8)};
   // 点燃能多打的伤害：同一种爆炸只算一次
   const bonus=(u,list)=>[...new Set(list.map(z=>z.kind))].reduce((v,kind)=>v+K().blastDamage(u,kind)+(kind==='oil'?K().burnRate(u)*1.5:0),0);
   const E=()=>({speed:P().E.speed,delay:.3,r:P().E.width/2}),oiled=(u,t)=>soil(u).some(z=>z.kind==='oil'&&dist(z,t)<z.r-20),flying=u=>m.v22.state(u).zones.some(z=>z.kind==='gp-rock'&&!z.done),Q=()=>({speed:P().Q.speed,delay:.25,r:P().Q.width/2}),W=()=>({delay:.25+P().W.delay,r:P().W.core});
