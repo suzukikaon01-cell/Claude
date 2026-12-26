@@ -1,12 +1,12 @@
 {
   "mode": "Node CPU simulation; no GPU/browser FPS claim",
   "cycles": 100,
-  "simulatedSeconds": 753.8666666666667,
-  "ticks": 45232,
-  "meanMs": 0.45537685063672256,
-  "p95Ms": 0.6788130000004458,
-  "p99Ms": 2.777414999998655,
-  "maxMs": 39.21288299999992,
+  "simulatedSeconds": 724.45,
+  "ticks": 43467,
+  "meanMs": 0.28028145489681294,
+  "p95Ms": 0.4424999999996544,
+  "p99Ms": 0.6594000000004598,
+  "maxMs": 21.31009999999992,
   "peak": {
     "pending": 0,
     "batches": 1,
@@ -17,13 +17,13 @@
   "memory": [
     {
       "cycle": 50,
-      "heapBytes": 57527840,
+      "heapBytes": 21629608,
       "visuals": 11,
       "events": 2048
     },
     {
       "cycle": 100,
-      "heapBytes": 91588848,
+      "heapBytes": 105132024,
       "visuals": 11,
       "events": 2048
     }
@@ -34,7 +34,7 @@
     "observerErrors": 0,
     "bufferedInputs": 0,
     "spatialCells": 23,
-    "spatialVisited": 9236689,
+    "spatialVisited": 4247972,
     "pooledProjectiles": 0,
     "projectilesCreated": 0,
     "projectilesReused": 0

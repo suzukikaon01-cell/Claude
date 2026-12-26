@@ -1,50 +1,50 @@
 {
   "mode": "Node CPU simulation, no rendering",
   "activeRunePages": false,
-  "node": "v22.24.0",
+  "node": "v24.22.1",
   "logicHz": 60,
   "simulatedSeconds": 20,
   "uniqueChampions": 9,
   "championActors": 9,
   "minionActors": 200,
   "ticks": 1200,
-  "meanMs": 18.455340547500022,
-  "p50Ms": 15.40067800000179,
-  "p95Ms": 33.76232600000003,
-  "p99Ms": 57.44224499999996,
-  "maxMs": 173.84383000000003,
+  "meanMs": 6.357638416666673,
+  "p50Ms": 5.63589999999931,
+  "p95Ms": 11.029299999999239,
+  "p99Ms": 16.46029999999996,
+  "maxMs": 60.219600000000014,
   "peak": {
-    "projectiles": 1004,
-    "statuses": 17,
-    "shields": 33,
+    "projectiles": 1005,
+    "statuses": 13,
+    "shields": 22,
     "entities": 209
   },
   "memory": [
     {
       "tick": 600,
-      "heapBytes": 87394400,
+      "heapBytes": 18029232,
       "retainedEvents": 2048,
-      "freeProjectiles": 1001
+      "freeProjectiles": 1000
     },
     {
       "tick": 1200,
-      "heapBytes": 48503120,
+      "heapBytes": 18716800,
       "retainedEvents": 2048,
-      "freeProjectiles": 1000
+      "freeProjectiles": 1001
     }
   ],
-  "heapChangeBytes": -38891280,
-  "gcEnabled": false,
+  "heapChangeBytes": 687568,
+  "gcEnabled": true,
   "engine": {
     "events": 2048,
     "queuedEvents": 0,
     "observerErrors": 0,
     "bufferedInputs": 0,
     "spatialCells": 4,
-    "spatialVisited": 96757362,
-    "pooledProjectiles": 1001,
-    "projectilesCreated": 1004,
-    "projectilesReused": 17405
+    "spatialVisited": 49361590,
+    "pooledProjectiles": 1002,
+    "projectilesCreated": 1005,
+    "projectilesReused": 17385
   },
   "deathRespawnCycles": 10
 }
