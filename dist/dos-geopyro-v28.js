@@ -4,7 +4,7 @@
  *   毒：持续伤害；碰到火就爆炸。
  *   油和毒的爆炸各算各的：同一种短时间内只算一次，两种一起炸时两下都吃。爆炸只伤到站在那片地表上的人，范围和油、毒本身一样。
  *   火：持续伤害；会顺着碰到的油和毒继续蔓延，所以先铺后点、先点后铺都行。每蔓延一次，连在一起的火焰都重新计时。
- *   身上着火的敌人踩到油或毒，也会把脚下那片点着。
+ *   身上着火的敌人踩到油或毒，也会把脚下那片点着。激光射线直接扫中的人也会着火，和站在火里是同一种燃烧，不叠加。
  *   同类地表重叠时效果不叠加；地表总数有上限，超出时最早的那片消失。
  *   伤害重心在反应上：油和毒遇火爆炸、油炸完燃烧占大头，技能本身的伤害只是小头。
  *   化石打击存 2 层。激光射线像原作那样从身前往远处推过去，比别的技能远得多。
@@ -18,7 +18,7 @@ geopyro:{name:'地火法',title:'岩油与余烬',role:'远程法师',kind:'MAGE
  P:{cap:6,oil_slow:[.3,.45],poison:[15,45],poison_ap:.05,linger:1.5,tick:.5,burn:[15,50],burn_ap:.05,burn_time:4,blast:[40,250],blast_ap:.4,oil_blast:[55,345],oil_blast_ap:.55,blast_gap:.6,spread:.15},
  Q:{cooldown:[7,6.5,6,5.5,5],mana:[45,50,55,60,65],range:620,width:66,speed:1050,damage:[20,25,35,40,50],ap_ratio:.1,pool:134,pool_time:6},
  W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[13,12.25,11.5,10.75,10],mana:[60,65,70,75,80],range:520,radius:150,core:76,delay:.6,damage:[20,35,45,60,70],ap_ratio:.1,stun:[.9,1,1.1,1.2,1.3],again:4,again_ratio:.5,pool:212,pool_time:7},
- E:{cooldown:[8,7.5,7,6.5,6],mana:[55,60,65,70,75],range:1000,width:120,speed:700,damage:[20,35,45,60,70],ap_ratio:.1},
+ E:{cooldown:[8,7.5,7,6.5,6],mana:[55,60,65,70,75],range:1000,width:120,speed:700,damage:[20,35,45,60,70],ap_ratio:.1,burn_time:2},
  R:{cooldown:[105,90,75],mana:100,range:700,radius:604,delay:.8,waves:10,count:14,first:.5,every:.6,stagger:.05,core:180,core_damage:[60,90,120],core_ap:.25,small:130,damage:[20,30,40],ap_ratio:.1},
  passive:['地表反应','油减速、毒蚀血；碰到火都会爆炸，油炸得更狠，炸完还会烧起来。'],
  skills:[['毒镖','毒','direction',{range:'range',width:'width',windup:.25}],['化石打击','岩','area',{range:'range',radius:'radius',windup:.25}],['激光射线','焰','direction',{range:'range',width:'width',windup:.3}],['流星雨','陨','area',{range:'range',radius:'radius',windup:.4}]],dashes:[]}
@@ -60,7 +60,7 @@ window.GeopyroV28={meteors(p,a=0){const key=[a,p.radius,p.waves,p.count].join();
   stoke(u,z){const until=now()+PP().P.burn_time,rest=new Set(this.surfaces(u).filter(o=>o.kind==='blaze')),todo=[z];while(todo.length){const b=todo.pop();for(const o of rest)if(dist(b,o)<b.r+o.r-10){rest.delete(o);todo.push(o);o.until=Math.max(o.until,until)}}},
   fuse(z,event){if(z.fuse===undefined){z.fuse=now()+PP().P.spread;z.spark=event}},
   // 毒和火的持续伤害：离开后再留一会儿，再次沾上只刷新时间，不叠加
-  taint(u,key,t,first){const s=S(u),p=PP().P,T=now(),b=(s[key]??={})[t.id];if(b&&b.until>T){if(b.until<T+p.linger-.2)b.until=T+p.linger}else s[key][t.id]={start:T,until:T+p.linger,next:T+first}},
+  taint(u,key,t,first,time=PP().P.linger){const s=S(u),T=now(),b=(s[key]??={})[t.id];if(b&&b.until>T){if(b.until<T+time-.2)b.until=T+time}else s[key][t.id]={start:T,until:T+time,next:T+first}},
   ache(u,key,rate,index){const s=u.v22State,p=PP().P,T=now(),rec=s[key];if(!rec)return;for(const id of Object.keys(rec)){const b=rec[id],t=units().find(v=>String(v.id)===id);if(!alive(t)){delete rec[id];continue}
     while(b.next<=T+EPS&&b.next<=b.until+EPS){b.next+=p.tick;m.deal(t,rate*p.tick,u,'magic',{delayed:true,abilityId:index,burn:true});if(!alive(t))break}if(b.until<=T+EPS)delete rec[id]}},
   // 画面用：身上记着中毒 / 燃烧目标的地火法
@@ -87,7 +87,7 @@ window.GeopyroV28={meteors(p,a=0){const key=[a,p.radius,p.waves,p.count].join();
   beam(u){const s=u.v22State,p=PP().E,T=now();for(const z of[...s.zones]){if(z.kind!=='gp-ray'||z.done)continue;const rec=swept.get(z)||{len:0,hit:new Set};swept.set(z,rec);
     const stop=!alive(u)||core.hardLocked(u);if(stop){drop(z);fx(u,{kind:'gp-scorch',x:z.x,y:z.y,a:z.a,len:rec.len,w:p.width,life:.5});continue}
     const len=Math.min(this.far(p),(T-z.start)*p.speed),pt=l=>({x:z.x+Math.cos(z.a)*l,y:z.y+Math.sin(z.a)*l}),from=pt(rec.len),end=pt(len),near=o=>m.segmentDistance(o,from,end),{hit}=rec;rec.len=len;
-    for(const t of foes(u,end,p.width+60))if(!hit.has(t.id)&&near(t)<=p.width/2+(t.radius||20)){hit.add(t.id);strike(u,t,power(u,2,p),2,z.event,'e')}
+    for(const t of foes(u,end,p.width+60))if(!hit.has(t.id)&&near(t)<=p.width/2+(t.radius||20)){hit.add(t.id);/* 打中才着火：被法术护盾挡掉、无敌时不会；已经在烧的只延长时间 */if(strike(u,t,power(u,2,p),2,z.event,'e')&&alive(t))this.taint(u,'burns',t,PP().P.tick,p.burn_time)}
     for(const o of[...s.zones])if(!o.done&&SOIL[o.kind]&&near(o)<=o.r+p.width/2-8)this.light(u,o,z.event);
     if(len>=this.far(p)-EPS){drop(z);fx(u,{kind:'gp-scorch',x:z.x,y:z.y,a:z.a,len,w:p.width,life:.7})}}},
   // ───── 流星雨 ─────
