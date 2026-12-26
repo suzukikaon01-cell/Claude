@@ -44,7 +44,15 @@ for(const [id,k,key,x] of [
  ['chainbreaker','W','heal_ap',.45],['lux','E','ap_ratio',1.05],
  ['zarya','W','bonus_hp_ratio',.055],['zarya','E','bonus_hp_ratio',.055]
 ])assert.equal(p[id][k][key],x,id+' '+k+' '+key);
-assert.deepEqual([...p.zero.Q.damage].slice(0,5),[115,165,215,255,290]);assert.equal(C.heroes.zero.stats.attack,50);
+// V38 零：Q/W/R 基础伤害再降（含第 6 级），都是 5 或 0 结尾；加成、熵增、冷却不动；说明和人机估算跟着新数值
+for(const [k,i,dmg,ap,stack] of [['Q',0,[80,115,150,180,205,230],.85,.8],['W',1,[60,90,120,150,175,200],.55,.2],['R',3,[120,205,290],.6,.24]]){
+ const s=C.heroes.zero.skills[i];assert.deepEqual([...p.zero[k].damage],dmg,'零 '+k);assert.deepEqual([...s.damage],dmg,'零 技能表 '+k);
+ assert(dmg.every((v,j)=>v%5===0&&(!j||v>dmg[j-1])));assert.equal(p.zero[k].ap_ratio,ap);assert.equal(s.apRatio,ap);assert.equal(s.stackRatio,stack);
+}
+{const u=h.a.reset('zero');u.skillRanks=[5,5,5,3];h.a.recalc(u);u.ap=100;h.env.ZeroGrowth.set(u,100,()=>{});
+ for(const [i,v] of [[0,205+85+80],[1,175+55+20],[3,290+60+24]]){assert(Math.abs(h.R.rawSkill(u,i)-v)<1e-6,'零 实际 '+i);const t=h.env.SkillText.describe(u,i);assert(t.includes(String([205,175,,290][i])),t)}
+ assert(!/255|340/.test(h.env.SkillText.describe(u,3)+h.env.SkillText.describe(u,0)))}
+assert.equal(C.heroes.zero.stats.attack,50);
 for(const id of ['yasuo','lux','fizz','akali','caitlyn','great_sword','vendetta']){
  const rec=env.ItemSystem.recommended(id);assert.equal(new Set(rec).size,6,id);
  for(const item of rec)assert(env.ItemSystem.get(item)&&!env.ItemSystem.get(item).shopHidden,id+' '+item);
