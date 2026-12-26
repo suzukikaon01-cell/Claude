@@ -44,14 +44,16 @@ for(const [id,k,key,x] of [
  ['chainbreaker','W','heal_ap',.45],['lux','E','ap_ratio',1.05],
  ['zarya','W','bonus_hp_ratio',.055],['zarya','E','bonus_hp_ratio',.055]
 ])assert.equal(p[id][k][key],x,id+' '+k+' '+key);
-// V38 零：Q/W/R 基础伤害再降（含第 6 级），都是 5 或 0 结尾；加成、熵增、冷却不动；说明和人机估算跟着新数值
-for(const [k,i,dmg,ap,stack] of [['Q',0,[80,115,150,180,205,230],.85,.8],['W',1,[60,90,120,150,175,200],.55,.2],['R',3,[120,205,290],.6,.24]]){
+// V38 零：Q/W/R 基础伤害压低（含第 6 级），都是 5 或 0 结尾；每层熵增的伤害提高；法强加成不动；说明和实际伤害一致
+for(const [k,i,dmg,ap,stack] of [['Q',0,[60,80,100,125,150,175],.85,1.2],['W',1,[45,65,90,115,140,165],.55,.3],['R',3,[100,170,240],.6,.4]]){
  const s=C.heroes.zero.skills[i];assert.deepEqual([...p.zero[k].damage],dmg,'零 '+k);assert.deepEqual([...s.damage],dmg,'零 技能表 '+k);
  assert(dmg.every((v,j)=>v%5===0&&(!j||v>dmg[j-1])));assert.equal(p.zero[k].ap_ratio,ap);assert.equal(s.apRatio,ap);assert.equal(s.stackRatio,stack);
 }
 {const u=h.a.reset('zero');u.skillRanks=[5,5,5,3];h.a.recalc(u);u.ap=100;h.env.ZeroGrowth.set(u,100,()=>{});
- for(const [i,v] of [[0,205+85+80],[1,175+55+20],[3,290+60+24]]){assert(Math.abs(h.R.rawSkill(u,i)-v)<1e-6,'零 实际 '+i);const t=h.env.SkillText.describe(u,i);assert(t.includes(String([205,175,,290][i])),t)}
- assert(!/255|340/.test(h.env.SkillText.describe(u,3)+h.env.SkillText.describe(u,0)))}
+ for(const [i,v] of [[0,150+85+120],[1,140+55+30],[3,240+60+40]]){assert(Math.abs(h.R.rawSkill(u,i)-v)<1e-6,'零 实际 '+i);const t=h.env.SkillText.describe(u,i);assert(t.includes(String([150,140,,240][i])),t)}
+ assert(h.env.SkillText.describe(u,'P').includes('1.2/0.3/0.4'));
+ // 满级、同样法强：任何层数都不高过 V37，满层前熵增占比更高
+ const soft=h.env.ZeroGrowth.soft;for(let s=0;s<=900;s+=5)for(const [i,b,r,k,t] of [[0,290,.8,300,.2],[1,205,.2,500,.05],[3,340,.24,625,.06]]){const z=u.skills[i];h.env.ZeroGrowth.set(u,s,()=>{});assert(z.damage[i===3?2:4]+h.env.ZeroGrowth.stackDamage(u,i)<=b+soft(s,r,k,t)+1e-6,'零 高过 V37 '+i+' '+s)}}
 assert.equal(C.heroes.zero.stats.attack,50);
 for(const id of ['yasuo','lux','fizz','akali','caitlyn','great_sword','vendetta']){
  const rec=env.ItemSystem.recommended(id);assert.equal(new Set(rec).size,6,id);
