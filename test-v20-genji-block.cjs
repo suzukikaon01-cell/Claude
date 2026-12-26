@@ -14,7 +14,7 @@ let kk=foe('khazix');assert(dmg(kk,0,{delayed:true})>0);assert(dmg(kk,0,{itemEff
 // 近战普攻挡，远程普攻（非弹道伤害）不由此挡
 assert.equal(dmg(foe('garen'),-1,{basic:true}),0);
 // 飞行途中反弹：查莉娅 R、卡兹克 W
-for(let [id,i] of [['zarya',3],['khazix',1]]){let g2=h.reset('genji');g2.hp=g2.maxHp=1e6;let z=h.a.enemy(id,g2.x+300,g2.y);z.stun=0;z.mp=z.maxMana=1e4;h.ready(g2,1);h.a.cast(g2,1,{x:g2.x+200,y:g2.y});h.a.tickCast(g2,(g2.skills[1].windup||0)+1e-5);h.ready(z,i);let zh=z.hp;assert(h.a.cast(z,i,{x:g2.x,y:g2.y,target:g2}));h.a.tickCast(z,(z.skills[i].windup||0)+1e-5);h.step(1);assert.equal(g2.hp,g2.maxHp,id+' reflected, genji unhurt');assert(z.hp<zh,id+' hit by own reflected projectile')}
+for(let [id,i] of [['zarya',3],['khazix',1]]){let g2=h.reset('genji');g2.hp=g2.maxHp=1e6;let z=h.a.enemy(id,g2.x+300,g2.y);z.stun=0;z.mp=z.maxMana=1e4;h.ready(g2,1);h.a.cast(g2,1,{x:g2.x+200,y:g2.y});h.a.tickCast(g2,(g2.skills[1].windup||0)+1e-5);h.ready(z,i);let zh=z.hp;assert(h.a.cast(z,i,{x:g2.x,y:g2.y,target:g2}));h.a.tickCast(z,(z.skills[i].windup||0)+1e-5);z.stun=1;/* 站着别走，等弹回来 */h.step(1);assert.equal(g2.hp,g2.maxHp,id+' reflected, genji unhurt');assert(z.hp<zh,id+' hit by own reflected projectile')}
 // 迪奥 W 飞刀：正面的被反弹，背后的命中
 {let g3=h.reset('genji');g3.hp=g3.maxHp=1e6;let d=h.a.enemy('dio',g3.x+300,g3.y);d.stun=0;d.hp=d.maxHp=1e6;let n=0,r=0;m.core.on('DamageApplied',e=>{if(e.targetId===g3.id)n++});m.core.on('ProjectileReflected',()=>r++);let st=m.genji.state(g3);st.deflectUntil=h.a.time+3;st.deflectAngle=0;h.ready(d,1);assert(h.a.cast(d,1,{x:g3.x,y:g3.y}));h.a.tickCast(d,(d.skills[1].windup||0)+1e-5);h.step(2.5);assert(r>=6,'front knives reflected '+r);assert(n>0&&n<8,'rear knives hit '+n)}
 // 拔刀范围 225

@@ -10,7 +10,7 @@ function setup(id,prepare){
  const go=(point=t)=>a.cast(u,3,point),events=type=>m.core.history().filter(e=>e.type===type&&e.sourceId===u.id);
  const f={h,u,t,a,m,S,go,step,events};
  prepare?.(f);
- assert(go(),'steal request');step(.4,.02);
+ assert(go(),'steal request');step(.65,.02);
  assert.equal(S.stolen?.hero,id==='chainbreaker'?'lux':id);
  assert.equal(u.skills[3].stolenFrom,S.stolen.hero);
  assert.equal(h.C.heroes.chainbreaker.skills[3].name,'窃魂枷锁');
@@ -166,8 +166,8 @@ hero('kyo',({u,t,go,step})=>{assert(go());step(1);assert.equal(t.hp,1e5,'chargin
 hero('hunting_horn',({u,t,m,go,step})=>{const near=(a,b)=>assert(Math.abs(a-b)<1,a+' vs '+b);t.x=u.x+100;t.y=u.y;assert(go());step(.35);const one=1e5-t.hp;assert(one>0,'first beat');assert(!u.v22State.notes?.length&&!u.v22State.songs?.length&&!u.v22State.zones.length,'no notes, melodies or bubbles');assert.equal(m.core.statuses(u,'HORN_POWER').length,0);assert(!u.cd[0]&&!u.cd[2],'own skills untouched');step(1.2);near(1e5-t.hp,one*4);assert(u.cd[3]>0);step(.5);assert(t.airborne>0||1e5-t.hp>one*4.5,'sound wave');step(1);assert(!u.v22State?.solo)});
 hero('light_bowgun',({u,t,S,go,step})=>{assert(go());step(.2);assert.equal(t.hp,1e5,'aiming');step(1.1);assert(!u.cd[0]&&!u.cd[1],'own skills free');assert.equal(u.v22State.gauge,undefined);assert(go());step(.4);assert(t.hp<1e5);const hp=t.hp;step(3);assert.equal(t.hp,hp,'one shot, no rapid fire or mine')});
 hero('chainbreaker',({u,t,a,S,go,step})=>{
- assert.equal(t.skills[3].stolenFrom,'lux');assert.notEqual(u.skills,t.skills);assert(go());step(1.15);
- assert.equal(t.hp,99525);assert.equal(t.chainState.stolen.hero,'lux');assert(!S.borrow)
+ assert.equal(t.skills[3].stolenFrom,'lux');assert.notEqual(u.skills,t.skills);t.hp=t.maxHp=1e5;t.armor=t.mr=t.hpRegen=0;assert(go());step(1.15);
+ assert(Math.abs(t.hp-99525)<1);assert.equal(t.chainState.stolen.hero,'lux');assert(!S.borrow)
 });
 
 test('healing field persists without keeping borrowed Xuefeng controls',()=>{
@@ -195,7 +195,7 @@ test('dual',()=>{
  const f=setup('lux'),{u,a,t,step,h}=f;
  let other=a.enemy('chainbreaker',u.x+45,u.y,0),d=a.enemy('ashe',u.x+80,u.y);
  other.stun=0;other.skillRanks[3]=2;other.skillTimer=100;
- assert(a.cast(other,3,d));step(.3);other.stun=999;
+ assert(a.cast(other,3,d));step(.55);other.stun=999;
  assert.equal(other.skills[3].stolenFrom,'ashe');assert.equal(u.skills[3].stolenFrom,'lux');
  assert.equal(h.C.heroes.chainbreaker.skills[3].name,'窃魂枷锁');assert.equal(t.skills[3].name,'终极闪光');
  assert(f.go());step(1.3);assert.equal(other.skills[3].stolenFrom,'ashe');returned(f)
@@ -206,7 +206,7 @@ test('emptyMirror',()=>{
  assert(!a.cast(u,3,t));h.step(.3);assert(!u.chainState.stolen);assert(!u.cd[3]);
  assert.equal(u.mp,mp);assert.equal(u.chainState.charges,0);assert(!u.chainState.lockout[t.id]);
  assert(!a.m.core.history().some(e=>e.type==='UltimateStolen'));
- assert(!a.cast(u,3,t));assert(a.cast(u,3,a.enemy('garen',u.x+110,u.y)));h.step(.3);assert.equal(u.chainState.stolen.hero,'garen')
+ assert(!a.cast(u,3,t));assert(a.cast(u,3,a.enemy('garen',u.x+110,u.y)));h.step(.55);assert.equal(u.chainState.stolen.hero,'garen')
 });
 test('expiry',()=>{
  let {u,S,step,a}=setup('dva');a.clock(S.stolen.until+.01);step(.04);

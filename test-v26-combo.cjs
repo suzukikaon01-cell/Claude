@@ -38,7 +38,7 @@ test('drag preserves direction as the caster moves, ground cast retains its dest
   p.y+=60;h.step(.11);assert.equal(p.pendingCast.p.y,i===0?p.y:aim.y)}
 });
 test('short pre-input near cooldown does not bypass the cooldown',()=>{
- const {h,p,a,aim}=setup();p.cd[0]=.4;assert(!a.cast(p,0,aim));p.cd[0]=.19;
+ const {h,p,a,aim}=setup();p.cd[0]=.6;assert(!a.cast(p,0,aim));p.cd[0]=.4;assert(a.cast(p,0,aim));h.a.m.core.cancelInput?.(p);p.cd[0]=.19;
  assert(a.cast(p,0,aim));h.step(.13);assert(!p.pendingCast);h.step(.09);assert.equal(p.pendingCast.i,0);
 });
 test('silence, stun, recall, death, old life and expiry discard input',()=>{

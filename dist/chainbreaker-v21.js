@@ -14,12 +14,12 @@ const P={
  P:{max_charges:3,duration:4,bonus_as:1.25,radius:z(195),ad_ratio:1.3,ap_ratio:.3,minion_ad_ratio:.4,minion_ap_ratio:.2,minion_execute:25},
  Q:{windup:0,cooldown:[9,8,7,6,5],mana:55,range:z(505),width:z(70),spread:z(110),damage:[40,70,100,130,160],ap_ratio:.4,slow:[.15,.2,.25,.3,.35],slow_duration:1.5,land:.4,delay:.6,radius:z(58.5),blast:[80,140,200,260,320],blast_ap:.8,blast_slow_mult:1.5,blast_pve_ratio:.35},
  W:{cooldown:[12,10,8,6,5],mana:[50,60,70,80,90],range:z(260),leap_time:.1,damage:[75,125,175,225,275],ap_ratio:.9,heal:[30,60,90,120,150],heal_ap:.5,low_hp:.4,low_hp_mult:2},
- E:{cooldown:[12,11,10,9,8],mana:[55,60,65,70,75],dash:z(260),dash_time:.2,recast:3.5,range:z(425),speed:z(1350),width:z(60),damage:[80,130,180,230,280],ap_ratio:.8,stun:.5,knockup:.5,pull_time:.2},
+ E:{cooldown:[12,11,10,9,8],mana:[55,60,65,70,75],dash:z(260),dash_time:.276/* 端游冲刺速度 1450 */,cast2:.25,recast:3.5,range:z(425),speed:z(1350),width:z(60),damage:[80,130,180,230,280],ap_ratio:.8,stun:.5,knockup:.5,pull_time:.2},
  R:{cooldown:[80,55,30],mana:75,range:z(620),chain_speed:z(2200),hold:90,lockout_mult:2,lockout_floor:1,lockout_min:40,ap_to_bonus_ad:.4,ap_to_total_ad:.6}
 };
 C.heroParams[ID]=P;
 const skill=o=>({maxRank:5,windup:0,recovery:0,damageType:'magic',heroOnly:false,...o});
-const R_SKILL={key:'R',name:'窃魂枷锁',icon:'窃',target:'unit',heroOnly:true,range:P.R.range,cd:P.R.cooldown,mana:P.R.mana,damage:null,maxRank:3,windup:0,recovery:0,damageType:'magic',
+const R_SKILL={key:'R',name:'窃魂枷锁',icon:'窃',target:'unit',heroOnly:true,range:P.R.range,cd:P.R.cooldown,mana:P.R.mana,damage:null,maxRank:3,windup:.25,recovery:0,damageType:'magic',
  desc:'向 '+P.R.range+' 码内一名敌方英雄甩出锁链，夺取对方的大招：90 秒内可施放一次，效果与原大招相同，技能等级按自己的 R 等级计算；施放后进入本技能冷却（80/55/30 秒）。同一目标的窃取间隔为所借大招基础冷却的 200%，享受自身冷却缩减，最低 100% 且不少于 40 秒。敌方'+NAME+'只有持有外来大招时才能被窃取。纯攻击力收益的伤害每 100% 额外攻击力加成附加 '+P.R.ap_to_bonus_ad*100+'% 法强，每 100% 总攻击力加成附加 '+P.R.ap_to_total_ad*100+'% 法强。自带法强加成的大招不重复转化。'};
 C.heroes[ID]={name:NAME,title:'挣脱枷锁的流放者',role:'近战法术战士',tagline:'锁链牵制 · 汲魂续航 · 窃取大招',primaryRole:'FIGHTER',secondaryRole:'MAGE',color:'#3fd1b0',resourceType:'MANA',
  stats:{hp:P.BASE.hp_base,mana:P.BASE.mana_base,attack:P.BASE.ad_base,ap:0,armor:P.BASE.armor_base,mr:P.BASE.mr_base,baseAS:P.BASE.as_base,asRatio:P.BASE.as_ratio,speed:P.BASE.move_speed,range:P.BASE.attack_range,hpRegen:9,manaRegen:7,
@@ -70,6 +70,9 @@ window.installChainbreaker=function(m,env){
  function landW(u){let s=S(u),W=s.w,w=P.W;s.w=null;if(!W||!alive(W.t))return;let t=W.t;fx(u,{kind:'slash',x:t.x,y:t.y,a:u.angle||0,life:.35});
   if(magic(u,t,at(w.damage,u,1)+w.ap_ratio*(u.ap||0),W.event,1,'w')){core.emit('AbilityHit',u,t,{castId:W.event?.castId,abilityId:1});if(active(u)?.hero==='illaoi')run(u,active(u),()=>m.illaoi.command(u,t));if(t.type==='hero'){let mult=u.hp<u.maxHp*w.low_hp?w.low_hp_mult:1;m.heal?.(u,(at(w.heal,u,1)+w.heal_ap*(u.ap||0))*mult,u,{event:W.event,abilityId:1});fx(u,{kind:'drain',x:t.x,y:t.y,life:.5});autoAttack(u,t)}}}
  // ---- E：冲刺 / 锁链拉拽 ----
+ // 端游：二段有 0.25 秒施法时间，站定后才甩出；这期间被控制就甩不出去
+ function windE(u,a,target,e){const s=S(u);s.eRecast=0;s.eWind={at:now()+P.E.cast2,a,target,event:e};u.angle=a;u.castRecovery=Math.max(u.castRecovery||0,P.E.cast2)}
+ function stepEWind(u){const s=S(u),w=s.eWind;if(!w)return;if(core.hardLocked(u)||u.silence>0){s.eWind=null;return}if(now()+1e-9<w.at)return;s.eWind=null;const t=w.target;throwE(u,t&&alive(t)&&!(t.untargetable>0)?Math.atan2(t.y-u.y,t.x-u.x):w.a,w.event)}
  function throwE(u,a,e){let s=S(u);s.eRecast=0;u.angle=a;anim(u,'e2');gainCharge(u);s.eChain={x:u.x,y:u.y,a,travel:0,event:e};fx(u,{kind:'throw',x:u.x,y:u.y,life:.15})}
  function stepEChain(u,dt){let s=S(u),c=s.eChain,q=P.E;if(!c)return;let x0=c.x+Math.cos(c.a)*c.travel,y0=c.y+Math.sin(c.a)*c.travel;c.travel=Math.min(q.range,c.travel+q.speed*dt);let x1=c.x+Math.cos(c.a)*c.travel,y1=c.y+Math.sin(c.a)*c.travel;
   let best=null,bd=Infinity;for(let t of units()){if(!foe(u,t)||!segHit(u,x0,y0,x1,y1,q.width,t))continue;let d=Math.hypot(t.x-c.x,t.y-c.y);if(d<bd){bd=d;best=t}}
@@ -431,7 +434,7 @@ window.installChainbreaker=function(m,env){
   },
   recast(u,i,p,opts){
    let decision=loanInput(u,i,p,opts);if(decision!==undefined)return decision;
-   let s=S(u);if(i===2&&s.eRecast>now()){let a=p&&p.x!=null?Math.atan2(p.y-u.y,p.x-u.x):(s.eRecastAngle??u.angle??0);/* 第一段冲刺途中按第二段：冲刺结束立即甩出（快速 EE） */if(u.displacement&&(u.displacement.sourceId??u.id)===u.id&&u.displacement.abilityId===2){s.eQueued={p:p&&p.x!=null?{x:p.x,y:p.y,target:p.type?p:p.target}:null,a};return true}throwE(u,a,s.eEvent);return true}
+   let s=S(u);if(i===2&&s.eRecast>now()){let a=p&&p.x!=null?Math.atan2(p.y-u.y,p.x-u.x):(s.eRecastAngle??u.angle??0);/* 第一段冲刺途中按第二段：冲刺结束立即甩出（快速 EE） */if(u.displacement&&(u.displacement.sourceId??u.id)===u.id&&u.displacement.abilityId===2){s.eQueued={p:p&&p.x!=null?{x:p.x,y:p.y,target:p.type?p:p.target}:null,a};return true}windE(u,a,p?.type?p:p?.target,s.eEvent);return true}
   },
   validate(u,i,p){
    if(i===3&&(S(u).rChain||!canSteal(u,p?.target)))return false
@@ -486,7 +489,7 @@ window.installChainbreaker=function(m,env){
     p.loanForm=active(u).hero;
     delegate(u,'attackStart',t,p);
     if(p.blade)p.bonusAttackDamage=ChampionRules.ultimateAD(u,'bonus')
-   }
+   }else if(charges(u)>0)p.locked=true/* 端游：余震普攻的前摇打不断 */
   },
   attackPacket(u,t,p){
    if(active(u)?.hero==='khazix')delegate(u,'attackPacket',t,p);
@@ -498,7 +501,7 @@ window.installChainbreaker=function(m,env){
    if(active(u)?.hero==='longsword_hunter')return delegate(u,'attackRequest',t,o);
    if(active(u)?.hero==='anvil'&&u.anvilState?.flight)return m.anvil.attackLand(u);
    if(active(u)?.hero==='cassidy'&&u.cassidyState?.dead)return m.cassidy.fireDeadeye(u);
-   let s=S(u),busy=!!s.w||!!s.eChain||!!s.eQueued||(u.displacement&&(u.displacement.sourceId??u.id)===u.id&&[1,2].includes(u.displacement.abilityId));if(!busy)return undefined;
+   let s=S(u),busy=!!s.w||!!s.eChain||!!s.eWind||!!s.eQueued||(u.displacement&&(u.displacement.sourceId??u.id)===u.id&&[1,2].includes(u.displacement.abilityId));if(!busy)return undefined;
    if(t&&t.team!==u.team&&Math.hypot(t.x-u.x,t.y-u.y)<=m.attackRange(u)+(t.radius||15))return undefined;s.queuedAttack={t,until:now()+1.2};return true},
   attackHit(u,t,p){
    if(p.loanForm&&p.loanForm===active(u)?.hero)delegate(u,'attackHit',t,p);
@@ -507,14 +510,14 @@ window.installChainbreaker=function(m,env){
    for(let v of units()){if(!foe(u,v)||dist(u,v)>P.P.radius+(v.radius||0)&&v!==t)continue;if(v.type==='minion'&&v!==t){if(v.hp<=P.P.minion_execute){m.deal(v,v.hp+1,u,'true',{event:p?.event,once:true,hitIndex:'chain-p-exec',abilityId:'passive'});continue}m.deal(v,minor,u,'magic',{event:p?.event,once:true,hitIndex:'chain-p',abilityId:'passive'})}else m.deal(v,main,u,'magic',{event:p?.event,once:true,hitIndex:'chain-p',abilityId:'passive'})}},
   tick(u,dt){let s=S(u),T=now();charges(u);for(let b of s.q.slice()){if(!b.landed&&T+1e-9>=b.land)landQ(u,b);if(b.landed&&T+1e-9>=b.at){s.q.splice(s.q.indexOf(b),1);blastQ(u,b)}}
    if(s.w&&T+1e-9>=s.w.at)landW(u);
-   if(s.eQueued&&!core.chainCasting(u)&&!(u.displacement&&(u.displacement.sourceId??u.id)===u.id)){let q=s.eQueued;s.eQueued=null;let tp=q.p?.target&&alive(q.p.target)?q.p.target:q.p,a=tp?Math.atan2(tp.y-u.y,tp.x-u.x):q.a;s.eRecast=now()+1;throwE(u,a,s.eEvent)}
+   if(s.eQueued&&!core.chainCasting(u)&&!(u.displacement&&(u.displacement.sourceId??u.id)===u.id)){let q=s.eQueued;s.eQueued=null;let tp=q.p?.target&&alive(q.p.target)?q.p.target:q.p,a=tp?Math.atan2(tp.y-u.y,tp.x-u.x):q.a;s.eRecast=now()+1;windE(u,a,q.p?.target,s.eEvent)}stepEWind(u);
    if(s.eChain)stepEChain(u,dt);if(s.rChain)stepRChain(u,dt);
-   if(s.queuedAttack){let qa=s.queuedAttack,moving=!!s.w||!!s.eChain||!!s.eQueued||(u.displacement&&(u.displacement.sourceId??u.id)===u.id);if(T>qa.until||!alive(qa.t))s.queuedAttack=null;else if(!moving&&Math.hypot(qa.t.x-u.x,qa.t.y-u.y)<=m.attackRange(u)+(qa.t.radius||15)){s.queuedAttack=null;if(u.attackRecovery>0&&!u.pendingAttack)m.attackReset?.(u,'chain-skill');m.attack(u,qa.t,{buffer:false});u.target=qa.t}}
+   if(s.queuedAttack){let qa=s.queuedAttack,moving=!!s.w||!!s.eChain||!!s.eWind||!!s.eQueued||(u.displacement&&(u.displacement.sourceId??u.id)===u.id);if(T>qa.until||!alive(qa.t))s.queuedAttack=null;else if(!moving&&Math.hypot(qa.t.x-u.x,qa.t.y-u.y)<=m.attackRange(u)+(qa.t.radius||15)){s.queuedAttack=null;if(u.attackRecovery>0&&!u.pendingAttack)m.attackReset?.(u,'chain-skill');m.attack(u,qa.t,{buffer:false});u.target=qa.t}}
    stepLoan(u,dt)},
   // 已经甩出的 E2 继续飞行。死亡和切换英雄时由 reset 清理。
   interrupt(u,reason){S(u).rChain=null;interruptLoan(u,reason)},
   reset(u){
-   let s=S(u);s.q=[];s.w=null;s.eRecast=0;s.eChain=null;s.eQueued=null;s.queuedAttack=null;
+   let s=S(u);s.q=[];s.w=null;s.eRecast=0;s.eChain=null;s.eWind=null;s.eQueued=null;s.queuedAttack=null;
    s.rChain=null;s.charges=0;s.charged=0;
    // 死亡/复活不会丢失尚未使用的窃取大招，只有借用时间耗尽才失效（到期在复活后的第一次结算处理）。
    let dying=u.hp<=0||u.death>0||u._killedLife===(u._life||0);

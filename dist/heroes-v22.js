@@ -100,7 +100,7 @@ window.installHeroesV22=function(m,env){
    recast:H.recast&&((u,i,p)=>{const r=H.recast(u,i,p);if(r===true)m.sfx?.(u,'r'+i);return r}),instantCast:H.instantCast&&((u,i)=>H.instantCast(u,i)),
    prepare(u,i,p){return H.prepare?.(u,i,p)},selectTarget:H.selectTarget&&((u,i,p)=>H.selectTarget(u,i,p)),
    castStart(u,c){H.castStart?.(u,c)},interrupt(u,reason){H.interrupt?.(u,reason)},moveWhileCasting:u=>!!H.moveWhileCasting?.(u),
-   windup:(u,i,base)=>H.windup?.(u,i,base)??base,cooldown:(u,i,base)=>H.cooldown?.(u,i,base)??base,cooldownPaused:(u,i)=>!!H.cooldownPaused?.(u,i),cost:(u,i,base)=>H.cost?.(u,i,base)??base,
+   windup:(u,i,base)=>H.windup?.(u,i,base)??base,recovery:(u,i,base)=>H.recovery?.(u,i,base)??base,cooldown:(u,i,base)=>H.cooldown?.(u,i,base)??base,cooldownPaused:(u,i)=>!!H.cooldownPaused?.(u,i),cost:(u,i,base)=>H.cost?.(u,i,base)??base,
    ignoreRangeAtRelease:(u,c)=>!!H.ignoreRange?.(u,c),
    cooldownRemaining(u,i,cd){const r=H.ready?.(u,i);return r===undefined?cd:r},
    canMove(u){return H.canMove?H.canMove(u):true},

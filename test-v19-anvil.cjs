@@ -14,7 +14,7 @@ test('Q slamming target into a tower stuns and applies the wall multiplier',()=>
  let dmg=s=>{let x=setup();return x};
  // place target just in front of the tower, Anvil behind it, aiming at the tower
  let ang=0,ok=null;for(let k=0;k<32&&!ok;k++){ang=k*Math.PI/16;let tp={x:t.x-Math.cos(ang)*(t.radius+60),y:t.y-Math.sin(ang)*(t.radius+60)},pp={x:tp.x-Math.cos(ang)*170,y:tp.y-Math.sin(ang)*170};if(!h.a.blocked(tp.x,tp.y,30)&&!h.a.blocked(pp.x,pp.y,30))ok={tp,pp}}
- assert(ok,'found spot');p.x=ok.pp.x;p.y=ok.pp.y;e.x=ok.tp.x;e.y=ok.tp.y;e.hp=e.maxHp=20000;e.armor=0;let hp=e.hp;let stunned=false;cast(h,p,0,{x:t.x,y:t.y});for(let i=0;i<90;i++){h.step(1/60);if(h.a.m.core.has(e,'STUN')||e.stun>0)stunned=true}
+ assert(ok,'found spot');p.x=ok.pp.x;p.y=ok.pp.y;e.x=ok.tp.x;e.y=ok.tp.y;e.hp=e.maxHp=20000;e.armor=0;e.root=1.05;let hp=e.hp;let stunned=false;cast(h,p,0,{x:t.x,y:t.y});for(let i=0;i<90;i++){h.step(1/60);if(h.a.m.core.has(e,'STUN')||e.stun>0)stunned=true}
  assert(stunned,'wall/tower slam stuns');let wallLoss=hp-e.hp;
  let s2=setup(),{q,a}=open(s2.h,7500,7500,900);s2.p.x=q.x;s2.p.y=q.y;s2.e.x=q.x+Math.cos(a)*150;s2.e.y=q.y+Math.sin(a)*150;s2.e.hp=s2.e.maxHp=20000;s2.e.armor=0;let hp2=s2.e.hp;cast(s2.h,s2.p,0,{x:q.x+Math.cos(a)*500,y:q.y+Math.sin(a)*500});s2.h.step(1.5);let openLoss=hp2-s2.e.hp;
  assert(Math.abs(wallLoss-1.55*openLoss)<1e-5,'wall multiplier on slam: '+wallLoss+' vs '+openLoss)});

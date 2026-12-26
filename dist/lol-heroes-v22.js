@@ -17,7 +17,7 @@ akali:{name:'阿卡丽',title:'离群之刺',role:'近战刺客',kind:'ASSASSIN'
  E:{energy_cost:[30,30,30,30,30],cooldown:[16,14.5,13,11.5,10],range:k(825),width:k(120),speed:k(1800),flip:k(400),flip_time:.3,damage:[21,42,63,84,105],ad_ratio:.3,ap_ratio:.33,mark:3,dash_speed:k(1500),recast_damage:[49,98,147,196,245],recast_ad_ratio:.7,recast_ap_ratio:.77},
  R:{energy_cost:[0,0,0],cooldown:[120,90,60],range:k(675),dash:k(750),past:k(150),dash_max:k(900),dash_speed:k(1500),width:k(220),damage:[110,220,330],bonus_ad_ratio:.5,ap_ratio:.3,delay:2.5,window:10,range2:k(800),dash_speed2:k(3000),damage2:[70,140,210],ap_ratio2:.3,missing_bonus:2,missing_cap:.7},
  passive:['潜龙印','技能命中英雄后走出光圈，下次普攻强化。'],
- skills:[['寒影','苦','direction',{range:'range',cone:'cone',windup:.1875}],['霞阵','霞','direction',{range:'throw',radius:'radius'}],['隼舞','隼','direction',{range:'range',width:'width',windup:.25}],['表里杀缭乱','缭','unit',{range:'range',heroOnly:true}]],dashes:[2,3]},
+ skills:[['寒影','苦','direction',{range:'range',cone:'cone',windup:.1875}],['霞阵','霞','direction',{range:'throw',radius:'radius'}],['隼舞','隼','direction',{range:'range',width:'width',windup:.25}],['表里杀缭乱','缭','unit',{range:'range',heroOnly:true,windup:.25}]],dashes:[2,3]},
 zed:{name:'劫',title:'影流之主',role:'近战刺客',kind:'ASSASSIN',res:'ENERGY',color:'#e0483c',tag:'影子复制技能 · 换位 · 死亡印记引爆',hit:'blade',
  stats:[654,99,0,0,63,3.4,32,4.7,29,2.05,.651,.033,7,.65,0,0,224,0],attack:[125,.19759],
  P:{below:.5,damage:[.05,.075,.1],levels:[1,7,17],cooldown:10,monster:.75,cap:175},
@@ -35,7 +35,7 @@ katarina:{name:'卡特琳娜',title:'不祥之刃',role:'近战刺客',kind:'ASS
  E:{cooldown:[12,11,10,9,8],range:k(725),snap:k(150),radius:k(225),damage:[20,30,40,50,60],ad_ratio:.4,ap_ratio:.25},
  R:{cooldown:[75,60,45],radius:k(550),need:k(500),duration:2.5,interval:.166,targets:3,speed:k(2400),ad_part:.16,as_scale:3.125,damage:[25,37.5,50],ap_ratio:.19,on_hit:[.25,.3,.35],grievous:.4,grievous_duration:3},
  passive:['贪婪','参与击杀减少全部冷却；捡起匕首斩击周围敌人。'],
- skills:[['弹射之刃','弹','unit',{range:'range',windup:.25}],['伺机待发','伺','self',{}],['瞬步','瞬','area',{range:'range',radius:'radius'}],['死亡莲华','莲','self',{radius:'radius'}]],dashes:[2]},
+ skills:[['弹射之刃','弹','unit',{range:'range',windup:.25}],['伺机待发','伺','self',{}],['瞬步','瞬','area',{range:'range',radius:'radius',windup:.15}],['死亡莲华','莲','self',{radius:'radius'}]],dashes:[2]},
 talon:{name:'泰隆',title:'刀锋之影',role:'近战刺客',kind:'ASSASSIN',res:'MANA',color:'#5b7bd6',tag:'三层伤口流血 · 翻墙 · 隐身回收刀阵',hit:'blade',
  stats:[658,109,400,37,68,3.1,30,4.7,36,2.05,.625,.029,8.5,.75,7.6,.8,218,0],attack:[125,.12375],
  P:{max:3,duration:6,damage:[80,280],bonus_ad_ratio:2.1,bleed:2,tick:.25},
@@ -125,7 +125,9 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
   inSmoke(u,z,p,pad=0){const R=this.smokeRadius(u,z),d=dist(p,z);return d<=R+pad&&d>=R-Pr(u).W.smoke-pad},
   revealFor(u){const w=Pr(u).W;S(u).revealed=now()+tier(u,w.reveal,[1,7,10,13,16]);reveal(u)},
   castStart(u,c){if(c.i!==1)this.revealFor(u)},
-  windup(u,i,base){return i===0?tier(u,Pr(u).Q.cast)*.75:base},
+  // Q 在施法时间的 75% 命中，剩下 25% 仍算施法；W 烟雾立即放出，但有 0.25 秒施法时间，期间可以走
+  windup(u,i,base){return i===0?tier(u,Pr(u).Q.cast)*.75:base},recovery(u,i,base){return i===0?tier(u,Pr(u).Q.cast)*.25:i===1?.25:base},
+  moveWhileCasting:u=>!u.pendingCast&&u.castRecovery>0&&u.abilityState?.index===1,ignoreRange:(u,c)=>c.i===3,
   cast(u,c,e){const s=S(u),T=now(),p=Pr(u),a=c.angle;
    if(c.i===0){anim(u,'throw',.3);fx(u,{kind:'fan',a,r:p.Q.range,cone:p.Q.cone,life:.3,style:'kunai'});for(const t of foes(u,u,p.Q.range))if(K.inCone(u,t,a,p.Q.range,p.Q.cone)&&strike(u,t,power(u,0,p.Q),0,e,'q')&&dist(u,t)>p.Q.range-p.Q.tip)m.slow(t,p.Q.slow,p.Q.slow_duration,u)}
    if(c.i===1){anim(u,'raise',.3);const old=this.smoke(u);if(old)drop(old);const q=polar(u,a,p.W.throw);zone(u,{kind:'smoke',x:q.x,y:q.y,r:p.W.radius,until:T+at(p.W.duration,u,1)});s.restore={left:p.W.restore,until:T+p.W.restore_time};rush(u,at(p.W.speed,u,1),p.W.speed_duration,'akali-w',1);m.recalc(u)}
@@ -301,11 +303,13 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
  };
  // ═════════════════ 菲兹 ═════════════════
  HERO.fizz={
+  // 端游：淘气打击出手后约 0.5 秒内不能接古灵精怪；提前按会记住
+  prepare(u,i,p){const left=(S(u).noTrick||0)-now();if(i!==2||!(left>EPS)||S(u).trick)return;if(u.player&&u.skillRanks[2]>0&&m.abilityCooldownRemaining(u,2)<=left+.12)core.buffer(u,{kind:'ability',index:2,point:p?.type?{x:p.x,y:p.y,target:p}:p},left+.3);return false},
   transient:['urchin'],busy:u=>!!S(u).trick,castable:(u,i)=>false,
   instantCast:(u,i)=>i===2&&!!S(u).trick,
   reduceDamage(t,v,source,type){if(type==='true'||!(v>0))return v;const p=Pr(t).P,res=(type==='magic'?t.mr:t.armor)||0,flat=((source?.type==='monster'?p.flat_monster:p.flat)+p.ap_ratio*ap(t))*window.ChampionRules.resistanceMultiplier(Math.max(0,res));return v-Math.min(v*p.max,flat)},
   cast(u,c,e){const s=S(u),T=now(),p=Pr(u);
-   if(c.i===0){const t=c.p.target,a=ang(u,t);s.urchin={t,event:e,x:t.x,y:t.y};u.angle=a;anim(u,'lunge',.4);let wall=false;for(let d=0;d<dist(u,t);d+=10){const q=polar(u,a,d);if(env.blocked(q.x,q.y,16)){wall=true;break}}fx(u,{kind:'trail',x:u.x,y:u.y,a,len:p.Q.range});dash(u,polar(u,a,p.Q.range),p.Q.range/p.Q.dash_speed,0,{type:wall?'LEAP':'DASH'})}
+   if(c.i===0){const t=c.p.target,a=ang(u,t);s.urchin={t,event:e,x:t.x,y:t.y};s.noTrick=now()+.5;u.angle=a;anim(u,'lunge',.4);let wall=false;for(let d=0;d<dist(u,t);d+=10){const q=polar(u,a,d);if(env.blocked(q.x,q.y,16)){wall=true;break}}fx(u,{kind:'trail',x:u.x,y:u.y,a,len:p.Q.range});dash(u,polar(u,a,p.Q.range),p.Q.range/p.Q.dash_speed,0,{type:wall?'LEAP':'DASH'})}
    if(c.i===1){s.trident={until:T+p.W.window,start:T,event:e,mana:at(p.W.mana,u,1)};anim(u,'raise',.25);fx(u,{kind:'ring',x:u.x,y:u.y,r:50});m.attackReset(u,'full',e.castId)}
    if(c.i===2){const d=Math.min(p.E.range,Math.max(16,dist(u,c.p))),to=core.safePoint(u,polar(u,c.angle,d),22,{crossWalls:true});s.trick={phase:'jump',start:T,perch:T+p.E.perch,event:e,x:to.x,y:to.y};untarget(u,p.E.perch+p.E.hop+.1,'fizz-e',2,e);anim(u,'leap',p.E.jump);fx(u,{kind:'puff',x:u.x,y:u.y,r:44});dash(u,to,p.E.jump,2,{type:'LEAP'})}
    if(c.i===3){anim(u,'throw',.35);const d=Math.max(20,Math.min(p.R.range,dist(u,c.p)));proj(u,{dx:Math.cos(c.angle),dy:Math.sin(c.angle),index:3,event:e,speed:p.R.speed,radius:p.R.width/2,maxRange:d,onlyHeroes:true,v22:'lure'})}},
@@ -344,7 +348,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
    if(c.i===3){const d=at(p.R.duration,u,3);s.final={start:T,until:T+d,full:d};anim(u,'raise',.4);fx(u,{kind:'ring',x:u.x,y:u.y,r:70,life:.4,big:1});m.recalc(u)}},
   projectile(u,p,t){if(p.v22!=='condemn')return;const e=Pr(u).E,a=ang(u,t);if(!strike(u,t,power(u,2,e),2,p.event,'e'))return;this.bolt(u,t);if(!alive(t))return;const want=e.push,to=core.safePoint(t,polar(t,a,want),22,{forced:true}),d=dist(t,to),wall=d<want-7,time=Math.max(.02,d/e.push_speed);if(d>2&&!core.startDisplacement(t,to,{type:'KNOCKBACK',duration:time,source:u,abilityId:2})&&!wall)return;if(wall)zone(u,{kind:'pin',x:to.x,y:to.y,r:30,at:now()+time,t,event:p.event})},
   bolt(u,t){const s=S(u),w=Pr(u).W,T=now();if(!learned(u,1)||!foe(u,t))return;const b=s.bolts;if(!b||b.id!==t.id||b.until<=T)s.bolts={id:t.id,n:1,until:T+w.window};else{b.n++;b.until=T+w.window;if(b.n>=w.hits){s.bolts=null;m.sfx?.(u,'silver');let v=Math.max(at(w.min,u,1),at(w.percent,u,1)*t.maxHp);if(t.type==='monster')v=Math.min(v,at(w.cap,u,1));fx(u,{kind:'ring',x:t.x,y:t.y,r:44,life:.35,big:1});extra(u,t,v,'true','bolts')}}},
-  attackStart(u){reveal(u)},attackBlocked:u=>u.displacement?.abilityId===0,
+  attackStart(u,t,p){reveal(u);if(S(u).tumble)p.locked=true},attackBlocked:u=>u.displacement?.abilityId===0,
   attackPacket(u,t,p){const s=S(u);if(s.tumble){p.v22Tumble=s.tumble.event;s.tumble=null}},
   attackHit(u,t,p){const q=Pr(u).Q;if(p?.sideShot)return;/* 翻滚加成和圣银弩箭只算主目标，否则飓风的小子弹会打断叠层 */if(p?.v22Tumble)extra(u,t,at(q.ad_ratio,u,0)*(u.attack||0)+q.ap_ratio*ap(u),'physical','tumble',p.v22Tumble);this.bolt(u,t)},
   derive(u,s){const z=S(u),p=C.heroParams.vayne;if(z.final){const v=at(p.R.attack,u,3);u.attack+=v;s.attack=(s.attack||0)+v}if(z.hunt&&u.hero==='vayne'){u.speed+=z.hunt;s.speed=(s.speed||0)+z.hunt}},
@@ -404,7 +408,7 @@ for(const d of Object.values(DEF))for(const key of 'QWER')if(d.res==='NONE')d[ke
   beforeAttack(u,t){const s=S(u);if(dist(u,t)>u.range+(u.itemRange||0)+(t.radius||20)&&!this.marked(u,t))return false},
   bonusRange(u){const far=Pr(u).P.range+22-u.range;return units().some(t=>this.marked(u,t)&&alive(t)&&dist(u,t)<=u.range+far+(t.radius||20))?far:0},
   attackStart(u,t,p){const s=S(u),q=Pr(u).P,mark=this.marked(u,t);if(foe(u,t)||!hero(t)){if(mark){delete t.caitMark[u.id];p.locked=true;p.v22Head=mark.kind}else if(this.loaded(u)&&!['tower','nexus','inhibitor'].includes(t.type)){s.shots=0;p.locked=true;p.v22Head='count'}else s.shots=(s.shots||0)+(this.brush(u)?2:1)}},
-  attackPacket(u,t,p){if(!p.v22Head)return;const P=Pr(u),q=P.P,crit=Math.min(1,u.crit||0)*(q.crit+(ie(u)?q.crit_ie:0));let v=(u.attack||0)*((hero(t)?tier(u,q.damage,q.levels):q.minion)+crit);if(p.v22Head==='trap')v+=at(P.W.damage,u,1)+P.W.bonus_ad_ratio*bad(u);p.damage+=v;p.empowered=true;fx(u,{kind:'flash',a:u.angle})},
+  attackPacket(u,t,p){if(!p.v22Head)return;const P=Pr(u),q=P.P,crit=Math.min(1,u.crit||0)*(q.crit+(ie(u)?q.crit_ie:0));let v=(u.attack||0)*((hero(t)?tier(u,q.damage,q.levels):q.minion)+crit);if(p.v22Head==='trap')v+=at(P.W.damage,u,1)+P.W.bonus_ad_ratio*bad(u);p.damage+=v;p.empowered=true;p.missileSpeed=g(3000);fx(u,{kind:'flash',a:u.angle})},
   attackHit(u,t,p){if(p?.v22Head)fx(u,{kind:'burst',x:t.x,y:t.y,r:34,life:.25})},
   tick(u,dt){const s=S(u),T=now(),p=Pr(u);
    if(learned(u,1)&&this.ammo(u)<this.maxAmmo(u)){s.charge=(s.charge>0?s.charge:m.adjustCooldown(u,1,at(p.W.recharge,u,1)))-dt;if(s.charge<=0){s.ammo++;s.charge=0}}else s.charge=0;

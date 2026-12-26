@@ -72,6 +72,7 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
    if(mask||u.queuedSkillMask)u.queuedSkillMask=mask;
   }
   function awaitingAbility(u){const c=inputs.get(u.id);return c?.kind==='ability'&&c.expires>=now()}
+  function awaitingTap(u){const c=inputs.get(u.id);return c?.kind==='attack'&&!!c.tap&&c.expires>=now()}
   function buffer(u,command,ttl){
    let old=inputs.get(u.id),time=now();
    if(old?.expires<time)old=null;
@@ -87,9 +88,10 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
    }
    return true;
   }
-  function cancelInput(u,kind=null){
+  // keepTap：松开普攻键时，点一下攒下的那次普攻还留着
+  function cancelInput(u,kind=null,keepTap=false){
    let c=inputs.get(u.id);
-   if(!kind||c?.kind===kind)setInput(u,null);
+   if(!kind||c?.kind===kind&&!(keepTap&&c.tap))setInput(u,null);
   }
   function drain(u,execute){
    const c=inputs.get(u.id);if(!c)return;
@@ -171,6 +173,6 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
    if(f>=1){u.committedDash=null;u.displacement=null;settle(u,m.from);u.offGround=null;return m}
   }
   function stats(){return{events:history.length,queuedEvents:queue.length-head,observerErrors:errors,bufferedInputs:inputs.size,spatialCells:spatial.used.length,spatialVisited:spatial.visited,pooledProjectiles:pool.free.length,projectilesCreated:pool.created,projectilesReused:pool.reused}}
-  return{exportState:()=>({eventId:id,castSequence:cast,effectSequence:effect}),restoreState(saved){id=saved.eventId||0;cast=saved.castSequence||0;effect=saved.effectSequence||0;inputs.clear();queue=[];head=0;history=[]},emit,flush,on,instance,claim,apply,remove,statuses,sync,tickStatuses,cleanse,has,hardLocked,canMove,chainCasting,buffer,cancelInput,awaitingAbility,drain,safePoint,settle,startDisplacement,commitDash,onlyGravityRoot,tickDisplacement,intercept,placeWall,interceptors,solids,holdSolids,around,spatial,pool,stats,history:()=>history.slice(),happened:fn=>history.some(fn),reset(){id=cast=effect=0;queue=[];history=[];head=0;errors=0;inputs.clear();interceptors.clear();solids.clear();spatial.cells.clear();spatial.used.length=0},clear(u){remove(u,()=>true,'unit-reset');cancelInput(u);u.committedDash=null;u.displacement=null;u.offGround=null;u.statuses=new Map;u.managedStatusFields=new Set}};
+  return{exportState:()=>({eventId:id,castSequence:cast,effectSequence:effect}),restoreState(saved){id=saved.eventId||0;cast=saved.castSequence||0;effect=saved.effectSequence||0;inputs.clear();queue=[];head=0;history=[]},emit,flush,on,instance,claim,apply,remove,statuses,sync,tickStatuses,cleanse,has,hardLocked,canMove,chainCasting,buffer,cancelInput,awaitingAbility,awaitingTap,drain,safePoint,settle,startDisplacement,commitDash,onlyGravityRoot,tickDisplacement,intercept,placeWall,interceptors,solids,holdSolids,around,spatial,pool,stats,history:()=>history.slice(),happened:fn=>history.some(fn),reset(){id=cast=effect=0;queue=[];history=[];head=0;errors=0;inputs.clear();interceptors.clear();solids.clear();spatial.cells.clear();spatial.used.length=0},clear(u){remove(u,()=>true,'unit-reset');cancelInput(u);u.committedDash=null;u.displacement=null;u.offGround=null;u.statuses=new Map;u.managedStatusFields=new Set}};
  };
 })();

@@ -46,13 +46,14 @@ for(const scenario of ['success','miss','escape','stun','root','suppression','kn
  const {h,a,u,t,m,step,panel}=fixture('lux',scenario==='miss'?581:580);
  Object.assign(t,{stun:0,ai:false,player:true,dest:null,attackCd:99,root:3});
  if(scenario==='borrowedR'){
-  const caster=a.enemy('herrscher_of_the_void',u.x,u.y+200);assert(a.cast(u,3,caster));step(.4);
+  const caster=a.enemy('herrscher_of_the_void',u.x,u.y+200);assert(a.cast(u,3,caster));step(.65);
   assert.equal(u.chainState.stolen.hero,'herrscher_of_the_void')
  }
  const launches=()=>m.core.history().filter(e=>e.targetId===t.id&&e.type==='StatusApplied'&&e.status==='AIRBORNE');
- h.release(u,2,t);step(.25);const e=panel(2);
+ h.release(u,2,t);step(.29);const e=panel(2);
  assert.equal(e.icon,'chainThrow');assert(e.fraction>.9&&e.fraction<1);
- assert(a.cast(u,2,t));step(.05);assert(!panel(2));
+ assert(a.cast(u,2,t));step(.3);assert(!panel(2)); // E2 起手 0.25 秒
+
  if(scenario==='stunInFlight')m.control(u,'stun',1,t);
  if(scenario==='qInFlight')assert(a.cast(u,0,t));
  if(scenario==='deathInFlight'){
@@ -80,9 +81,8 @@ for(const scenario of ['success','miss','escape','stun','root','suppression','kn
  }
  if(scenario==='stun')assert(u.stun>0,'stun must remain after arriving');
  if(scenario==='Q')assert(!m.core.canMove(u)&&!u.chainState.q[0].landed);
- if(scenario==='R')assert.equal(u.chainState.stolen.hero,'lux');
  if(scenario==='borrowedR')assert(u.hovState.judgement);
- step(.55);assert(!t.airborne);assert.equal(launches().length,Number(contact),scenario);
+ step(.55);assert(!t.airborne);if(scenario==='R')assert.equal(u.chainState.stolen.hero,'lux');assert.equal(launches().length,Number(contact),scenario);
  if(scenario==='W')assert(m.core.history().some(e=>e.hitIndex==='w'&&e.type==='DamageApplied'));
  if(scenario==='Q')assert(m.core.canMove(u));
  assert.equal(m.core.history().filter(e=>e.type==='DamageApplied'&&e.hitIndex==='e'&&e.targetId===t.id).length,1)
@@ -91,7 +91,7 @@ console.log('PASS E2 survives Q/W/R, borrowed R and CC in flight and in transit,
 console.log('PASS Q lock, mirror selection, E2 at 425 / 426, stun before pull and airborne on contact only');
 {
  const {h,a,u,t,step}=fixture('zarya',360),{ctx,log}=drawing();
- assert(a.cast(u,3,t));step(.4);assert(a.cast(u,3,t));step(.30);
+ assert(a.cast(u,3,t));step(.65);assert(a.cast(u,3,t));step(.30);
  const orb=a.shots.find(p=>p.v11Ground==='zarya-r');
  assert(orb&&!u.chainState.borrow);h.env.drawCombatProjectile(ctx,orb,1);
  assert(log.some(([k])=>k==='arc'));log.length=0;step(.45);
@@ -100,7 +100,7 @@ console.log('PASS Q lock, mirror selection, E2 at 425 / 426, stun before pull an
 }
 {
  const {h,a,u,t,step,panel}=fixture('khazix');
- assert(a.cast(u,3,t));step(.4);assert(a.cast(u,3,t));step(.3);
+ assert(a.cast(u,3,t));step(.65);assert(a.cast(u,3,t));step(.3);
  assert.equal(panel(3).icon,'cloak');assert(panel(3).fraction>panel(3,a.time+2).fraction);
  assert(!panel(3,a.time+11))
 }
