@@ -1,6 +1,6 @@
 /* 地火法（远程法师）：土系铺油和毒，火系点燃和引爆。写法同 plant-heroes-v28.js，由 heroes-v22.js 接入引擎，必须排在它前面。
  * 玩法来自《神界：原罪2》土系 + 火系的地表反应，数值是按本作法师的水平自拟的：
- *   油：减速 70%，持续 2.25 秒：站在油里一直刷新，离开、油烧掉或到时间消失后，从最后一次踩到起走完 2.25 秒；碰到火就爆炸，炸完原地烧成火焰。油的爆炸比毒的更疼。
+ *   油：按《神界：原罪2》的迟缓做：移动慢一半，站在油里一直刷新，离开（或油烧掉、到时间消失）后再留 1 回合，折成 2 秒。标 65% 是因为移速有下限，实际走路正好慢五成左右；碰到火就爆炸，炸完原地烧成火焰。油的爆炸比毒的更疼。
  *   毒：持续伤害；碰到火就爆炸。
  *   油和毒的爆炸各算各的：同一种短时间内只算一次，两种一起炸时两下都吃。爆炸只伤到站在那片地表上的人，范围和油、毒本身一样。
  *   火：持续伤害；会顺着碰到的油和毒继续蔓延，所以先铺后点、先点后铺都行。每蔓延一次，连在一起的火焰都重新计时。
@@ -16,7 +16,7 @@ const ID='geopyro';
 const DEF={
 geopyro:{name:'地火法',title:'岩油与余烬',role:'远程法师',kind:'MAGE',res:'MANA',color:'#ff8a3a',tag:'铺油洒毒 · 一点即燃 · 靠爆炸打伤害',ranged:true,magic:true,hit:'magic',
  stats:[580,100,470,26,53,3,21,4.2,30,1.1,.681,.02,5.5,.55,8,.8,211,0],asRatio:.625,attack:[550,.1875,2000],
- P:{cap:6,oil_slow:.7,oil_slow_time:2.25,poison:[15,45],poison_ap:.05,linger:1.5,tick:.5,burn:[15,50],burn_ap:.05,burn_time:4,blast:[40,250],blast_ap:.4,oil_blast:[55,345],oil_blast_ap:.55,blast_gap:.6,spread:.15},
+ P:{cap:6,oil_slow:.65,oil_slow_time:2,poison:[15,45],poison_ap:.05,linger:1.5,tick:.5,burn:[15,50],burn_ap:.05,burn_time:4,blast:[40,250],blast_ap:.4,oil_blast:[55,345],oil_blast_ap:.55,blast_gap:.6,spread:.15},
  Q:{cooldown:[7,6.5,6,5.5,5],mana:[45,50,55,60,65],range:620,width:66,speed:1050,damage:[20,25,35,40,50],ap_ratio:.1,pool:134,pool_time:6},
  W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[13,12.25,11.5,10.75,10],mana:[60,65,70,75,80],range:520,radius:150,core:76,delay:.6,damage:[20,35,45,60,70],ap_ratio:.1,stun:[.9,1,1.1,1.2,1.3],again:4,again_ratio:.5,pool:212,pool_time:7},
  E:{cooldown:[8,7.5,7,6.5,6],mana:[55,60,65,70,75],range:1000,width:120,speed:700,damage:[20,35,45,60,70],ap_ratio:.1,trail_time:2},
