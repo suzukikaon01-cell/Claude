@@ -21,8 +21,8 @@ addBotsV22({
    combo(c){const{u,t}=c,p=P();if(!c.isHero)return false;
     // 点燃：目标正踩在油或毒上，激光同时打中人和地
     if(c.on(2)&&c.d<=p.E.range-10){const q=c.lead(E()),hot=lit(u,q,t),add=bonus(u,hot);if(hot.length&&c.good(2,E(),.5))return c.cast(2,q);if(c.lethal([2],add+aaDps(u,t)*.3))return c.cast(2,q)}
-    // 流星雨：人被定住或踩在地表里，并且能收掉 / 打到多人才放
-    if(c.on(3)&&c.go&&c.d<=p.R.range+60){const held=c.lock>.9||t.slow>0&&soil(u).some(z=>dist(z,t)<z.r),many=c.foes(p.R.radius*.6,t).length>1;if(held&&(c.hp<.7||many||c.lethal([0,1,2,3],aaDps(u,t)*1.5))||many&&c.hp<.75||c.lethal([3],aaDps(u,t))&&c.hp<.55)return c.cast(3,c.lead({delay:.8,r:p.R.core}))}
+    // 流星雨：人被定住、踩在地表里或身上还带着油的减速，并且能收掉 / 打到多人才放
+    if(c.on(3)&&c.go&&c.d<=p.R.range+60){const held=c.lock>.9||K().oiled(u,t)||t.slow>0&&soil(u).some(z=>dist(z,t)<z.r),many=c.foes(p.R.radius*.6,t).length>1;if(held&&(c.hp<.7||many||c.lethal([0,1,2,3],aaDps(u,t)*1.5))||many&&c.hp<.75||c.lethal([3],aaDps(u,t))&&c.hp<.55)return c.cast(3,c.lead({delay:.8,r:p.R.core}))}
     // 石头存着两块：第一块照常扔；第二块等前一块落地，并且脚下没有油、或者对方正被定住时再扔
     if(c.on(1)&&!flying(u)&&(!oiled(u,t)||c.lock>.5||c.lethal([1],aaDps(u,t)))&&c.d<=p.W.range+10&&(c.lock>.5||c.good(1,W(),K().stones(u)>1?.45:.55)||c.tMelee&&c.d<300)&&(c.mana>.3||c.go))return c.cast(1,c.lock>.85?t:c.lead(W()));
     if(c.on(0)&&c.d<=p.Q.range-20&&blockers(u,t,p.Q.width/2-4)===0&&(c.mana>.25||c.go)&&c.good(0,Q(),.5))return c.cast(0,c.lead(Q()));
