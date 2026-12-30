@@ -23,7 +23,7 @@ const REBIND=['update','cast','learn','startAttack','stopAttack','recall','useSu
 /** conn：{send(数组)}；info：{mode,team,unitId,hero,snap} */
 Net.enter=(info,conn)=>{if(S)Net.leave(true);
  const saved=Object.fromEntries(REBIND.map(k=>[k,g[k]])),m=g.mechanics;
- S={info,conn,saved,mine:info.team,flip:info.team===1,names:[],units:new Map,all:[],shots:new Map,queue:[],waiting:new Map,offset:null,offs:[],lastT:0,lastAt:0,ahead:{on:false,x:0,y:0,log:[]},delay:.1,time:0,started:false,me:null,undo:0,joy:'0,0',joyAt:0,laser:'',ended:null,areas:[],hud:0,targets:null,stats:{bytes:0,messages:0,snaps:0},undoList:[],methods:[]};
+ S={info,conn,saved,mine:info.team,flip:info.team===1,names:[],units:new Map,all:[],shots:new Map,queue:[],waiting:new Map,offset:null,offs:[],lastT:0,lastAt:0,ahead:{on:false,x:0,y:0,log:[]},pace:{avg:0,owed:0},tickAt:0,busy:0,delay:.1,time:0,started:false,me:null,undo:0,joy:'0,0',joyAt:0,laser:'',ended:null,areas:[],hud:0,targets:null,stats:{bytes:0,messages:0,snaps:0},undoList:[],methods:[]};
  for(const k of ['pause','result','help','shop','heroInfo','lobby'])document.getElementById(k)?.classList.add('hidden');
  g.selectedMode=info.mode;g.selected=info.hero;window.GameModes.activate(info.mode);if(info.mode==='ARAM')window.GameModes.prepare(Math.random,info.hero);
  window.ConfigRuntime?.setState?.('playing');{const modes=window.GameModes,activate=modes.activate;if(S.flip)modes.activate=id=>turnMap(activate(id));try{g.setup()}finally{modes.activate=activate}}
@@ -42,7 +42,7 @@ const offset=(p,u)=>[S.flip?Math.round(u.x-p.x):Math.round(p.x-u.x),S.flip?Math.
  * 做法是把收到的坐标、方向全部转过来，把发出去的方向转回去，地图数据也转一份；
  * 于是镜头、小地图、摇杆、瞄准、预测、特效都照蓝方原来的代码跑，不用各改一遍。服务器始终用同一套坐标。
  * 新英雄的状态里如果用了新的坐标或角度字段名，要加到下面三张表里；online/test/red-view.mjs 会查出漏掉的。 */
-const POINT=new Set(['x','y','x0','y0','x1','y1','tx','ty','ox','oy','px','py','targetX','targetY']),ARROW=new Set(['dx','dy','vx','vy']),ANGLE=new Set(['a','aim','angle','facing','eRecastAngle','deflectAngle','matrixAngle']);
+const POINT=new Set(['x','y','x0','y0','x1','y1','tx','ty','ox','oy','px','py','targetX','targetY']),ARROW=new Set(['dx','dy','vx','vy']),ANGLE=new Set(['a','aim','angle','facing','eRecastAngle','deflectAngle','matrixAngle','want']);
 const spot=p=>({...p,x:g.C.world-p.x,y:g.C.world-p.y}),half=a=>a>0?a-Math.PI:a+Math.PI;
 function turn(k,v){if(typeof v!=='number')return v;if(POINT.has(k))return g.C.world-v;if(ARROW.has(k))return -v;if(ANGLE.has(k))return half(v);return k==='direction'?(v+2)%4:v}// direction：雪峰弱点的四个朝向
 const turnRow=r=>{r[1]=g.C.world-r[1];r[2]=g.C.world-r[2];r[3]=-r[3];r[4]=-r[4];r[5]=half(r[5])};
@@ -65,7 +65,7 @@ function override(){const m=g.mechanics,playing=()=>S?.started&&g.state==='playi
  g.update=tick;g.visibleTo=(u,v)=>g.alive(v)&&(v.team===u.team||!m.gone?.(v,u.team)&&(v._net?v._shown:true));
  g.saveCheckpoint=()=>false;g.checkShopUndo=()=>S.undo>0;g.pause=()=>{if(document.hasFocus?.()!==false)Net.onMenu?.()};g.lobby=()=>Net.onExit?Net.onExit():Net.leave();
  // 安燃阵亡后的复活仍交给服务器判定，其他技能沿用存活检查。
- g.cast=(u,i,p)=>{if(!playing()||u!==g.player||(!g.alive(u)&&!m.v22?.HERO[u.hero]?.deadReady?.(u,i)))return false;if(p&&p.dragged)send('c',i,1,...offset(p,u));else send('c',i);return true};
+ g.cast=(u,i,p)=>{if(!playing()||u!==g.player||(!g.alive(u)&&!m.v22?.HERO[u.hero]?.deadReady?.(u,i)))return false;if(p&&p.dragged)send('c',i,1,...offset(p,u));else send('c',i);if(!S.ask&&!(u.cd?.[i]>0)&&!u.pendingCast&&!(u.castRecovery>0)&&!u.pendingAttack)S.ask={at:performance.now(),i,mp:u.mp};return true};
  g.learn=(u,i)=>{if(u!==g.player)return S.saved.learn(u,i);if(!playing()||!g.canLearn(u,i))return false;send('l',i);u.skillRanks=u.skillRanks.slice();u.skillRanks[i]++;u.skillPoints--;recheck('skillRanks','skillPoints');g.beep(720,.08);return true};
  g.startAttack=(mode='attack')=>{if(!ok())return;send('a',['attack','minion','tower'].indexOf(mode));g.player.recall=0};
  g.stopAttack=()=>{if(!S)return;const held=g.attackHeld;g.attackHeld=false;if(held)send('u')};
@@ -145,7 +145,9 @@ function event(e,t){const {s,t:to,...rest}=e,d=dec(rest);d.id=++eventId;d.time=t
  for(const [type,fn]of uiListeners)if(type===d.type)try{fn(d)}catch(err){if(!event.warned){event.warned=true;console.error('[net] 事件显示出错',err)}}}
 
 /** 对局走到 T 的画面第一次到手：同一时刻的第二份不算，不然补发得晚的会把缓冲越拉越长 */
-function arrive(T,now){if(T<=S.lastT&&S.offs.length)return;if(now-S.lastAt>1)S.offs.length=0;S.lastT=T;S.lastAt=now;S.offs.push(T-now);if(S.offs.length>90)S.offs.shift();S.offset=Math.max(...S.offs)}
+function arrive(T,now){if(T<=S.lastT&&S.offs.length)return;if(now-S.lastAt>1)S.offs.length=0;S.lastT=T;S.lastAt=now;
+ /* 自己这台设备刚卡过一下时，画面其实早就到了，只是没空收。这不是网络抖动，不能算进缓冲：以前卡 0.3 秒，之后十来秒按技能都要慢 200 多毫秒 */
+ if((now<S.busy||now-S.tickAt>Math.max(.06,S.pace.avg*2.5))&&T-now<S.offset&&S.offs.length)return;S.offs.push(T-now);if(S.offs.length>(S.info.snap||30)*3)S.offs.shift();S.offset=Math.max(...S.offs)}
 /** 直连的快速通道：只有位置，可能丢、可能乱序。不认识的单位先不管，保证送达的那一份会带来 */
 Net.receiveMotion=text=>{if(!S?.started)return;let m;try{m=JSON.parse(text)}catch{return}if(typeof m.T!=='number')return;S.stats.fast=(S.stats.fast||0)+1;arrive(m.T,performance.now()/1000);
  for(const p of m.b?[m.b,m]:[m])for(const [list,rows]of [[S.units,p.m],[S.shots,p.sm]])for(const r of rows||[]){const o=list.get(r[0]);if(!o)continue;if(S.flip)turnRow(r);motion(o,r[1],r[2],r[3],r[4],r[5],p.T)}};
@@ -160,7 +162,7 @@ Net.receive=text=>{if(!S)return;const m=typeof text==='string'?JSON.parse(text):
  // 位置提前登记，播放到那一刻时前后两段才能平滑衔接
  if(m.m)for(const row of m.m)push(row,m.T,q);if(m.sm){q.shotMotion=[];for(const r of m.sm){const p=S.shots.get(r[0]),n={x:r[1],y:r[2],vx:r[3],vy:r[4],a:r[5],t:m.T};if(p)motion(p,n.x,n.y,n.vx,n.vy,n.a,n.t);else q.shotMotion.push([r[0],n])}}
  S.queue.push(q);
- if(document.hidden||S.queue.length>90){S.time=Math.max(S.time,m.T-.05);flush(S.time,S.queue.length>90)}
+ if(document.hidden||S.queue.length>(S.info.snap||30)*3){S.time=Math.max(S.time,m.T-.05);flush(S.time,S.queue.length>(S.info.snap||30)*3)}
  if(!S.started){S.started=true;S.time=m.T;flush(m.T);g.state='playing';g.renderPlayerSkills();const me=S.me;if(me){place(me,m.T,0);g.camera={x:me.x,y:me.y}}g.updateHUD();Net.onStart?.()}};
 function push(row,t,q){const u=S.units.get(row[0]);if(u)motion(u,row[1],row[2],row[3],row[4],row[5],t);else(q.unitMotion??=[]).push([row,t])}
 function flush(until,skip=false){while(S.queue.length&&S.queue[0].at<=until){const q=S.queue.shift();q.skip=skip;apply(q);if(q.unitMotion)for(const [row,t]of q.unitMotion){const u=S.units.get(row[0]);if(u)motion(u,row[1],row[2],row[3],row[4],row[5],t)}}}
@@ -190,12 +192,18 @@ function predict(u,dt){const now=performance.now()/1000,P=S.ahead,seg=u._seg,las
  const from=now-(now-S.lastAt)-Math.min(.5,Math.max(0,(Net.rtt||0)))-.02;while(P.log.length&&P.log[0]<from-.2)P.log.splice(0,3);let ox=0,oy=0;for(let i=0;i<P.log.length;i+=3)if(P.log[i]>=from){ox+=P.log[i+1];oy+=P.log[i+2]}
  const ex=sx+ox-P.x,ey=sy+oy-P.y,e=Math.hypot(ex,ey);if(e>240){P.x=sx;P.y=sy;P.log.length=0}else{let c=1-Math.exp(-dt*(turned?6:12));if(turned)c*=e/(e+24);/* 走路时差几个单位是快照间隔造成的，硬拉回去每帧步子就忽长忽短 */P.x+=ex*c;P.y+=ey*c}
  u.x=P.x;u.y=P.y}
-function tick(dt){if(!S?.started)return;const now=performance.now()/1000;
+/* 出帧时刻忽早忽晚时（高刷新率屏幕上常见，一帧 8 毫秒、下一帧 25 毫秒），画面其实还是一格一格均匀换的。
+ * 照着时刻走就会一小步一大步，看着像重复了一帧；这里把步子匀开，总时间不变。真的漏了一帧（隔了两格）照实走。 */
+function steady(dt){const P=S.pace;if(!(dt>0))return 0;if(dt>.1||!P.avg){if(dt<=.1)P.avg=dt;const all=dt+P.owed;P.owed=0;return Math.max(0,all)}
+ P.avg+=(Math.min(dt,P.avg*2)-P.avg)*.04;P.owed+=dt;const odd=Math.abs(dt-P.avg)<P.avg*.85;let out=odd?P.avg+(P.owed-P.avg)*.2:P.owed;out=Math.max(0,P.owed-P.avg*.8,Math.min(out,P.owed+P.avg*.6));P.owed-=out;return out}
+/** 按下技能到画面有反应隔了多久，记进对局记录：连网络、对局计算、缓冲都算在内。没放出来的（没蓝、被控制）不算 */
+function answered(){const A=S.ask,u=g.player;if(!A)return;const ms=performance.now()-A.at;if(u?.cd?.[A.i]>0||u?.pendingCast){S.ask=null;window.RiftReport?.react?.(ms)}else if(ms>1000||!u||!g.alive(u))S.ask=null}
+function tick(raw){if(!S?.started)return;const now=performance.now()/1000;if(now-S.tickAt>Math.max(.06,S.pace.avg*2.5))S.busy=now+.1;S.tickAt=now;const dt=steady(raw);
  // 缓冲：平时约 1.5 个快照，网络抖动大时自动加长
- const sorted=S.offs.map(o=>S.offset-o).sort((a,b)=>a-b),jitter=sorted[Math.floor(sorted.length*.95)]||0,want=Math.min(.4,1.3/(S.info.snap||20)+jitter+.008);S.delay+=(want-S.delay)*Math.min(1,dt*(want>S.delay?4:.4));
+ const sorted=S.offs.map(o=>S.offset-o).sort((a,b)=>a-b),jitter=sorted[Math.floor(sorted.length*.95)]||0,want=Math.min(.4,1.3/(S.info.snap||20)+jitter+.008);S.delay+=(want-S.delay)*Math.min(1,dt*(want>S.delay?4:.9));
  const goal=now+S.offset-S.delay,gap=goal-S.time;let step=dt;if(gap>.6)step=gap;else if(gap<-.6)step=0;else step=Math.max(0,dt+Math.max(-dt*(gap<-.1?.5:.12),Math.min(dt*.25,gap*Math.min(1,dt*3))));
  step=Math.max(0,Math.min(step,S.lastT+.25-S.time));// 收不到新画面时最多往前推 0.25 秒，然后原地等
- S.time+=step;sendInputs(performance.now());play(S.time,step,dt);
+ S.time+=step;sendInputs(performance.now());play(S.time,step,dt);answered();
  if(S.ended&&!S.shownEnd&&!S.queue.length){S.shownEnd=true;finish()}}
 function play(t,step,dt){g.time=t;for(const f of g.fx)f.life-=step;for(const f of g.floating)f.life-=step;flush(t);
  const my=g.player,list=[],caught=S.guess&&S.lastT!==S.guessT;S.guess=t>S.lastT+.02;S.guessT=S.lastT;// 刚才在推算、现在收到了新消息

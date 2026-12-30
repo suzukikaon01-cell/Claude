@@ -5,8 +5,8 @@ export {CONFIG_VERSION,RULES};
 export const HZ=60,SNAP=30;
 const num=(v,lim=20000)=>typeof v==='number'&&Number.isFinite(v)?Math.max(-lim,Math.min(lim,v)):0,int=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max?v:-1,CHARGERS=new Set(['anvil','great_sword','claude']);
 
-export function createMatch({mode='SR',difficulty='sovereign',roster=[],seed,now=()=>Date.now(),onWindow}){
- const host=createHost({hz:HZ,seed,now,onWindow}),coder=createEncoder(host),g=host.g,seats=host.start({mode,difficulty,roster,seed}),clients=new Map,errors=new Map;let ended=null;
+export function createMatch({mode='SR',difficulty='sovereign',roster=[],seed,snap=SNAP,now=()=>Date.now(),onWindow}){
+ const host=createHost({hz:HZ,seed,now,onWindow}),coder=createEncoder(host,{snap}),g=host.g,seats=host.start({mode,difficulty,roster,seed}),clients=new Map,errors=new Map;let ended=null;
  for(const s of seats)if(s.human){const h=host.humans.get(s.unitId);h.offsets={};clients.set(s.human,{h,seat:s,view:null,texts:[],undo:'',online:false})}
  const hero=h=>g.units.find(u=>u.id===h.unitId);
  /** 屏幕上拖出来的方向和距离是相对自己英雄的，按服务器上英雄此刻的位置换算 */
@@ -28,7 +28,7 @@ export function createMatch({mode='SR',difficulty='sovereign',roster=[],seed,now
   B(h,[id]){if(typeof id==='string'&&host.window.ItemSystem.get(id))g.buy(id)},S(h,[i,id]){i=int(i,9);if(i>=0&&g.player.items[i]===id)g.confirmSell(i)},U(){g.undoPurchase()},
   t(h,[id]){const u=g.player,t=id==null?null:g.units.find(v=>v.id===id);if(!t){u.manualTarget=null;return}if(g.mechanicsEnv.canTarget(u,t)){u.manualTarget=t;u.target=t}}};
  function input(id,msg){const c=clients.get(id);if(!c||!c.online||ended||!Array.isArray(msg)||!hero(c.h))return false;const f=Object.hasOwn(actions,msg[0])&&actions[msg[0]];if(!f)return false;host.as(c.h,()=>f(c.h,msg.slice(1)));return true}
- function connect(id){const c=clients.get(id);if(!c)return null;if(!c.online){c.online=true;host.toHuman(c.h)}c.view=coder.client();c.undo='';return{unitId:c.seat.unitId,team:c.seat.team,hero:c.seat.hero,mode,snap:SNAP}}
+ function connect(id){const c=clients.get(id);if(!c)return null;if(!c.online){c.online=true;host.toHuman(c.h)}c.view=coder.client();c.undo='';return{unitId:c.seat.unitId,team:c.seat.team,hero:c.seat.hero,mode,snap}}
  function disconnect(id){const c=clients.get(id);if(!c?.online)return;c.online=false;c.view=null;host.toBot(c.h)}
  for(const c of clients.values())host.toBot(c.h);
  g.onEnd=null;

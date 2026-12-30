@@ -14,7 +14,7 @@ const PROTOCOL=1,ROLES=['top','jungle','mid','adc','support'],ROLE={top:'上单'
 const box=(area,key)=>{try{return JSON.parse(area.getItem(key)||'null')}catch{return null}},put=(area,key,v)=>{try{v===null?area.removeItem(key):area.setItem(key,JSON.stringify(v))}catch{}};
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 let id=box(sessionStorage,'riftNetId');if(!id){id=newId();put(sessionStorage,'riftNetId',id)}
-const D=Net.direct;let ws=null,room=null,code=null,want=false,tries=0,timer=0,ping=0,pingAt=0,heard=0,game=null,sentHero=null,edge=0,starting=0;const seen=new Map;// edge：到 Cloudflare 入口的往返；seen：每个人什么时候进的房间
+const D=Net.direct;let ws=null,room=null,code=null,want=false,tries=0,timer=0,ping=0,pingAt=0,heard=0,game=null,sentHero=null,edge=0,starting=0,way='';const seen=new Map;// edge：到 Cloudflare 入口的往返；seen：每个人什么时候进的房间
 
 /* ---------- 样式和骨架 ---------- */
 const css=document.createElement('style');css.textContent=`
@@ -47,7 +47,7 @@ function seat(team,role,i){const p=room.players.find(p=>p.team===team&&p.role===
  return'<div class="net-seat on '+(mine?'me ':'')+(p.online?'':'off')+'">'+face(p.hero)+'<span><b>'+esc(p.name)+(mine?'（你）':'')+'</b><small>'+label+' · '+(p.hero?esc(C.heroes[p.hero]?.name||p.hero):'随机英雄')+'</small><small class="net-link" data-pid="'+p.pid+'">'+linkText(p)+'</small></span><span class="tag">'+(p.online?(p.host?'房主':''):'掉线')+'</span></div>'}
 /** 直连状态。房主看得到每个人的，其他人只看得到自己的 */
 function linkText(p){if(!D?.supported||!p.online||p.host||!(room.host||p.pid===room.you))return'';const s=D.state(p.pid);return s.open?'直连'+(s.rtt?' '+Math.round(s.rtt)+' ms':''):Date.now()-(seen.get(p.pid)||0)<12000?'正在试直连…':'连不上房主，会走服务器'}
-function routeText(){const a=[];if(edge)a.push('你到 Cloudflare 入口'+(room.via?'（'+esc(room.via)+'）':'')+' '+Math.round(edge)+' ms');if(ping)a.push('到房间'+(room.where?'（'+esc(room.where)+'）':'')+' '+Math.round(ping)+' ms');const me=room.players.find(p=>p.pid===room.you);if(me&&!me.host&&D?.supported){const s=D.state(me.pid);if(s.open&&s.rtt)a.push('直连房主 '+Math.round(s.rtt)+' ms')}return a.join(' · ')}
+function routeText(){const a=[];if(edge)a.push('你到 Cloudflare 入口'+(room.via?'（'+esc(room.via)+'）':'')+' '+Math.round(edge)+' ms');if(ping)a.push('到房间'+(room.where?'（'+esc(room.where)+'）':'')+' '+Math.round(ping)+' ms');const me=room.players.find(p=>p.pid===room.you);if(me&&!me.host&&D?.supported){const s=D.state(me.pid);if(s.open&&s.rtt)a.push('直连房主 '+Math.round(s.rtt)+' ms')}return way=a.join(' · ')}
 function refreshLinks(){if(!room||panel.classList.contains('hidden'))return;for(const e of panel.querySelectorAll('.net-link')){const p=room.players.find(p=>p.pid===+e.dataset.pid);if(p)e.textContent=linkText(p)}const r=$('netRoute');if(r)r.textContent=routeText()}
 const lineMode=()=>box(localStorage,'riftNetLine')==='server'?'server':'auto';
 function drawRoom(msg=''){if(!room)return drawHome(msg);const me=room.players.find(p=>p.pid===room.you),playing=room.phase==='playing',scroll=panel.scrollTop,taken=new Set(room.players.filter(p=>p.team===me?.team&&p.pid!==me.pid).map(p=>p.hero)),ranks=C.aiRanks||[];
@@ -112,6 +112,6 @@ function quit(){want=false;clearTimeout(starting);D?.stop();seen.clear();clearTi
 let beat=0;setInterval(()=>{if(!ws)return;if(ws.readyState===1&&game&&performance.now()-beat>10000&&!D?.active){beat=performance.now();ws.send('["k"]')}// 平台每收到一条消息才续上计算时间，挂机时也要发一声
  if(ws.readyState===1&&(game&&!D?.active||performance.now()-pingAt>(room&&!panel.classList.contains('hidden')&&!ping?0:15000))){pingAt=performance.now();ws.send('ping')}if(game&&performance.now()-heard>(D?.active?40000:6000)){const s=ws;ws=null;s.onclose=null;s.close();retry()}},2000);
 window.addEventListener('online',()=>{if(want&&!ws){clearTimeout(timer);connect(code)}});
-Net.lobby={connect,open,say,quit,get room(){return room},get game(){return game},get ping(){return ping},get id(){return id}};
+Net.lobby={connect,open,say,quit,get room(){return room},get game(){return game},get ping(){return ping},get way(){return way},get id(){return id}};
 Net.onReady=()=>{C=window.GAME_CONFIG;if(params.get('online')==='1')open();if(params.get('room'))setTimeout(()=>{open();if(name()&&/^\d{6}$/.test(params.get('room')))connect(params.get('room'))},0)}
 })();
