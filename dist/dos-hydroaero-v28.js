@@ -15,12 +15,12 @@ const k=v=>Math.round(v*.55),ID='hydroaero';
 const DEF={
 hydroaero:{name:'水雷法',title:'唤雨引雷者',role:'远程控制法师',kind:'MAGE',res:'MANA',color:'#4fc3f0',tag:'下雨积水 · 冻住水面或让它带电',magic:true,ranged:true,hit:'magic',
  stats:[575,98,480,25,53,3,21,4,30,1.1,.658,.035,5.5,.55,8,.8,214,0],attack:[525,.1754,1450],
- P:{wet:5,freeze:1,shock:.75,guard:5,slow:.3,slow_duration:1,arcs:3,arc_range:300,arc_ratio:.5,
-  flow:900,reach:1200,puddle:3,pools:3,volt:[35,110],volt_ap:.15,volt_tick:.25,volt_hits:3,volt_time:3,ice:[20,70],ice_ap:.1,ice_tick:.5,ice_slow:.3,ice_time:4.5,ice_hp:.5,ice_freeze:1.25},
- Q:{cooldown:[7,6.5,6,5.5,5],mana:[50,55,60,65,70],range:k(1000),width:k(120),speed:k(2200),damage:[50,70,100,120,140],ap_ratio:.4,slow:.2,slow_duration:1},
- W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[14,13,12,11,10],mana:[70,75,80,85,90],range:k(900),radius:369,delay:.2,duration:5,tick:.5,damage:[20,30,40,50,60],ap_ratio:.1,slow:.2,slow_duration:.75,heal:[40,60,80,100,120],heal_ap:.25,max:2},
- E:{cooldown:[10,9.5,9,8.5,8],mana:[60,65,70,75,80],range:k(850),width:k(60),speed:k(1900),cone:50*Math.PI/180,shards:5,max_hits:3,repeat:.25,damage:[40,60,90,110,130],ap_ratio:.4,slow:.35,slow_duration:1.5},
- R:{cooldown:[100,85,70],mana:100,range:k(1000),radius:k(450),delay:.5,interval:.6,bolts:8,targets:3,damage:[35,60,85],ap_ratio:.15,slow:.2,slow_duration:.8,max:2},
+ P:{wet:5,freeze:1,shock:.75,guard:5,cc_window:12,cc_scales:[1,.65,.4],slow:.3,slow_duration:1,arcs:3,arc_range:300,arc_ratio:.5,
+  flow:900,reach:1200,puddle:3,pools:3,volt:[30,90],volt_ap:.1,volt_tick:.25,volt_hits:3,volt_time:3,ice:[15,55],ice_ap:.1,ice_tick:.5,ice_slow:.3,ice_time:4.5,ice_hp:.5,ice_freeze:1.25},
+ Q:{cooldown:[7,6.5,6,5.5,5],mana:[50,55,60,65,70],range:k(1000),width:k(120),speed:k(2200),damage:[40,60,80,100,110],ap_ratio:.3,slow:.2,slow_duration:1},
+ W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[14,13,12,11,10],mana:[70,75,80,85,90],range:k(900),radius:369,delay:.2,duration:5,tick:.5,damage:[15,25,35,40,50],ap_ratio:.1,slow:.2,slow_duration:.75,heal:[40,60,80,100,120],heal_ap:.25,max:2},
+ E:{cooldown:[10,9.5,9,8.5,8],mana:[60,65,70,75,80],range:k(850),width:k(60),speed:k(1900),cone:50*Math.PI/180,shards:5,max_hits:3,repeat:.25,damage:[30,50,70,90,105],ap_ratio:.3,slow:.35,slow_duration:1.5},
+ R:{cooldown:[100,85,70],mana:100,range:k(1000),radius:k(450),delay:.5,interval:.6,bolts:8,targets:3,damage:[30,50,70],ap_ratio:.1,slow:.2,slow_duration:.8,max:2},
  passive:['潮湿与水面','淋湿的敌人再吃冰会冻住，再吃雷会电晕。水面能被冻住，也能带电。'],
  skills:[['连锁闪电','电','direction',{range:'range',width:'width',windup:.25}],['祈雨','雨','area',{range:'range',radius:'radius',windup:.25}],['冰扇','冰','direction',{range:'range',width:'width',windup:.25}],['闪电风暴','暴','area',{range:'range',radius:'radius',windup:.4}]],dashes:[]}
 };
@@ -56,7 +56,14 @@ window.HydroaeroV28={course,along,onRiver,beyond};
   soak(u,t){if(!alive(t)||!foe(u,t))return;const p=PP().P;core.apply(t,'HYDRO_WET',p.wet,u,{abilityId:'passive',tenacity:false,uniqueKey:'hydro-wet',refresh:true})},
   // 冰冻和电晕共用一份保护时间：保护期内只减速。返回是否真的控住了
   lock(u,t,kind,i,time){const p=PP().P;if(!alive(t))return false;
-   if(!this.guarded(t)){const d=m.control(t,'stun',time??(kind==='ice'?p.freeze:p.shock),u,{abilityId:i,tag:'hydro-'+kind});if(d){core.apply(t,'HYDRO_GUARD',p.guard,u,{abilityId:'passive',tenacity:false,uniqueKey:'hydro-guard'});fx(u,{kind:kind==='ice'?'freeze':'jolt',x:t.x,y:t.y,r:(t.radius||22)+16,life:.5});core.emit(kind==='ice'?'HydroFrozen':'HydroShocked',u,t,{abilityId:i});return true}}
+   if(!this.guarded(t)){
+    // 冰冻、电晕按受控者共用递减。免疫、保护期内减速均不刷新递减窗口。
+    const n=core.statuses(t,'HYDRO_FATIGUE')[0]?.stacks||0,top=p.cc_scales.length-1;
+    const duration=(time??(kind==='ice'?p.freeze:p.shock))*p.cc_scales[Math.min(n,top)];
+    const d=m.control(t,'stun',duration,u,{abilityId:i,tag:'hydro-'+kind});
+    if(d){
+     core.apply(t,'HYDRO_FATIGUE',p.cc_window,u,{tenacity:false,uniqueKey:'hydro-fatigue',stacks:Math.min(n+1,top),dispelCategory:'none'});
+     core.apply(t,'HYDRO_GUARD',p.guard,u,{abilityId:'passive',tenacity:false,uniqueKey:'hydro-guard'});fx(u,{kind:kind==='ice'?'freeze':'jolt',x:t.x,y:t.y,r:(t.radius||22)+16,life:.5});core.emit(kind==='ice'?'HydroFrozen':'HydroShocked',u,t,{abilityId:i});return true}}
    m.slow(t,p.slow,p.slow_duration,u);return false},
   // ───── 身上带电 / 带霜 ─────
   mark(u,t,kind,time){const key='hydro-mark:'+u.id;core.remove(t,s=>s.uniqueKey===key,'refresh');if(!core.apply(t,'HYDRO_MARK',time,u,{abilityId:'passive',tenacity:false,uniqueKey:key,tag:kind}))return;let set=tagged.get(u);if(!set)tagged.set(u,set=new Set);set.add(t)},

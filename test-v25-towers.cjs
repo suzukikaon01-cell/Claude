@@ -20,7 +20,7 @@ function fixture(mode='SR'){
  for(const t of enemy.filter(t=>t.type==='tower')){
    assert.equal(t.hp,[9000,5000,4750,3500][t.tier]);
    assert.equal(t.armor,60);assert.equal(t.mr,60);assert.equal(t.range,750);
-   assert.equal(t.hasPlates,t.tier<3);
+   assert.equal(t.hasPlates,true);
  }
  for(const t of [inhib,nexus,...guards,tower(2),tower(1)]){hit(t);assert.equal(t.hp,t.maxHp)}
  const outer=tower(0);Object.assign(player,{x:outer.x-300,y:outer.y});
@@ -62,8 +62,8 @@ function fixture(mode='SR'){
 }
 {
  const {a,h,tower,hit,inhib,nexus}=fixture('ARAM');
- for(let i=0;i<4;i++){let t=tower(i,0);assert.equal(t.maxHp,[2550,5150,3050,3050][i]);assert(!t.hasPlates);assert.equal(t.range,750)}
- hit(tower(0,0));hit(tower(1,0));hit(tower(2,0));assert.equal(tower(2,0).hp,3050);
+ for(let i=0;i<4;i++){let t=tower(i,0);assert.equal(t.maxHp,[4000,6500,4200,4200][i]);assert(t.hasPlates);assert.equal(t.armor,75);assert.equal(t.mr,75);assert.equal(t.range,750)}
+ hit(tower(0,0));hit(tower(1,0));hit(tower(2,0));assert.equal(tower(2,0).hp,4200);
  hit(inhib);hit(tower(2,0));hit(tower(3,0));hit(nexus,100);assert.equal(nexus.hp,5400);
  for(let b of h.C.map.bushes){
    assert.equal(a.brushAt(b),b.id);

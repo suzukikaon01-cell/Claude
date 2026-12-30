@@ -34,6 +34,8 @@ for base, dirs, files in os.walk(src):
         shutil.copy2(os.path.join(base, f), os.path.join(out, r))
 
 body = open(os.path.join(src, 'index.html'), encoding='utf-8').read()
+# V39 本地入口也声明编码。发布模板已有这一行，避免输出两个声明。
+body = body.removeprefix('<meta charset="utf-8">\n')
 head = '''<!doctype html>
 <html lang="zh-CN" data-portraits="vector">
 <head>

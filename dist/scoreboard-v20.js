@@ -184,6 +184,10 @@ function render(){
  const mid='<div class="sp-vs">'+teams[0].score+'<div class="sp-mid">'+mmss(Math.floor(d.time))+'<small>'+(diff>0?'领先 ':diff<0?'落后 ':'经济持平')+(diff?kfmt(Math.abs(diff)):'')+'</small></div>'+teams[1].score+'</div>';
  const body='<div class="sp-body">'+teams.map(t=>'<div class="sp-col '+t.side+'">'+t.rows+'</div>').join('')+'</div>';
  const hints=['经济含装备价值和余额','输出仅计对英雄伤害','点符文图标看说明','推塔包含水晶和抑制器'];
+ if(window.GameModes?.isARAM()&&d.player){
+  const pct=k=>{const v=Math.round(100*(GameModes.balance(d.player,k)-1));return (v>0?'+':'')+v+'%'};
+  hints[0]='自身输出 '+pct('damage_dealt_multiplier')+' · 承伤 '+pct('damage_taken_multiplier')
+ }
  const foot='<div class="sp-foot">'+camps.filter(c=>['void','dragon','colossus'].includes(c.kind)).map(c=>objective(d,c)).join('')+'<span class="sp-guide">'+hints[tab]+'</span></div>';
  const old=panel.querySelector('.sp-body')?.scrollTop||0;
  panel.innerHTML='<div class="sp-card">'+head+mid+body+foot+inspect(d,heroes)+'</div>';

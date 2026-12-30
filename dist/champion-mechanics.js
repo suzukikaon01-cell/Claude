@@ -80,7 +80,7 @@ window.createChampionMechanics=function(env){
   if(type!=='true'&&target.type==='tower'){
     if(source?.type==='hero'&&isMelee(source))amount*=1+C.tower.meleeBonus;
     if(target.fortifiedUntil>now())amount*=.65;
-    if(target.hasPlates&&target.tier===0&&target.lane!==2&&now()<C.siegeRules.fortificationSeconds)amount*=1-C.siegeRules.fortificationReduction;
+    if(!window.GameModes?.isARAM()&&target.hasPlates&&target.tier===0&&target.lane!==2&&now()<C.siegeRules.fortificationSeconds)amount*=1-C.siegeRules.fortificationReduction;
   }
   if(source?.type==='minion'&&!source.summoned&&['tower','inhibitor','nexus'].includes(target.type))amount*=source.siege?C.tower.siegeMultiplier:C.tower.minionMultiplier;
   if(source?.colossusBuffUntil>now()&&['tower','inhibitor','nexus'].includes(target.type))amount*=1.25;if(!api.temporal.validateDamage(target,amount,source,type,meta,'input'))return false;

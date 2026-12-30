@@ -9,17 +9,35 @@ const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const n0=v=>Math.round(v).toLocaleString();
 let core=null,taken=[],dealt=[],recap=null,offs=[];
 const P=()=>window.RiftArena?.panel?.();
+// 模拟器在新对局复用 core 和单位编号，联机则逐帧更新可见列表。以本局玩家对象划分记录。
+let owner,identity,session,seenTime=-Infinity;
+function scope(){
+ const d=P(),p=d?.player,t=d?.time??0;
+ if(owner!==p||identity!==p?.hero||session!==d?.core||t<seenTime-1e-5){
+  owner=p;identity=p?.hero;session=d?.core;taken=[];dealt=[];recap=null;
+  btn.classList.add('hidden');close();panel.innerHTML='';
+ }
+ seenTime=t;return d
+}
+function lookup(d,id){
+ // 联机事件可能早于界面单位列表刷新，不能拿上一次本地对局的同号英雄代替。
+ return window.RiftNet?.active?window.RiftNet.recapUnit?.(id):d.units.find(u=>u.id===id)
+}
 function unitLabel(d,u){if(!u)return{name:'未知来源',kind:'other'};if(u.type==='hero')return{name:(d.heroes[u.hero]?.name||u.hero),kind:'hero',hero:u.hero,team:u.team};if(u.type==='tower')return{name:'防御塔',kind:'tower'};if(u.type==='nexus')return{name:'水晶枢纽',kind:'tower'};if(u.type==='minion')return{name:u.superMinion?'超级兵':'小兵',kind:'minion'};if(u.type==='monster')return{name:u.name||'野怪',kind:'monster'};return{name:u.name||u.type,kind:'other'}}
 function skillName(d,src,e){if(e.itemId){let it=d.items(e.itemId);return (it?.name||e.itemId)+'（装备）'}if(e.runeProc)return '符文';let a=e.abilityId;if(typeof a==='string'&&a.startsWith('summoner'))return (d.summoners[a.split(':')[1]]?.name||'召唤师技能');if(e.basic||e.sourceType==='BASIC_ATTACK')return e.critical?'普攻（暴击）':'普攻';if(Number.isInteger(a)&&src?.skills?.[a])return src.skills[a].key+' '+src.skills[a].name;if(e.sourceType==='DAMAGE_OVER_TIME'||e.dot)return '持续伤害';return src?.type==='hero'?'技能':'攻击'}
-function record(e){let d=P();if(!d?.player)return;let me=d.player;if(e.targetId!==me.id&&e.sourceId!==me.id)return;let amount=(e.amount||0)+(e.absorbed||0);if(!(amount>0))return;
- let src=d.units.find(u=>u.id===e.sourceId),tgt=d.units.find(u=>u.id===e.targetId);
+function record(e){let d=scope();if(!d?.player)return;let me=d.player;if(e.targetId!==me.id&&e.sourceId!==me.id)return;let amount=(e.amount||0)+(e.absorbed||0);if(!(amount>0))return;
+ let src=lookup(d,e.sourceId),tgt=lookup(d,e.targetId);
  let row={at:e.time??d.time,amount,hp:e.amount||0,shield:e.absorbed||0,type:COLOR[e.damageType]?e.damageType:'physical',skill:skillName(d,src,e),src:unitLabel(d,src),tgt:unitLabel(d,tgt),srcId:e.sourceId,tgtId:e.targetId};
  if(e.targetId===me.id&&e.sourceId!==me.id)taken.push(row);if(e.sourceId===me.id&&e.targetId!==me.id)dealt.push(row);
  let cut=row.at-WINDOW-2;if(taken.length>400||taken[0]?.at<cut)taken=taken.filter(r=>r.at>=cut);if(dealt.length>400||dealt[0]?.at<cut)dealt=dealt.filter(r=>r.at>=cut)}
-function onKilled(e){let d=P();if(!d?.player||e.targetId!==d.player.id)return;let at=e.time??d.time,from=at-WINDOW,tk=taken.filter(r=>r.at>=from),dl=dealt.filter(r=>r.at>=from);
- let killer=d.units.find(u=>u.id===e.sourceId),last=[...tk].reverse().find(r=>r.srcId===e.sourceId)||tk.at(-1);
+function onKilled(e){let d=scope();if(!d?.player||e.targetId!==d.player.id)return;let at=e.time??d.time,from=at-WINDOW;
+ // 训练中换掉的英雄也不能出现在新阵亡记录里。小兵等会在死亡后移除，仍按当时记录保留。
+ const inWindow=r=>r.at>=from&&r.at<=at+1e-6;
+ const present=(label,id)=>label.kind!=='hero'||lookup(d,id)?.hero===label.hero;
+ const tk=taken.filter(r=>inWindow(r)&&present(r.src,r.srcId)),dl=dealt.filter(r=>inWindow(r)&&present(r.tgt,r.tgtId));
+ let killer=lookup(d,e.sourceId),last=[...tk].reverse().find(r=>r.srcId===e.sourceId)||tk.at(-1);
  recap={at,killer:unitLabel(d,killer),killerHero:killer?.hero,blow:last?{skill:last.skill,amount:last.amount,type:last.type}:null,taken:tk,dealt:dl};btn.classList.remove('hidden')}
-function attach(){let d=P();if(!d?.core||d.core===core)return;offs.forEach(f=>f?.());core=d.core;taken=[];dealt=[];offs=[core.on('DamageApplied',record),core.on('TemporalDamageAmplified',e=>record({...e,absorbed:0,temporalBonus:true})),core.on('UnitKilled',onKilled)]}
+function attach(){let d=scope();if(!d?.core||d.core===core)return;offs.forEach(f=>f?.());core=d.core;taken=[];dealt=[];offs=[core.on('DamageApplied',record),core.on('TemporalDamageAmplified',e=>record({...e,absorbed:0,temporalBonus:true})),core.on('UnitKilled',onKilled),core.on('UnitRespawned',e=>{if(e.targetId===scope()?.player?.id){taken=[];dealt=[];btn.classList.add('hidden')}})]}
 setInterval(attach,500);
 function group(rows,keyOf){let m=new Map;for(let r of rows){let k=keyOf(r),g=m.get(k)||{key:k,total:0,rows:new Map,by:{physical:0,magic:0,true:0},sample:r};g.total+=r.amount;g.by[r.type]+=r.amount;let s=g.rows.get(r.skill+'|'+r.type)||{skill:r.skill,type:r.type,hits:0,total:0};s.hits++;s.total+=r.amount;g.rows.set(r.skill+'|'+r.type,s);m.set(k,g)}return [...m.values()].sort((a,b)=>b.total-a.total)}
 function typeBar(by,total){if(!(total>0))return '';return '<div class="dr-bar">'+['physical','magic','true'].filter(t=>by[t]>0).map(t=>'<span style="width:'+(by[t]/total*100).toFixed(1)+'%;background:'+COLOR[t]+'" title="'+TYPE[t]+' '+n0(by[t])+'"></span>').join('')+'</div><div class="dr-legend">'+['physical','magic','true'].filter(t=>by[t]>0).map(t=>'<span style="color:'+COLOR[t]+'">'+TYPE[t]+' '+n0(by[t])+'（'+(by[t]/total*100).toFixed(0)+'%）</span>').join('')+'</div>'}
@@ -31,7 +49,7 @@ function render(){if(!recap){panel.innerHTML='';return}let r=recap,d=P(),tTot=r.
   +section('受到的伤害',r.taken,x=>x.srcId,x=>x.src.name+(x.src.kind==='hero'?'':''),tTot)
   +section('你造成的伤害',r.dealt,x=>x.tgtId,x=>'→ '+x.tgt.name,dTot)+'</div>';
  panel.querySelector('.dr-close').onclick=close}
-function open(){if(!recap)return;render();panel.classList.remove('hidden')}
+function open(){scope();if(!recap)return;render();panel.classList.remove('hidden')}
 function close(){panel.classList.add('hidden')}
 const css=`#deathRecap{position:absolute;inset:0;z-index:13;display:flex;align-items:flex-start;justify-content:center;padding:10px;background:#050b12b8;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}#deathRecap.hidden{display:none}
 .dr-card{margin:auto;width:min(720px,100%);background:linear-gradient(180deg,#1a1216f5,#0c0f15f7);border:1px solid #ff6b6b66;border-top:2px solid #ff6b6baa;border-radius:8px;color:#dfe8ee;font-size:13px;box-shadow:0 18px 60px #000a}
@@ -48,6 +66,7 @@ const panel=doc.createElement('div');panel.id='deathRecap';panel.className='hidd
 const btn=doc.createElement('button');btn.id='recapBtn';btn.className='hidden';btn.textContent='查看死亡回放';host.appendChild(btn);
 btn.addEventListener('click',open);panel.addEventListener('click',e=>{if(e.target===panel)close()});
 // 复活后隐藏按钮（回放保留，可在下次阵亡前从战绩面板以外再次打开时使用 window.DeathRecapV20.open）
-setInterval(()=>{let d=P();if(d?.player&&!(d.player.death>0))btn.classList.add('hidden')},500);
-window.DeathRecapV20={open,close,last:()=>recap,_record:record,_killed:onKilled,_attach:attach};
+setInterval(()=>{let d=scope();if(d?.player&&!(d.player.death>0))btn.classList.add('hidden')},500);
+window.DeathRecapV20={open,close,last:()=>{scope();return recap},_record:record,_killed:onKilled,_attach:attach};
+attach();
 })();
