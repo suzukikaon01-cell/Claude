@@ -1,7 +1,7 @@
 /* 对局记录：画面出错、画面停顿、收不到数据，都记在这里，打完可以一键复制发回来。单机和联机都用。
  * 只记英雄名、报错位置和时间，不记玩家名字、房间号和网络地址。不发到任何地方，只有玩家自己点复制才会带走。 */
 (()=>{'use strict';
-const now=()=>performance.now(),errs=new Map,stalls=[],secs=[];let last=0,cur=null,began=now(),bad=0;const KEEP=60,SLOW=100;
+const now=()=>performance.now(),errs=new Map,stalls=[],secs=[],reacts=[];let last=0,cur=null,began=now(),bad=0;const KEEP=60,SLOW=100;
 const game=()=>window.RiftNet?.game?.(),sess=()=>window.RiftNet?.session?.(),clock=()=>{const t=game()?.time||0;return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+Math.floor(t%1*10)};
 const where=e=>String(e?.stack||'').split('\n').filter(s=>/\.js/.test(s)).slice(0,4).map(s=>s.trim().replace(/https?:\/\/[^\s)]*\//g,'').replace(/\?v=[\w.]+/g,'')).join(' < ');
 /** 记一次出错。同一处只留一条，记次数。what：哪一段；u：正在画的单位 */
@@ -10,8 +10,10 @@ function error(what,e,u){bad++;const text=String(e?.message||e),key=what+'|'+(u?
 function frame(stamp,up,dr){const S=sess(),g=game();if(!g||g.state!=='playing'){last=0;return}const t=now();
  if(!cur||t-cur.t0>=1000){if(cur){secs.push(cur);if(secs.length>1200)secs.shift()}cur={t0:t,n:0,gap:0,up:0,dr:0,top:0,hold:0,twin:0,gaps:[0,0,0,0,0],bad:0,slow:0}}
  cur.n++;cur.up+=up;cur.dr+=dr;cur.top=Math.max(cur.top,up+dr);cur.bad+=bad;bad=0;
- if(last){const d=stamp-last;cur.gap=Math.max(cur.gap,d);if(d<4)cur.twin++;cur.gaps[d<10?0:d<14?1:d<20?2:d<30?3:4]++;if(d>=SLOW&&!document.hidden)stall('本机掉帧',d)}last=stamp;
+ cur.rtt=window.RiftNet?.active?(window.RiftNet.rtt||0)*1000:0;if(last){const d=stamp-last;cur.gap=Math.max(cur.gap,d);if(d<4)cur.twin++;cur.gaps[d<10?0:d<14?1:d<20?2:d<30?3:4]++;if(d>=SLOW&&!document.hidden)stall('本机掉帧',d)}last=stamp;
  if(S?.started&&S.lastAt){const quiet=t-S.lastAt*1000;cur.hold=Math.max(cur.hold,quiet);if(quiet>250){if(!frame.wait)frame.wait={from:S.lastAt*1000};}else if(frame.wait){const D=window.RiftNet.direct;stall(!D?.active?'服务器没有画面':D.hosting?'本机对局线程停住':'房主没有画面',S.lastAt*1000-frame.wait.from);frame.wait=null}}}
+/** 按下技能到画面有反应隔了多少毫秒 */
+function react(ms){reacts.push(ms);if(reacts.length>300)reacts.shift()}
 function stall(kind,ms){stalls.push({at:clock(),kind,ms:Math.round(ms)});if(stalls.length>KEEP)stalls.shift()}
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden&&game()?.state==='playing')stall('切到后台',0)});
 const diag=()=>{try{return JSON.parse(document.querySelector('canvas[data-diagnostics]')?.dataset.diagnostics||'{}')}catch{return{}}};
@@ -24,6 +26,8 @@ function text(){const g=game(),D=window.RiftNet?.direct,S=sess(),d=diag(),line=!
   '帧数 中位 '+pick('n',.5)+'，最低 5% 的秒 '+pick('n',.05)+'；每帧推进 '+pick('up',.5)+' ms，绘制 '+pick('dr',.5)+' ms，最忙的帧 '+pick('top',.99)+' ms',
   '相邻两帧的间隔（毫秒） '+['<10','10-14','14-20','20-30','>30'].map((k,i)=>k+'：'+secs.reduce((n,s)=>n+s.gaps[i],0)).join('，'),
   '挨在一起的两帧 '+sum('twin')+' 次；最久没收到画面 '+Math.round(Math.max(0,...secs.map(s=>s.hold)))+' ms；出错的帧里共跳过 '+sum('bad')+' 处'];
+{const at=(a,p)=>{a=[...a].sort((x,y)=>x-y);return Math.round(a[Math.floor((a.length-1)*p)])},net=secs.map(s=>s.rtt).filter(x=>x>0),way=window.RiftNet?.lobby?.way;
+  if(reacts.length)out.push('按技能到有反应 中位 '+at(reacts,.5)+' ms，慢的 5% '+at(reacts,.95)+' ms（'+reacts.length+' 次）');if(net.length)out.push('网络来回 中位 '+at(net,.5)+' ms，慢的 5% '+at(net,.95)+' ms');if(way)out.push('建房时 '+way)}
  if(D?.hosting)out.push('房主计算 每秒 '+Math.round(D.cost)+' ms，最慢一步 '+Math.round(D.worst)+' ms');
  if(d.draw)out.push('画面 倍率 '+d.draw.pixelRatio+'，模型 '+d.draw.models+'，绘制次数 '+d.draw.calls);
  out.push('停顿 '+(stalls.length?Object.entries(by).map(([k,a])=>k+' '+a.length+' 次').join('，'):'没有'));for(const s of stalls.slice(-25))out.push('  '+s.at+' '+s.kind+(s.ms?' '+s.ms+' ms':''));
@@ -32,10 +36,10 @@ function text(){const g=game(),D=window.RiftNet?.direct,S=sess(),d=diag(),line=!
 async function copy(){const s=text();try{await navigator.clipboard.writeText(s);return true}catch{}
  // 有的浏览器不给用剪贴板：弹出文字框让人自己选
  const box=document.createElement('div');box.className='overlay';box.style.zIndex=60;box.innerHTML='<section class="panel small-panel"><p>长按下面的文字，全选后复制</p><textarea readonly style="width:100%;height:40vh;font:11px ui-monospace,monospace"></textarea><button class="primary">关闭</button></section>';const a=box.querySelector('textarea');a.value=s;box.querySelector('button').onclick=()=>box.remove();(document.getElementById('arena')||document.body).appendChild(box);a.focus();a.select();return false}
-function reset(){errs.clear();stalls.length=secs.length=0;cur=null;last=0;bad=0;frame.wait=null}
+function reset(){errs.clear();stalls.length=secs.length=reacts.length=0;cur=null;last=0;bad=0;frame.wait=null}
 window.addEventListener('error',e=>{if(e.error)error('页面',e.error)});
 window.addEventListener('unhandledrejection',e=>{if(e.reason instanceof Error)error('页面',e.reason)});
-window.RiftReport={error,frame,stall,text,copy,reset,get errors(){return [...errs.values()]},get stalls(){return stalls},get seconds(){return secs}};
+window.RiftReport={error,frame,stall,react,text,copy,reset,get errors(){return [...errs.values()]},get stalls(){return stalls},get seconds(){return secs}};
 // 复制按钮：暂停菜单、结算页
 function button(){const b=document.createElement('button');b.type='button';b.textContent='复制对局记录';b.className='rift-report';b.onclick=async e=>{e.stopPropagation();const ok=await copy();if(ok){b.textContent='已复制，可以粘贴发出去';setTimeout(()=>{b.textContent='复制对局记录'},2500)}};return b}
 window.RiftReport.button=button;const place=()=>{for(const id of ['pause','result'])document.querySelector('#'+id+' .panel')?.appendChild(button())};

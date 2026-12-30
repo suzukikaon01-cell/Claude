@@ -32,7 +32,8 @@ const PAIR={'#58c1ed':'#ee737d','#75c4ff':'#ff727e','#8ad4ff':'#ff8a8a','敌方'
 export const mirror=text=>text.replace(PAIRS,m=>PAIR[m]);
 const both=text=>[text,mirror(text)];
 
-export function createEncoder(host){
+/** snap：每秒发几次。下面“隔几次”的都按每秒 30 次写，发得更勤时跟着放大，细看和远处的频率不变 */
+export function createEncoder(host,{snap=30}={}){const PER=Math.max(1,Math.round(snap/30)),FAR=FAR_EVERY*PER;
  const g=host.g,table=new Map,shotTable=new Map,names=new Map,nameList=[];let seq=0,events=[],shotId=0,lastAreas='',areasAt=0,lastMode='',modeAt=0,lastCamps='',campsAt=0,lastStops='[]',stopsAt=0,lastItem='{"blessings":[],"bolts":[]}',itemAt=0,lastKills='',killsAt=0,live=new Map;
  const nameId=k=>{let i=names.get(k);if(i===undefined){i=nameList.length;names.set(k,i);nameList.push(k)}return i};
  for(const type of EVENTS)g.mechanics.core.on(type,e=>{if((type==='HealingApplied'||type==='ShieldApplied')&&!e.itemId&&!e.runeKey)return;if(events.length<600)events.push(e)});
@@ -70,13 +71,13 @@ export function createEncoder(host){
      set(t,k+'/'+s,typeof x==='number'&&(k==='roleQuest'||s==='energy')?String(Math.floor(x)):enc(x,2),k)}continue}
    set(t,k,enc(v,1))}
   // 每隔几次检查一遍：游戏里已经删掉的字段，也通知玩家端删掉
-  if(!light&&(seq+salt(u.id))%6===0)for(const [k,f]of t.fields)if(f.v!=='{"$":0}'){const own=k==='v22look'||(f.group===k?k in u:!!u[f.group]&&typeof u[f.group]==='object'&&k.slice(f.group.length+1)in u[f.group]);if(!own){f.v='{"$":0}';f.num=undefined;f.raw=undefined;f.n=seq;t.last=seq;if(f.pub)t.lastPub=seq}}}
+  if(!light&&(seq+salt(u.id))%(6*PER)===0)for(const [k,f]of t.fields)if(f.v!=='{"$":0}'){const own=k==='v22look'||(f.group===k?k in u:!!u[f.group]&&typeof u[f.group]==='object'&&k.slice(f.group.length+1)in u[f.group]);if(!own){f.v='{"$":0}';f.num=undefined;f.raw=undefined;f.n=seq;t.last=seq;if(f.pub)t.lastPub=seq}}}
  // eyes：在线真人的英雄。离他们都远的小兵和野怪隔几次才细看一遍（反正也隔几次才发），附近但没有动静的隔两次
  function capture(hz,eyes){// 每次快照只扫一遍世界，所有玩家共用
   seq++;const time=g.time,units=g.units;live=new Map;for(const u of units)live.set(u.id,u);
   for(const u of units){let t=table.get(u.id),due=true;if(!t)table.set(u.id,t={fields:new Map,last:0,lastPub:0,lastMotion:0,motion:null,vis:[false,false],hp:0,act:null});
-   else if(eyes){const slot=seq+salt(u.id);t.far=!eyes.some(e=>e&&(e.x-u.x)**2+(e.y-u.y)**2<WATCH*WATCH);if(u.type==='hero')due=!t.far||slot%FAR_EVERY===0;else due=t.far?slot%FAR_EVERY===0:slot%3===0||u.hp!==t.hp||u.pendingAttack!==t.act}t.due=due;if(due&&u.type!=='hero'){t.hp=u.hp;t.act=u.pendingAttack}let light=false;if(due&&u.type==='hero'&&t.fields.size&&!t.far){const act=u.pendingCast||u.pendingAttack||null,zoom=!!u.cassidyState?.dead,busy=zoom!==t.zoom||act!==t.act||Math.abs(u.hp-t.hp)>1||t.cds!==u.cd?.reduce((n,v)=>n+(v>0),0);// 取消锁定会立即改变镜头缩放，不能因英雄 ID 奇偶延后一帧。
-    light=!busy&&(seq+salt(u.id))%2===1;t.zoom=zoom;t.act=act;t.hp=u.hp;t.cds=u.cd?.reduce((n,v)=>n+(v>0),0)}if(due||!t.far||u.type==='hero')scan(u,t,time,hz,!due,light);
+   else if(eyes){const slot=seq+salt(u.id);t.far=!eyes.some(e=>e&&(e.x-u.x)**2+(e.y-u.y)**2<WATCH*WATCH);if(u.type==='hero')due=!t.far||slot%FAR===0;else due=t.far?slot%FAR===0:slot%(3*PER)===0||u.hp!==t.hp||u.pendingAttack!==t.act}t.due=due;if(due&&u.type!=='hero'){t.hp=u.hp;t.act=u.pendingAttack}let light=false;if(due&&u.type==='hero'&&t.fields.size&&!t.far){const act=u.pendingCast||u.pendingAttack||null,zoom=!!u.cassidyState?.dead,busy=zoom!==t.zoom||act!==t.act||Math.abs(u.hp-t.hp)>1||t.cds!==u.cd?.reduce((n,v)=>n+(v>0),0);// 取消锁定会立即改变镜头缩放，不能因英雄 ID 奇偶延后一帧。
+    light=!busy&&(seq+salt(u.id))%(2*PER)!==0;t.zoom=zoom;t.act=act;t.hp=u.hp;t.cds=u.cd?.reduce((n,v)=>n+(v>0),0)}if(due||!t.far||u.type==='hero')scan(u,t,time,hz,!due,light);
    // 公共战绩按秒独立于视野、距离和轻量帧更新，只允许七个汇总数值通过。
    if(u.matchStats&&u.type==='hero'&&!u.clone&&!u.isClone&&!u.spiritOwner&&!u.dvaBomb&&!u.tentacle&&!u.summoned&&(t.scoreAt!==Math.floor(time)||g.state==='ended')){
     t.scoreAt=Math.floor(time);
@@ -94,7 +95,7 @@ export function createEncoder(host){
   for(const f of g.floating)if(!f._sent){f._sent=true;const {_sent,goldOwner,goldAmount,createdAt,...o}=f;newFloat.push({x:f.x,y:f.y,own:goldOwner,text:both(enc(o,1))})}
   const areas=enc(g.mechanics.areas().map(a=>({kind:a.kind,x:a.x,y:a.y,radius:a.radius,startAt:a.startAt,activateAt:a.activateAt,until:a.until,source:a.source})),1);if(areas!==lastAreas){lastAreas=areas;areasAt=seq}
   const ms=g.modeRuntime.exportState(),mode=g.selectedMode==='ARAM'?enc({relics:ms.relics,walls:ms.walls.filter(w=>w.kind==='rubble')},1):'null';if(mode!==lastMode){lastMode=mode;modeAt=seq}
-  if(seq%10===1){const camps=enc((g.jungle?.camps?.()||[]).map(c=>({x:c.x,y:c.y,kind:c.kind,phase:c.phase,campId:c.campId,campTerrainType:c.campTerrainType,alive:c.alive,nextSpawn:c.nextSpawn})),1);if(camps!==lastCamps){lastCamps=camps;campsAt=seq}}
+  if(seq%(10*PER)===1){const camps=enc((g.jungle?.camps?.()||[]).map(c=>({x:c.x,y:c.y,kind:c.kind,phase:c.phase,campId:c.campId,campTerrainType:c.campTerrainType,alive:c.alive,nextSpawn:c.nextSpawn})),1);if(camps!==lastCamps){lastCamps=camps;campsAt=seq}}
   const stops=enc((g.mechanics.temporal?.stops?.()||[]).map(({ledgers,event,frozenUnits,...o})=>({...o,ledgers:new Map([...ledgers||[]].map(([k,l])=>[k,{target:l.target,totalPendingHPDamage:Math.round(l.totalPendingHPDamage||0),totalAppliedHealing:Math.round(l.totalAppliedHealing||0)}]))})),1);if(stops!==lastStops){lastStops=stops;stopsAt=seq}
   const net=g.itemEffects?.netFx,item=enc(net?{blessings:net.blessings.map(b=>({x:b.x,y:b.y,start:b.start,at:b.at,p:{radius:b.p.radius}})),bolts:net.bolts}:{},1);if(item!==lastItem){lastItem=item;itemAt=seq}
   const kills=JSON.stringify(g.kills);if(kills!==lastKills){lastKills=kills;killsAt=seq}
@@ -109,7 +110,7 @@ export function createEncoder(host){
   for(const u of frame.units){const t=table.get(u.id);let k=c.known.get(u.id);const seen=frame.vis[team].has(u.id);
    const solid=SOLID.has(u.type);if(!seen&&!solid){if(k?.vis){k.vis=false;hide.push(J(u.id))}if(u.type==='hero'&&!u.clone&&!u.spiritOwner){if(!k)c.known.set(u.id,k={v:0,p:0,m:0,vis:false});if(t.lastPub>k.p){let s='';for(const f of t.fields.values())if(f.pub&&f.n>k.p)s+=','+f.id+','+f.v;if(s)U.push('['+J(u.id)+s+']');k.p=frame.seq}}continue}
    const first=!k;if(first)c.known.set(u.id,k={v:0,p:0,m:0,vis:false});const appear=seen&&!k.vis;if(appear){k.vis=true;show.push(J(u.id))}else if(!seen&&k.vis){k.vis=false;hide.push(J(u.id))}
-   if(!appear&&!first&&u.type!=="hero"&&!near(u)&&(frame.seq+salt(u.id))%FAR_EVERY)continue;
+   if(!appear&&!first&&u.type!=="hero"&&!near(u)&&(frame.seq+salt(u.id))%FAR)continue;
    if(t.last>k.v){let s='';for(const f of t.fields.values())if(f.n>k.v&&(!f.priv||u.id===unitId))s+=','+f.id+','+f.v;if(s)U.push('['+J(u.id)+s+']');k.v=k.p=frame.seq}
    if(t.lastMotion>k.m||appear||!k.m){M.push(t.motion.s);if(t.motion.n!==frame.seq)M[M.length-1]=motionAt(t.motion,frame.time,u.id);k.m=frame.seq}}
   for(const id of c.known.keys())if(!live.has(id)){gone.push(J(id));c.known.delete(id)}
