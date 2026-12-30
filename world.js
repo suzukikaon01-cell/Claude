@@ -25,16 +25,24 @@
  };
  // 单挑训练场的塔只缩短射程，其余和峡谷外塔相同
  C.duelTowers={...C.riftTowers,tower:{...C.riftTowers.tower,range:550}};
- // 冰桥五人对五人，血量按基础值加五份敌方英雄系数。
+ // 冰桥各塔单独加固，镀层沿用峡谷，不继承峡谷外塔的晶化和开局减伤。
  if(C.aram)C.aram.tower_range_multiplier=1;
  C.aramTowers={
-   tower:{...common,hp:2550,attack:185},
+   tower:{...common,hp:4000,attack:185,armor:75,mr:75},
    towerTiers:[
-     {name:'桥头外塔',hp:1300+5*250,attack:185,maxAttack:293,peak:540,armor:60,mr:60,teamGold:150,teamXp:30},
-     {name:'高地塔',hp:3900+5*250,attack:205,maxAttack:385,peak:540,armor:63,mr:63,teamGold:150,teamXp:70},
-     {name:'水晶守卫塔',hp:1800+5*250,attack:195,maxAttack:375,peak:540,armor:60,mr:60,teamGold:150,teamXp:120}
-   ],plateThresholds:[],plateGold:0,towerKillGold:0,outerTowerBonus:0
+     {name:'桥头外塔',hp:4000,attack:185,maxAttack:293,peak:540,armor:75,mr:75,lateResist:60,teamGold:150,teamXp:30},
+     {name:'高地塔',hp:6500,attack:205,maxAttack:385,peak:540,armor:75,mr:75,teamGold:150,teamXp:70},
+     {name:'水晶守卫塔',hp:4200,attack:195,maxAttack:375,peak:540,armor:75,mr:75,teamGold:150,teamXp:120}
+   ],plateThresholds:[...C.riftTowers.plateThresholds],plateGold:C.riftTowers.plateGold,towerKillGold:0,outerTowerBonus:0
  };
+ // 用实际塔射程和最偏的守卫塔算桥面，给英雄碰撞半径留出通行余量。
+ if(C.aram){
+  const a=C.aram,cy=a.bridge_center_y;
+  const reach=Math.max(...a.tower_positions.flat().map(t=>Math.abs(t.y-cy)+C.aramTowers.tower.range));
+  const width=2*Math.ceil((reach+80)/50)*50;
+  for(const q of [...a.relic_positions,...a.portal_positions])q.y=cy+(q.y-cy)*width/a.bridge_width;
+  a.bridge_width=width;
+ }
  Object.assign(C,C.riftTowers);
  // V26 峡谷重排：以下坐标单位都是码（地图 15000×15000，左上角为原点），布局对照端游峡谷量取，轮廓自行绘制。
  // 只写蓝方一半，红方由中心旋转 180° 得到。G 把码换成 2400 网格。

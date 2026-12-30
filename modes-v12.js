@@ -1,6 +1,18 @@
 /* Independent ARAM geometry, selection and life rules. No champion range scaling. */
 (()=>{'use strict';
  const C=GAME_CONFIG,copy=o=>JSON.parse(JSON.stringify(o));let srMap=C.map,selection=null;
+ C.heroKillExperience=35;C.heroAssistExperience=20;
+ C.xpCatchup={grace:.5,perLevel:.10,cap:.30};
+ // 在扩展英雄也完成注册后统一应用，保留已有的更大幅度修正，不重复相乘。
+ const table=window.ARAM_HERO_BALANCE||{};
+ for(const [id,b] of Object.entries(table)){
+  if(!C.heroes[id])continue;
+  const a=(C.heroParams[id]??={}).ARAM??={},ranged=b.type==='ranged';
+  const dealt=b.damage_dealt_multiplier??1,taken=b.damage_taken_multiplier??1;
+  b.damage_dealt_multiplier=ranged?Math.min(.95,dealt):Math.max(1.05,dealt);
+  b.damage_taken_multiplier=ranged?Math.max(1.05,taken):Math.min(.95,taken);
+  Object.assign(a,{v21Type:ranged?'ranged':'melee',damage_dealt_multiplier:b.damage_dealt_multiplier,damage_taken_multiplier:b.damage_taken_multiplier});
+ }
  const registry=window.GameModeRegistry={TRAINING:{id:'TRAINING',name:'训练场 · 单挑地图'},SR:{id:'SR',name:'召唤师峡谷 5v5'},ARAM:{id:'ARAM',name:'极地大乱斗 5v5'}};
  const aram=()=>C.gameModeId==='ARAM',p=()=>C.aram;
  function transform(q,inverse=false){let angle=(p().orientation_degrees||0)*Math.PI/180*(inverse?-1:1),c=C.world/2,x=q.x-c,y=q.y-c;return{...q,x:c+x*Math.cos(angle)-y*Math.sin(angle),y:c+x*Math.sin(angle)+y*Math.cos(angle)}}

@@ -4,6 +4,7 @@
 (()=>{'use strict';
 const Net=window.RiftNet=window.RiftNet||{};
 let g=null,S=null;// g：game.js 提供的接口；S：当前联机对局
+Net.recapUnit=id=>S?.units.get(id);
 const uiListeners=[];// 只负责画面、音效、阵亡回放的事件监听（不含会改数值的战斗逻辑）
 const COUNTDOWN=new Set(['attackCd','stun','root','silence','slow','airborne','sleep','suppression','invisible','untargetable','invulnerable','ccImmune','healReduction','boost','asBuff','attackAnim','attackRecovery','castWindup','castRecovery','death','recall','shieldTime','tenacityTime','armorShredTime','guard','focus','empowered','spin','phaseDelay','chargeTimer']);
 const STRUCTURE=new Set(['tower','nexus','inhibitor']);
@@ -34,6 +35,8 @@ Net.leave=silent=>{if(!S)return;const s=S;S=null;Net.active=false;for(const k of
 Net.session=()=>S;Net.game=()=>g;
 
 const send=(...a)=>S?.conn.send(a);
+// 在同一次抬手触发的攻击或施法指令前先发锁定，避免差一帧打错人。
+Net.syncFocus=()=>{const u=S?.me;if(u&&u.manualTarget!==S.targets){S.targets=u.manualTarget;send('t',u.manualTarget?._net??null)}};
 function patch(obj,key,fn){if(!obj)return;const had=Object.getOwnPropertyDescriptor(obj,key),old=obj[key];try{Object.defineProperty(obj,key,{configurable:true,writable:true,enumerable:true,value:fn})}catch{return}S.methods.push(()=>{if(had)Object.defineProperty(obj,key,had);else{delete obj[key];if(obj[key]!==old)obj[key]=old}})}
 const offset=(p,u)=>[S.flip?Math.round(u.x-p.x):Math.round(p.x-u.x),S.flip?Math.round(u.y-p.y):Math.round(p.y-u.y)];
 
@@ -65,9 +68,9 @@ function override(){const m=g.mechanics,playing=()=>S?.started&&g.state==='playi
  g.update=tick;g.visibleTo=(u,v)=>g.alive(v)&&(v.team===u.team||!m.gone?.(v,u.team)&&(v._net?v._shown:true));
  g.saveCheckpoint=()=>false;g.checkShopUndo=()=>S.undo>0;g.pause=()=>{if(document.hasFocus?.()!==false)Net.onMenu?.()};g.lobby=()=>Net.onExit?Net.onExit():Net.leave();
  // 安燃阵亡后的复活仍交给服务器判定，其他技能沿用存活检查。
- g.cast=(u,i,p)=>{if(!playing()||u!==g.player||(!g.alive(u)&&!m.v22?.HERO[u.hero]?.deadReady?.(u,i)))return false;if(p&&p.dragged)send('c',i,1,...offset(p,u));else send('c',i);return true};
+ g.cast=(u,i,p)=>{if(!playing()||u!==g.player||(!g.alive(u)&&!m.v22?.HERO[u.hero]?.deadReady?.(u,i)))return false;Net.syncFocus();if(p&&p.dragged)send('c',i,1,...offset(p,u));else send('c',i);return true};
  g.learn=(u,i)=>{if(u!==g.player)return S.saved.learn(u,i);if(!playing()||!g.canLearn(u,i))return false;send('l',i);u.skillRanks=u.skillRanks.slice();u.skillRanks[i]++;u.skillPoints--;recheck('skillRanks','skillPoints');g.beep(720,.08);return true};
- g.startAttack=(mode='attack')=>{if(!ok())return;send('a',['attack','minion','tower'].indexOf(mode));g.player.recall=0};
+ g.startAttack=(mode='attack')=>{if(!ok())return;Net.syncFocus();send('a',['attack','minion','tower'].indexOf(mode));g.player.recall=0};
  g.stopAttack=()=>{if(!S)return;const held=g.attackHeld;g.attackHeld=false;if(held)send('u')};
  g.recall=()=>{if(window.GameModes.isARAM()){g.toast('极地大乱斗无法普通回城');return}if(ok())send('r')};
  g.useSummoner=(slot,point=null)=>{if(!ok())return false;const u=g.player,s=SUMMONER_CONFIG[u.summoners[slot]];if(!s)return false;if(s.target==='ally'&&!point?.target){g.teleportSlot=slot;g.toast('传送：点击战场或小地图上的任意友方建筑、小兵或英雄');return false}g.teleportSlot=null;if(point)send('s',slot,1,...offset(point,u),point.target?._net??null);else send('s',slot);return true};
@@ -92,7 +95,7 @@ function sendInputs(now){const u=g.player,k=g.keys;if(!u)return;
  S.joyOn=key!=='0,0';
  const a=g.aim,follow=a&&a.dragged&&!a.canceled&&(u.hero==='great_sword'?[0,1,3].includes(a.i):a.i===0&&a.charge==='zarya'||a.i===3&&['light_bowgun','vendetta','anran','kyo'].includes(u.skills[3]?.stolenFrom||u.hero)&&!!(u.v22State?.aim||u.v22State?.big||u.v22State?.asc));// 蓄力时跟着手指转向的技能
  if(follow){const o=[a.i,...offset(a.offset&&u.hero!=='great_sword'?{x:u.x+a.offset.x,y:u.y+a.offset.y}:a.point,u)].join();if(o!==S.laser&&now-(S.laserAt||0)>=80){S.laser=o;S.laserAt=now;send('z',...o.split(',').map(Number))}}else S.laser='';
- if(u.manualTarget!==S.targets){S.targets=u.manualTarget;send('t',u.manualTarget?._net??null)}}
+ Net.syncFocus()}
 
 /* ---------- 还原服务器消息 ---------- */
 const TEAM=v=>S.flip&&(v===0||v===1)?1-v:v;

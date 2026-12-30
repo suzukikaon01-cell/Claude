@@ -330,7 +330,7 @@ function initUI(){initVisionUI();if($('heraldEye'))$('heraldEye').onclick=()=>us
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{let id=b.dataset.close;$(id).classList.add('hidden');if(id==='help'&&state==='help')state='playing'});
  for(let [id,mode] of [['attackTouch','attack'],['minionAttack','minion'],['towerAttack','tower']])$(id).onclick=e=>{if(e.detail===0){if(id==='towerAttack'&&tryPortalButton())return;startAttack(mode)}};
  $('heroInfoBtn').onclick=()=>showHeroInfo();$('entropyBadge').onclick=()=>showHeroInfo();
- for(let id of ['attackTouch','minionAttack','towerAttack']){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();if(id==='towerAttack'&&tryPortalButton())return;b.setPointerCapture(e.pointerId);attackHeld=true;startAttack(id==='minionAttack'?'minion':id==='towerAttack'?'tower':'attack')});for(let event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>{stopAttack()})}
+ for(const [id,mode] of [['attackTouch','attack'],['minionAttack','minion'],['towerAttack','tower']])bindAttackButton($(id),mode);
 }
 // 战绩只统计战斗核心已经结算的数值。服务端与单机各自记账，联机客户端不重复记回放事件。
 function scoreHero(u){
@@ -402,9 +402,9 @@ function structure(team,lane,t,kind,tier=0){
    radius:nexus?v.radius:v.radius*size,modelScale:nexus?v.modelScale:v.modelScale*size,visualScale:nexus?v.modelScale:1};
  if(!nexus){
    u.visionRange=v.visionRange;
-   u.hasPlates=!GameModes.isARAM()&&tier<3;
+   u.hasPlates=C.plateThresholds.length>0;
    u.towerRamp=0;u.statPeriod=0;
-   if(u.hasPlates&&tier===0)u.crystalAt=C.siegeRules.crystalWait;
+   if(!GameModes.isARAM()&&u.hasPlates&&tier===0)u.crystalAt=C.siegeRules.crystalWait;
  }
  return u;
 }
@@ -422,7 +422,7 @@ function towerStats(t){
  const step=v.step||30,f=clamp(Math.floor(time/step)*step/v.peak,0,1);
  t.attack=v.attack+Math.round((v.maxAttack-v.attack)*f);
  let bonus=-decaySteps(t)*r.resistLoss;
- if(bridge)bonus=t.tier===0&&minute>=12?40-v.armor:Math.min(21,3*minute);
+ if(bridge)bonus=t.tier===0&&minute>=12?v.lateResist-v.armor:Math.min(21,3*minute);
  if(t.bulwarks?.length){
    while(t.bulwarks.length&&t.bulwarks[0]<=time)t.bulwarks.shift();
    let count=0;
@@ -483,7 +483,7 @@ function rewardTower(t){
    const inner=structures().find(b=>b.type==='tower'&&b.team===t.team&&b.tier===1);
    if(inner)inner.fortifiedUntil=time+60;
  }
- if(t.hasPlates&&t.tier<2){
+ if(!GameModes.isARAM()&&t.hasPlates&&t.tier<2){
    const next=laneStructures(t.team,t.lane).find(b=>b.type==='tower'&&b.tier===t.tier+1);
    if(next)next.crystalAt=time+C.siegeRules.crystalWait;
  }
@@ -494,7 +494,7 @@ function towerPlates(t,before){
  for(const [i,threshold] of C.plateThresholds.entries()){
    if(t.plates.includes(i)||before<=t.maxHp*threshold||t.hp>t.maxHp*threshold)continue;
    t.plates.push(i);window.RoleQuestSystem?.onPlate(t);
-   splitGold(t,C.plateGold-decaySteps(t)*r.goldLoss,'获得塔皮奖励');
+   splitGold(t,C.plateGold-decaySteps(t)*r.goldLoss,'击破镀层');
    if(threshold>0)(t.bulwarks??=[]).push(time+r.duration);
    ring(t.x,t.y,80,'#f3d58f',.5);
  }
@@ -520,7 +520,7 @@ function updateModeHUD(){if(!modeRuntime)return;updatePortalButton();renderTrain
 function initModeUI(){if(window.RIFT_TEST_RUNES_DISABLED)return;$('modeSR').onclick=()=>setMode('SR');$('modeARAM').onclick=()=>setMode('ARAM');$('modeTRAINING').onclick=()=>setMode('TRAINING');if(!sessionStorage.getItem('rift-auto-start'))setMode('TRAINING');$('aramFixed').onchange=()=>{$('heroCards').classList.toggle('hidden',GameModes.isARAM()&&!$('aramFixed').checked)};$('portalBtn').onclick=()=>{if(!modeRuntime.portal(player))toast('请靠近己方冰霜传送门，且保持可操作状态')};function setMode(id){selectedMode=id;GameModes.activate(id);if(id==='ARAM'){selected=GameModes.prepare().chosen;renderARAMSelection()}$('aramSelection').classList.toggle('hidden',id!=='ARAM');$('heroCards').classList.toggle('hidden',id==='ARAM'&&!$('aramFixed').checked);$('modeSR').setAttribute?.('aria-pressed',String(id==='SR'));$('modeARAM').setAttribute?.('aria-pressed',String(id==='ARAM'));$('modeTRAINING').setAttribute?.('aria-pressed',String(id==='TRAINING'));$('trainingLobby').classList.toggle('hidden',id!=='TRAINING');initSummonerSelection();setup()} }
 
 
-function setup(){scoreSecond=-1;perf139.intervals.length=0;perf139.lastStamp=0;shopUndo=[];shopOwnedSignature='';training.nextEquipAt=0;buildingCollisionCount=-1;navStructureRevision++;catalog139Signature=details139Signature='';activateModeMap();lastShopView=null;visionCache.clear();visionSources.clear();fogOfWar?.reset();routeCache.clear();rngSeed=143;units=[];fx=[];shots=[];floating=[];feed=[];kills=[0,0];time=0;simulationClock.reset();hudAt=0;wave=-1;uid=0;healCd=0;keys={};joystick={x:0,y:0};aim=null;stopAttack();attackMode="hero";delayed=[];castId=0;targetCache=null;firstBlood=false;
+function setup(){if(attackGesture)endAttackGesture(attackGesture.id,true);targetCache=null;scoreSecond=-1;perf139.intervals.length=0;perf139.lastStamp=0;shopUndo=[];shopOwnedSignature='';training.nextEquipAt=0;buildingCollisionCount=-1;navStructureRevision++;catalog139Signature=details139Signature='';activateModeMap();lastShopView=null;visionCache.clear();visionSources.clear();fogOfWar?.reset();routeCache.clear();rngSeed=143;units=[];fx=[];shots=[];floating=[];feed=[];kills=[0,0];time=0;simulationClock.reset();hudAt=0;wave=-1;uid=0;healCd=0;keys={};joystick={x:0,y:0};aim=null;stopAttack();attackMode="hero";delayed=[];castId=0;targetCache=null;firstBlood=false;
  if(!GameModes.isARAM()&&!trainingActive())for(let team=0;team<2;team++){units.push(structure(team,1,0,'nexus'));for(let lane=0;lane<3;lane++){C.towerTiers.forEach((v,tier)=>units.push(structure(team,lane,team===0?v.position:1-v.position,'tower',tier)));let p=pointAt(paths[lane],team?.93:.07);units.push(inhibitor(team,lane,p))}}
  if(trainingActive())spawnTrainingStructures();if(GameModes.isARAM())spawnARAMStructures();modeRuntime?.reset();mechanics.reset();runeEffects?.reset();const SRROLES=['top','jungle','mid','adc','support'],ROLE_LANE={top:0,jungle:1,mid:1,adc:2,support:2},srRoles=!GameModes.isARAM()&&!trainingActive();let myRole=SRROLES.includes($('roleSelect')?.value)?$('roleSelect').value:'mid';player=hero(selected,0,srRoles?ROLE_LANE[myRole]:1,true);if(srRoles){player.role=myRole;if(myRole==='jungle'&&!player.summoners.includes('smite')){player.summoners[1]='smite';summoners.init(player,player.summoners)}}let ids=Object.keys(C.heroes).filter(id=>id!==selected);if(GameModes.isARAM()){let s=GameModes.selection||GameModes.prepare(rand,selected);for(let id of s.allies)hero(id,0,0);for(let id of s.enemies)hero(id,1,0)}else{let mk=(id,team,r)=>{let b=hero(id,team,ROLE_LANE[r]);b.role=r;if(r==='jungle')summoners.init(b,['flash','smite']);return b};SRROLES.filter(r=>r!==myRole).forEach((r,i)=>mk(ids[(i+3)%ids.length],0,r));SRROLES.forEach((r,i)=>mk(Object.keys(C.heroes)[(i+3)%Object.keys(C.heroes).length],1,r));}
  if(!GameModes.isARAM()&&!trainingActive()){for(let team=0;team<2;team++)for(let sign of [-1,1]){let p=base[team],tower=structure(team,1,0,'tower',3);Object.assign(tower,{x:p.x+(team?-1:1)*350+sign*170,y:p.y+(team?1:-1)*350+sign*170,tier:3,name:'主水晶守卫塔',radius:C.tower.radius*(C.towerSizeMultiplier??1.75)});units.push(tower)}spawnBuffs()}if(trainingActive()){jungle?.reset();trainingRoster(training.allies,training.enemies);}cameraOffset={x:0,y:0};camera={x:player.x,y:player.y};pointer=pointAt(paths[GameModes.isARAM()||trainingActive()?0:1],.5);$('heroName').textContent=player.name;$('hudPortrait').innerHTML=portrait(player.hero);
@@ -546,7 +546,23 @@ function learn(u,i){if(u.player&&state!=='playing')return false;if(!canLearn(u,i
 function autoLearn(u){while(u.skillPoints>0){let i=window.botNextSkill(u,canLearn);if(i===undefined)break;learn(u,i)}}
 // 小兵奖励：峡谷的数值见 balance-v22.js（金币随时间分档），大乱斗固定
 function minionReward(){if(GameModes.isARAM())return{gold:C.aramMinion?.gold??C.minionGoldMultiplier,xp:C.aramMinion?.xp??C.minion.xp,ally:C.aramMinion?.miss??.6,none:C.aramMinion?.miss??.6};let k=1;for(const[m,v]of C.minionGoldByMinute||[])if(time>=m*60)k=v;return{gold:C.minionGoldMultiplier*k,xp:C.minion.xp,ally:C.minionMiss?.ally??.6,none:C.minionMiss?.none??.6}}
-function gainXp(u,xp){if(u.level>=maxLevel(u))return;u.xp+=xp*(u.questXpMult||1)*(C.experienceMultiplier||1)*(GameModes.isARAM()?C.aram.kill_xp_multiplier:1);let needed=u.level*120;while(u.xp>=needed&&u.level<maxLevel(u)){u.xp-=needed;u.level++;recalc(u);u.skillPoints++;if(!u.player)autoLearn(u);needed=u.level*120;if(u.player){toast('等级提升 · Lv. '+u.level+(u.skillPoints?' · 可升级技能':''));ring(u.x,u.y,100,'#e7cf83',.8)}}}
+// 同一模拟帧的共享经验只取一次全队快照，死亡英雄照计，分身、召唤物不计。
+let xpSnapshot;
+function catchupXp(u){
+ if(trainingActive()||!scoreHero(u))return 1;
+ if(xpSnapshot?.at!==time||xpSnapshot.owner!==player||xpSnapshot.list!==units){
+  const levels=[0,0],count=[0,0],rules=C.xpCatchup;
+  for(const h of heroList())if(scoreHero(h)){
+   const lv=h.level;
+   levels[h.team]+=lv+(lv>=maxLevel(h)?0:Math.min(1,(h.xp||0)/(lv*120)));count[h.team]++;
+  }
+  const gap=count[0]&&count[1]?levels[1]/count[1]-levels[0]/count[0]:0;
+  const factor=d=>1+Math.min(rules.cap,Math.max(0,d-rules.grace)*rules.perLevel);
+  xpSnapshot={at:time,owner:player,list:units,bonus:[factor(gap),factor(-gap)]};
+ }
+ return xpSnapshot.bonus[u.team]??1
+}
+function gainXp(u,xp){if(u.level>=maxLevel(u))return;u.xp+=xp*catchupXp(u)*(u.questXpMult||1)*(C.experienceMultiplier||1)*(GameModes.isARAM()?C.aram.kill_xp_multiplier:1);let needed=u.level*120;while(u.xp>=needed&&u.level<maxLevel(u)){u.xp-=needed;u.level++;recalc(u);u.skillPoints++;if(!u.player)autoLearn(u);needed=u.level*120;if(u.player){toast('等级提升 · Lv. '+u.level+(u.skillPoints?' · 可升级技能':''));ring(u.x,u.y,100,'#e7cf83',.8)}}}
 function addEntropy(u,n){if(u?.hero==='zero'&&n>0){ZeroGrowth.set(u,u.entropy+n,i=>{mechanics.core.emit('EvolutionUnlocked',u,u,{abilityId:i,threshold:C.zeroEvolution.thresholds[i]});if(u.player)toast('熵增进化 · '+'QWER'[i])});if(u.player)emitFloat({x:u.x,y:u.y-60,text:'熵增 +'+n,color:'#67f5d2',life:1})}}
 function brushAt(u){let old=brushCache.get(u);if(old&&old.map===C.map&&old.x===u.x&&old.y===u.y&&old.revision===C.map.revision)return old.id;let id=C.map.bushes.find(b=>C.map.brushContains?C.map.brushContains(b,u.x,u.y):Math.abs(u.x-b.x)<b.w/2&&Math.abs(u.y-b.y)<b.h/2)?.id??-1;if(old){old.x=u.x;old.y=u.y;old.id=id;old.map=C.map;old.revision=C.map.revision}else brushCache.set(u,{x:u.x,y:u.y,id,map:C.map,revision:C.map.revision});return id}
 function faelit(team,v){for(let f of C.map.faelights){let ward=runeEffects?.wards?.().some(w=>w.team===team&&runeEffects.activeWard(w)&&brushAt(w)===f.brushId);if(ward&&dist(v,f)<f.radius&&(!C.map.lineOfSight||C.map.lineOfSight(f,v)))return true}return false}
@@ -561,10 +577,98 @@ function splitGold(target,amount,reason){let recipients=units.filter(v=>v.type==
 // 画面上看不看得到：技能期间整个人消失的英雄（劫 R、易大师 Q），自己这边也不画模型和血条
 function onScreen(u){return visibleTo(player,u)&&!mechanics?.gone?.(u,player.team)}
 function canBeTarget(u,v){if(u.type==='monster'&&!u.siege)return v.team<2&&['hero','minion'].includes(v.type)&&alive(v)&&!(v.untargetable>0)&&dist(u,v)<=u.leash&&(!C.map.lineOfSight||C.map.lineOfSight(u,v));if(u.hero==='ana'&&v.type==='hero'&&v.team===u.team&&u!==v)return !(v.untargetable>0)&&alive(v);if(v.tentacle&&(u.type!=='hero'||u.team===v.team))return false;if((u.type==='tower'||u.type==='nexus'||u.type==='minion')&&v.type==='monster'&&!v.siege)return false;if(v.type==='ward')return u.type==='hero'&&v.team!==u.team&&visibleTo(u,v);return v.team!==u.team&&!(v.untargetable>0)&&visibleTo(u,v)&&!towerProtected(v)&&!(v.type==='nexus'&&nexusProtected(v.team))}
+// 锁定只改变选敌优先级。弹道、射程、技能合法性依旧由战斗核心判定。
+const focusRange=1100;
+function lockedUnit(u){
+ const t=u?.manualTarget;
+ if(!t)return null;
+ if(!alive(u)||!units.includes(t)||dist(u,t)>focusRange||!canBeTarget(u,t)){
+  u.manualTarget=null;if(u.target===t)u.target=null;return null
+ }
+ return t
+}
+function setFocus(t){
+ if(!alive(player)||t&&(!units.includes(t)||!canBeTarget(player,t)||dist(player,t)>focusRange))return false;
+ player.manualTarget=t||null;player.target=t||null;
+ window.RiftNet?.syncFocus?.();
+ updateTargetPortraits();
+ return true
+}
+let attackGesture=null;
+function attackPreview(g){
+ // 头像和拖选共用锁定半径。内圈细调近处单位，外圈允许提前锁定远处英雄。
+ const length=Math.hypot(g.dx,g.dy),d=Math.min(1,length/Math.max(65,Math.min(105,g.size*.72)));
+ const scale=focusRange*d*(.45+.55*d)/Math.max(1,length);
+ g.point={x:player.x+g.dx*scale,y:player.y+g.dy*scale};
+ g.pick=targetFor(player,focusRange,'attack',g.point,true);
+}
+function endAttackGesture(id,cancel){
+ const g=attackGesture;if(!g||g.id!==id)return;
+ attackGesture=null;g.b.classList.remove('selecting');
+ if(!cancel&&g.owner===player&&alive(player)&&state==='playing'){
+  if(g.dragged){attackPreview(g);setFocus(g.pick);if(g.pick){attackHeld=true;startAttack('attack')}}
+  else if(!g.started){attackHeld=true;startAttack(g.mode)}
+ }
+ if(g.started||attackHeld)stopAttack()
+}
+function tickAttackGesture(){
+ const g=attackGesture;if(!g)return;
+ if(player!==g.owner||!alive(player)||state!=='playing'){endAttackGesture(g.id,true);return}
+ if(!g.started&&!g.dragged&&time>=g.startAt)g.fire()
+}
+function bindAttackButton(b,mode){
+ if(b.dataset.focusBound)return;
+ b.dataset.focusBound='1';
+ b.addEventListener('pointerdown',e=>{
+  e.preventDefault();if(attackGesture||state!=='playing'||!alive(player))return;
+  if(mode==='tower'&&tryPortalButton())return;
+  b.setPointerCapture(e.pointerId);
+  const g=attackGesture={id:e.pointerId,b,mode,owner:player,x:e.clientX,y:e.clientY,size:b.getBoundingClientRect().width};
+  const fire=()=>{if(g!==attackGesture||g.owner!==player||g.dragged||!alive(player)||state!=='playing')return;g.started=true;attackHeld=true;startAttack(mode)};
+  // 轻点抬手即发，长按连续攻击，给起手拖动留一小段识别时间。
+  if(mode==='attack'){g.startAt=time+.11;g.fire=fire}else fire()
+ });
+ b.addEventListener('pointermove',e=>{
+  const g=attackGesture;if(!g||g.id!==e.pointerId||g.mode!=='attack'||g.owner!==player)return;
+  g.dx=e.clientX-g.x;g.dy=(e.clientY-g.y)/(render3d?.groundYScale||1);
+  if(!g.dragged&&Math.hypot(g.dx,g.dy)<10)return;
+  if(!g.dragged){g.dragged=true;if(g.started){stopAttack();g.started=false}b.classList.add('selecting')}
+  attackPreview(g)
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,e=>endAttackGesture(e.pointerId,type!=='pointerup'))
+}
+function drawFocus(){
+ if(attackGesture&&window.RiftNet?.active)tickAttackGesture();
+ if(!alive(player))return;
+ const g=attackGesture?.dragged&&attackGesture.owner===player?attackGesture:null;
+ if(g)attackPreview(g);
+ const t=g?g.pick:lockedUnit(player);if(!g&&!t)return;
+ const color=t?.team===player.team?'#5affc1':'#ffd577';
+ ctx.save();ctx.setLineDash([]);ctx.lineWidth=2.5;ctx.strokeStyle=color;
+ if(g){
+  ctx.setLineDash([9,7]);ctx.beginPath();ctx.moveTo(player.x,player.y);ctx.lineTo(g.point.x,g.point.y);ctx.stroke();ctx.setLineDash([]);
+  ctx.beginPath();ctx.arc(g.point.x,g.point.y,15,0,TAU);ctx.stroke();
+ }
+ if(t){
+  ctx.translate(t.x,t.y);const r=(t.radius||25)+15;
+  ctx.beginPath();for(let i=0;i<4;i++){
+   const a=i*Math.PI/2;ctx.moveTo(Math.cos(a-.56)*r,Math.sin(a-.56)*r);ctx.arc(0,0,r,a-.56,a+.56);
+   ctx.moveTo((r+10)*Math.cos(a),(r+10)*Math.sin(a));ctx.lineTo((r-5)*Math.cos(a),(r-5)*Math.sin(a));
+  }
+  ctx.lineWidth=7;ctx.strokeStyle='#1b151dc9';ctx.stroke();ctx.lineWidth=3.5;ctx.strokeStyle=color;ctx.stroke();
+ }
+ ctx.restore()
+}
 function targetFor(u,range,mode='hero',point=null,dragged=false){
- let candidates=mechanics.nearby(u,range+Math.max(C.nexus.radius,C.tower.radius,150),v=>canBeTarget(u,v)&&dist(u,v)<=range+(v.radius||15));if(mode==='attack'&&u.hero==='ana')candidates=candidates.filter(t=>t.team!==u.team||t.hp<t.maxHp||u.manualTarget===t);if(mode==='unit')candidates=candidates.filter(v=>v.type==='hero'||v.type==='minion'||v.type==='monster');if(mode==='minion')candidates=candidates.filter(v=>['minion','monster','ward','summon','summoned'].includes(v.type)||v.tentacle||v.spiritOwner||v.summoned);if(mode==='tower')candidates=candidates.filter(v=>['tower','inhibitor','nexus'].includes(v.type));if(mode==='attack')candidates=candidates.filter(v=>['hero','tower','nexus','inhibitor','monster','ward','minion','summon','summoned'].includes(v.type)||v.tentacle||v.spiritOwner||v.summoned);if(u.hero==='zarya'&&C.heroParams?.zarya?.P?.aa_interval&&!dragged&&(mode==='attack'||mode==='hero')){let low=candidates.filter(v=>v.team!==u.team&&v.hp>0&&['hero','minion','monster','summon','summoned'].includes(v.type)).sort((a,b)=>a.hp-b.hp)[0];if(low)return low}
+ let candidates=mechanics.nearby(u,range+Math.max(C.nexus.radius,C.tower.radius,150),v=>canBeTarget(u,v)&&dist(u,v)<=range+(v.radius||15));if(mode==='attack'&&u.hero==='ana'&&!dragged)candidates=candidates.filter(t=>t.team!==u.team||t.hp<t.maxHp||u.manualTarget===t);if(mode==='unit')candidates=candidates.filter(v=>v.type==='hero'||v.type==='minion'||v.type==='monster');if(mode==='minion')candidates=candidates.filter(v=>['minion','monster','ward','summon','summoned'].includes(v.type)||v.tentacle||v.spiritOwner||v.summoned);if(mode==='tower')candidates=candidates.filter(v=>['tower','inhibitor','nexus'].includes(v.type));if(mode==='attack')candidates=candidates.filter(v=>['hero','tower','nexus','inhibitor','monster','ward','minion','summon','summoned'].includes(v.type)||v.tentacle||v.spiritOwner||v.summoned);if(dragged&&mode==='attack')candidates=candidates.filter(v=>dist(u,v)<=range);
+ if(point&&(mode==='unit'||mode==='hero'))candidates=candidates.filter(v=>v.team!==u.team&&!v.tentacle&&dist(u,v)<=range&&(mode!=='hero'||v.type==='hero'));
+ if(!dragged&&u.manualTarget&&['attack','unit','hero'].includes(mode)){
+  const lock=lockedUnit(u);
+  if(lock&&candidates.includes(lock))return lock;
+  if(lock&&mode==='attack')return null
+ }
+ if(u.hero==='zarya'&&C.heroParams?.zarya?.P?.aa_interval&&!dragged&&(mode==='attack'||mode==='hero')){let low=candidates.filter(v=>v.team!==u.team&&v.hp>0&&['hero','minion','monster','summon','summoned'].includes(v.type)).sort((a,b)=>a.hp-b.hp)[0];if(low)return low}
  if(dragged&&point){let a=Math.atan2(point.y-u.y,point.x-u.x);candidates=candidates.filter(v=>Math.cos(Math.atan2(v.y-u.y,v.x-u.x)-a)>.5);candidates.sort((a,b)=>dist(a,point)-dist(b,point));return candidates[0]||null}
- if(mode==='attack'&&u.manualTarget&&candidates.includes(u.manualTarget))return u.manualTarget;
  const priority=v=>v.type==='hero'?0:['tower','nexus','inhibitor'].includes(v.type)?1:v.type==='monster'?2:v.type==='ward'?3:v.tentacle?4:v.summoned||['summon','summoned'].includes(v.type)||v.spiritOwner?5:6; candidates.sort((a,b)=>(mode==='attack'?priority(a)-priority(b):mode==='hero'||mode==='unit'?((a.type==='hero'?0:1)-(b.type==='hero'?0:1)):0)||a.hp-b.hp||dist(a,u)-dist(b,u));return candidates[0]||null;
 }
 function applySlow(u,amount,duration){mechanics.slow(u,amount,duration,null)}
@@ -605,14 +709,15 @@ function killCredit(u,source,meta){
 function die(u,source,meta={}){if(u.dvaBomb){u.hp=0;u.bombDestroyed=true;return}if(u.tentacle||u.spiritOwner){u.hp=0;return;}
  if(u._killedLife===(u._life||0))return;if(['tower','nexus','inhibitor'].includes(u.type))navStructureRevision++;let timeStop=mechanics.temporal?.active(u);if(timeStop)mechanics.temporal.end(timeStop.id,'FORCED_CLEANUP');u._killedLife=u._life||0;
  const finisher=source;
+ if(u.type==='hero')u.manualTarget=null;
  source=killCredit(u,finisher,meta);
  if(source?.type==='hero'&&source.team!==u.team&&(u.type==='minion'||u.type==='monster')&&!u.tentacle&&!u.spiritOwner)source.cs=(source.cs||0)+1;mechanics.core.emit('UnitKilled',source,u,{finisherId:finisher?.id??null,finisherType:meta.fountain?'fountain':finisher?.type,castId:meta.event?.castId,abilityId:meta.event?.index,itemId:meta.itemId,chainSuppressed:!!meta.noDeathExplosion});
  ring(u.x,u.y,u.type==='hero'?90:45,teamColor[u.team]||u.color||'#c9b5e8',.65);
  if(u.type==='hero'){
   mechanics.clearTransient(u);u.hp=0;// V19：清理会重算属性（DVA 会重建为机甲并按比例换算生命），死亡期间生命保持 0，复活时再回满。
   u.death=GameModes.isARAM()?modeRuntime.deathTime():9+u.level*1.2;u.d++;u.dest=null;u.target=null;u.recall=0;u.phaseDelay=0;u.invisible=0;u.invulnerable=0;u.pendingPhase=null;u.pendingCast=null;u.pendingAttack=null;u.castWindup=0;u.castRecovery=0;kills[1-u.team]++;
-  if(source?.type==='hero'&&source.team!==u.team){source.k++;source.gold+=u.bounty??C.bounty.initial;source.bounty=Math.min(C.bounty.maximum,(source.bounty??C.bounty.initial)+C.bounty.killBonus);let participation={killId:u.id+':'+(u._life||0),kind:'kill'};itemEffects?.onTakedown(source,u,participation);mechanics.core.emit('ChampionTakedown',source,u,participation);if(!firstBlood){firstBlood=true;source.gold+=C.firstBloodBonus;if(source.player)toast('第一滴血 · 额外 100 金币');feed.push({t:time,text:'第一滴血 · '+source.name,color:teamColor[source.team]})}addEntropy(source,source.passive?.heroKill||0);gainXp(source,C.heroKillExperience??50)}
-  for(let h of units.filter(v=>v.type==='hero'&&v.team!==u.team&&v!==source&&((u.attackers?.[v.id]??-99)>time-(v.hero==='genji'?C.heroParams.genji.P.suggested_assist_window:8)))){h.a++;h.gold+=100;let participation={killId:u.id+':'+(u._life||0),kind:'assist'};itemEffects?.onTakedown(h,u,participation);mechanics.core.emit('ChampionTakedown',h,u,participation);addEntropy(h,h.passive?.assist||0);gainXp(h,70)}
+  if(source?.type==='hero'&&source.team!==u.team){source.k++;source.gold+=u.bounty??C.bounty.initial;source.bounty=Math.min(C.bounty.maximum,(source.bounty??C.bounty.initial)+C.bounty.killBonus);let participation={killId:u.id+':'+(u._life||0),kind:'kill'};itemEffects?.onTakedown(source,u,participation);mechanics.core.emit('ChampionTakedown',source,u,participation);if(!firstBlood){firstBlood=true;source.gold+=C.firstBloodBonus;if(source.player)toast('第一滴血 · 额外 100 金币');feed.push({t:time,text:'第一滴血 · '+source.name,color:teamColor[source.team]})}addEntropy(source,source.passive?.heroKill||0);gainXp(source,C.heroKillExperience)}
+  for(let h of units.filter(v=>v.type==='hero'&&v.team!==u.team&&v!==source&&((u.attackers?.[v.id]??-99)>time-(v.hero==='genji'?C.heroParams.genji.P.suggested_assist_window:8)))){h.a++;h.gold+=100;let participation={killId:u.id+':'+(u._life||0),kind:'assist'};itemEffects?.onTakedown(h,u,participation);mechanics.core.emit('ChampionTakedown',h,u,participation);addEntropy(h,h.passive?.assist||0);gainXp(h,C.heroAssistExperience)}
   u.bounty=Math.max(C.bounty.minimum,Math.floor((u.bounty??C.bounty.initial)*C.bounty.deathMultiplier));feed.push({t:time,text:(source?.name||(meta.fountain?'泉水':source?.type==='tower'?'防御塔':'小兵'))+' ⚔ '+u.name,color:teamColor[1-u.team]});if(u.player){stopAttack();beep(130,.4)}
  }else if(u.type==='minion'){
   if(source?.type==='hero'&&source.team!==u.team)addEntropy(source,source.passive?.minionKill||0);
@@ -944,7 +1049,7 @@ function manualAimPoint(u,i){
 function zaryaAimPoint(u){return manualAimPoint(u,0)}
 function manualUltAim(u){return manualAimPoint(u,3)}
 function anvilChargeRetry(){if(player?.hero!=='anvil'||!mechanics.anvil||!alive(player)){anvilKeyPending=false;return}if(mechanics.anvil.state(player).charging)return;if(aim?.i===0&&aim.charge==='blocked'&&!aim.released&&!aim.canceled){if(mechanics.anvil.beginCharge(player))aim.charge=true}else if(anvilKeyPending&&keys.q!==false&&mechanics.anvil.beginCharge(player))anvilKeyPending=false}
-let unitPace=null;/* 联机服务器用：离英雄远的小兵隔一步算一次、每次算两步的量；单机始终为空，不起作用 */function updateStep(dt){if(mechanics&&mechanics.manualUltAim!==manualUltAim)mechanics.manualUltAim=manualUltAim;if(mechanics&&mechanics.zaryaAimPoint!==zaryaAimPoint)mechanics.zaryaAimPoint=zaryaAimPoint;anvilChargeRetry();checkShopUndo();let logicStarted=performance.now();tickTraining();if(state==='playing')window.RoleQuestSystem?.tick(dt);mechanics.temporal?.tick(dt);visionCache.clear();visionSources.clear();unitIndexKey=null;mechanics.beginStep();refreshBuildings(dt);spawnWave();tickDelayed(dt);
+let unitPace=null;/* 联机服务器用：离英雄远的小兵隔一步算一次、每次算两步的量；单机始终为空，不起作用 */function updateStep(dt){if(attackGesture)tickAttackGesture();if(mechanics&&mechanics.manualUltAim!==manualUltAim)mechanics.manualUltAim=manualUltAim;if(mechanics&&mechanics.zaryaAimPoint!==zaryaAimPoint)mechanics.zaryaAimPoint=zaryaAimPoint;anvilChargeRetry();checkShopUndo();let logicStarted=performance.now();tickTraining();if(state==='playing')window.RoleQuestSystem?.tick(dt);mechanics.temporal?.tick(dt);visionCache.clear();visionSources.clear();unitIndexKey=null;mechanics.beginStep();refreshBuildings(dt);spawnWave();tickDelayed(dt);
  const stepDt=dt;for(let i=0,n=units.length;i<n;i++){let u=units[i];const dt=unitPace?unitPace(u,stepDt):stepDt;if(!dt)continue;u.renderPreviousX=u.x;u.renderPreviousY=u.y;if(u.type==='ward'||mechanics.temporal?.isFrozen(u))continue;u.attackCd=Math.max(0,u.attackCd-dt);if(u.type==='hero'){
    updateHero(u,dt);
    // 自己算位置的突进（机甲推进、雪峰 Q 等）可以穿过水晶。停下来时还压在水晶上，就挪到最近的可站位置
@@ -1074,12 +1179,20 @@ function drawOverlay(u){if(u.team!==player.team&&!visibleTo(player,u))return;if(
   else {
     if(mechanics.structureBackdoorProtected(u))hint.push('无兵线减伤 '+Math.round(C.structureNoMinionReduction*100)+'%');
     if(u.bulwarks?.length)hint.push('壁垒 ×'+u.bulwarks.length);
-    if(u.fortifiedUntil>time||u.hasPlates&&!u.tier&&u.lane!==2&&time<C.siegeRules.fortificationSeconds)hint.push('加固');
+    if(u.fortifiedUntil>time||!GameModes.isARAM()&&u.hasPlates&&!u.tier&&u.lane!==2&&time<C.siegeRules.fortificationSeconds)hint.push('加固');
     if(u.crystalAt<=time)hint.push('晶化');
     if(u.towerRamp)hint.push('热度 ×'+u.towerRamp);
   }
   ctx.font='11px Microsoft YaHei';ctx.fillStyle=locked?'#ffe6a6':'#b5f5ff';ctx.strokeText(hint.join(' · '),0,top+22);ctx.fillText(hint.join(' · '),0,top+22);
- }if(u.type==='hero'&&u.bounty>300){ctx.fillStyle='#ffd374';ctx.fillText('◈ '+u.bounty,0,top-42)}if(u.hasPlates){C.plateThresholds.forEach((p,i)=>{if(p>0&&!u.plates.includes(i)){ctx.fillStyle='#f2d18c';ctx.fillRect(-bw/2+bw*p,top,2,7)}})}if(mechanics.core.has(u,'ZERO_EMP_OVERLOAD')){ctx.fillStyle='#db9aff';ctx.fillText('EMP 过载',0,top-42)}if(u.pendingCast){ctx.fillStyle='#d4b4ff';ctx.fillText('施法中',0,top-26)}else if(u.silence>0){ctx.fillStyle='#c2b3ee';ctx.fillText('沉默',0,top-26)}if(u.player){ctx.strokeStyle='#a0f9d5';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,27,22,0,0,TAU);ctx.stroke()}if(u.root>0){ctx.strokeStyle='#67f5d2';ctx.strokeRect(-28,-50,56,55)}ctx.restore()}
+ }if(u.type==='hero'&&u.bounty>300){ctx.fillStyle='#ffd374';ctx.fillText('◈ '+u.bounty,0,top-42)}if(u.hasPlates){
+  const broken=u.plates||[],count=C.plateThresholds.length;
+  // 细竖线标出实际血量阈值，短金条表示剩余镀层，包括拆塔时的最后一层。
+  ctx.fillStyle='#ffe09a';
+  for(let i=0;i<count;i++)if(!broken.includes(i)){
+   const p=C.plateThresholds[i];if(p>0)ctx.fillRect(-bw/2+bw*p,top,2,7);
+   ctx.fillRect(-bw/2+i*(bw/count),top-4,bw/count-2,2.5)
+  }
+ }if(mechanics.core.has(u,'ZERO_EMP_OVERLOAD')){ctx.fillStyle='#db9aff';ctx.fillText('EMP 过载',0,top-42)}if(u.pendingCast){ctx.fillStyle='#d4b4ff';ctx.fillText('施法中',0,top-26)}else if(u.silence>0){ctx.fillStyle='#c2b3ee';ctx.fillText('沉默',0,top-26)}if(u.player){ctx.strokeStyle='#a0f9d5';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,27,22,0,0,TAU);ctx.stroke()}if(u.root>0){ctx.strokeStyle='#67f5d2';ctx.strokeRect(-28,-50,56,55)}ctx.restore()}
 function drawUnit(u){if(u.hero==='anran'&&u.v22State?.dance)return drawOverlay(u);if(u.invisible>0&&u.team!==player.team)return;let color=teamColor[u.team];ctx.save();if(u.invisible>0)ctx.globalAlpha=.28;else if(u.type==='hero'&&brushAt(u)>=0)ctx.globalAlpha=.5;ctx.translate(u.x,u.y);ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(4,12,u.type==='nexus'?62:u.type==='tower'?35:u.type==='hero'?23:12,u.type==='hero'?12:17,0,0,TAU);ctx.fill();
  if(u.type==='nexus'){let protectedN=nexusProtected(u.team);ctx.rotate(Math.PI/4);ctx.fillStyle='#51636a';ctx.fillRect(-45,-45,90,90);ctx.strokeStyle=color+'88';ctx.lineWidth=4;ctx.strokeRect(-48,-48,96,96);ctx.shadowColor=color;ctx.shadowBlur=25;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,-38);ctx.lineTo(24,0);ctx.lineTo(0,38);ctx.lineTo(-24,0);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.rotate(-Math.PI/4);ctx.fillStyle='#e1e9e9';ctx.font='12px Arial';ctx.textAlign='center';ctx.fillText(protectedN?'水晶 · 受保护':'水晶',0,-75)}
  else if(u.type==='tower'){ctx.save();ctx.scale(u.modelScale,u.modelScale);ctx.fillStyle='#415457';ctx.beginPath();ctx.arc(0,5,34,0,TAU);ctx.fill();ctx.strokeStyle=color+'77';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#78888a';ctx.fillRect(-16,-27,32,45);ctx.fillStyle='#a0aaa0';ctx.beginPath();ctx.moveTo(-24,-25);ctx.lineTo(-16,-40);ctx.lineTo(16,-40);ctx.lineTo(24,-25);ctx.closePath();ctx.fill();ctx.shadowColor=color;ctx.shadowBlur=16;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,-59);ctx.lineTo(12,-40);ctx.lineTo(0,-22);ctx.lineTo(-12,-40);ctx.closePath();ctx.fill();ctx.shadowBlur=0;if(u.aggro&&alive(u.aggro)){ctx.beginPath();ctx.arc(0,0,u.range/u.modelScale,0,TAU);ctx.strokeStyle=color+'25';ctx.lineWidth=1;ctx.stroke()}ctx.restore()}
@@ -1117,8 +1230,8 @@ function autoAim(i,actor=player){let skill=actor.skills[i];
  // 火炬树桩：种在自己和最近的敌人之间，紧挨着身前，这样打出去的豌豆都会穿过它
  if(i===1&&who==='peashooter'){const near=mechanics.nearby(actor,700,t=>alive(t)&&t.team!==actor.team&&['hero','minion','monster'].includes(t.type)&&!t.tentacle&&canBeTarget(actor,t)).sort((a,b)=>(a.type==='hero'?0:1)-(b.type==='hero'?0:1)||dist(a,actor)-dist(b,actor))[0],a=near?Math.atan2(near.y-actor.y,near.x-actor.x):actor.angle??0,d=near?Math.min(90,dist(near,actor)*.5):90;return{x:actor.x+Math.cos(a)*d,y:actor.y+Math.sin(a)*d,auto:true}}
  if(i===3&&who==='anran'&&actor.v22State?.asc)return {...actor.v22State.asc.p,auto:true};
- if(skill.target==='self')return{x:actor.x,y:actor.y,auto:true};let supportive=skill.ally||skill.shield&&skill.target!=='self'||actor.hero==='lux'&&i===1;if(supportive){let t=allyForSkill(skill,null,actor);return t?{x:t.x,y:t.y,target:t,auto:true}:{x:actor.x,y:actor.y,auto:true}}let range=chainRecast(i,actor)?C.heroParams.chainbreaker.E.range:actor.hero==='yasuo'&&i===0&&(actor.championState?.qStacks||0)>=C.heroParams.yasuo.Q.stack_cap?skill.tornadoRange:skill.range||skill.radius||0,candidates=mechanics.nearby(actor,range+100,t=>alive(t)&&t.team!==actor.team&&['hero','minion','monster'].includes(t.type)&&!t.tentacle&&dist(actor,t)<=range+(skill.target==='unit'||chainRecast(i,actor)?0:(t.radius||0))&&canBeTarget(actor,t));if(skill.heroOnly||actor.hero==='yasuo'&&i===3)candidates=candidates.filter(t=>t.type==='hero'&&((skill.stolenFrom||actor.hero)!=='yasuo'||i!==3||t.airborne>0));
- if(i===3&&actor.hero==='chainbreaker'&&!skill.stolenFrom)candidates=candidates.filter(t=>mechanics.chainbreaker.canSteal(actor,t));candidates.sort((a,b)=>(a.type==='hero'?0:1)-(b.type==='hero'?0:1)||a.hp-b.hp||dist(a,actor)-dist(b,actor));let t=candidates[0];if(t)return {x:t.x,y:t.y,target:t,auto:true};/* V21 点按施放：射程内没有目标时，朝附近最近的可见敌方英雄方向施放（指向技能仍需射程内目标） */if(skill.target!=='unit'){let far=Math.max(range*1.8,900),h=mechanics.nearby(actor,far,v=>alive(v)&&v.team!==actor.team&&v.type==='hero'&&canBeTarget(actor,v)).sort((a,b)=>dist(a,actor)-dist(b,actor))[0];if(h){let a=Math.atan2(h.y-actor.y,h.x-actor.x),d=Math.min(range||dist(h,actor),dist(h,actor));return {x:actor.x+Math.cos(a)*d,y:actor.y+Math.sin(a)*d,auto:true,toward:h}}}return {x:actor.x+Math.cos(actor.angle)*range*.7,y:actor.y+Math.sin(actor.angle)*range*.7,auto:true}}
+ if(skill.target==='self')return{x:actor.x,y:actor.y,auto:true};let supportive=skill.ally||skill.shield&&skill.target!=='self'||actor.hero==='lux'&&i===1;if(supportive){const f=lockedUnit(actor);let t=f?.team===actor.team&&dist(actor,f)<=skill.range?f:allyForSkill(skill,null,actor);return t?{x:t.x,y:t.y,target:t,auto:true}:{x:actor.x,y:actor.y,auto:true}}let range=chainRecast(i,actor)?C.heroParams.chainbreaker.E.range:actor.hero==='yasuo'&&i===0&&(actor.championState?.qStacks||0)>=C.heroParams.yasuo.Q.stack_cap?skill.tornadoRange:skill.range||skill.radius||0,candidates=mechanics.nearby(actor,range+100,t=>alive(t)&&t.team!==actor.team&&['hero','minion','monster'].includes(t.type)&&!t.tentacle&&dist(actor,t)<=range+(skill.target==='unit'||chainRecast(i,actor)?0:(t.radius||0))&&canBeTarget(actor,t));if(skill.heroOnly||actor.hero==='yasuo'&&i===3)candidates=candidates.filter(t=>t.type==='hero'&&((skill.stolenFrom||actor.hero)!=='yasuo'||i!==3||t.airborne>0));
+ if(i===3&&actor.hero==='chainbreaker'&&!skill.stolenFrom)candidates=candidates.filter(t=>mechanics.chainbreaker.canSteal(actor,t));candidates.sort((a,b)=>(a.type==='hero'?0:1)-(b.type==='hero'?0:1)||a.hp-b.hp||dist(a,actor)-dist(b,actor));const focus=lockedUnit(actor);let t=focus&&candidates.includes(focus)?focus:candidates[0];if(t)return {x:t.x,y:t.y,target:t,auto:true};/* V21 点按施放：射程内没有目标时，朝附近最近的可见敌方英雄方向施放（指向技能仍需射程内目标） */if(skill.target!=='unit'){let far=Math.max(range*1.8,900),h=mechanics.nearby(actor,far,v=>alive(v)&&v.team!==actor.team&&v.type==='hero'&&canBeTarget(actor,v)).sort((a,b)=>dist(a,actor)-dist(b,actor))[0];if(h){let a=Math.atan2(h.y-actor.y,h.x-actor.x),d=Math.min(range||dist(h,actor),dist(h,actor));return {x:actor.x+Math.cos(a)*d,y:actor.y+Math.sin(a)*d,auto:true,toward:h}}}return {x:actor.x+Math.cos(actor.angle)*range*.7,y:actor.y+Math.sin(actor.angle)*range*.7,auto:true}}
 
 // V19 砧岳Q蓄力：松手时出拳；手机系统长按导致 pointercancel 时，等手指真正抬起（document 上的 pointerup/touchend）再出拳。
 // 出拳失败（冷却/能量不足等）也会清掉蓄力，避免残留的蓄力状态卡住下一次按键。
@@ -1134,6 +1247,7 @@ function bindSkillGesture(b){b.addEventListener('contextmenu',e=>e.preventDefaul
  b.addEventListener('pointerdown',e=>{if(state==='playing'&&mechanics.v22?.HERO[player.hero]?.deadReady?.(player,i)){/* 阵亡后还能按的技能（安燃的朱魂返）：按下就放，不用瞄准 */e.preventDefault();e.stopPropagation();cast(player,i,player);return}if(state!=='playing'||!alive(player))return;e.preventDefault();e.stopPropagation();b.setPointerCapture(e.pointerId);let gsQ=player.hero==='great_sword'&&i===0,anvilQ=player.hero==='anvil'&&i===0,zaryaQ=player.hero==='zarya'&&i===0&&!!C.heroParams?.zarya?.Q?.laser_duration,claudeQ=(player.hero==='claude'||player.chainState?.borrow?.hero==='claude')&&i===0&&mechanics.claude?.form(player)==='opus',charge=claudeQ?(mechanics.claude.beginCharge(player)?true:false):zaryaQ?(cast(player,0,autoAim(0))?'zarya':false):gsQ?(mechanics.greatsword?.beginCharge(player)?true:'blocked'):anvilQ&&!!mechanics.anvil?.beginCharge(player);if(anvilQ&&!charge)charge='blocked';aim={i,startX:e.clientX,startY:e.clientY,point:autoAim(i),dragged:false,canceled:false,started:performance.now(),inspect:false,charge,pointerId:e.pointerId,button:b};if(!charge)aim.timer=setTimeout(()=>{if(aim?.i===i&&!aim.dragged){aim.inspect=true;showSkillDescription(i)}},450);$('cancelCast').classList.remove('hidden');$('aimHint').classList.remove('hidden');$('aimHint').textContent=zaryaQ?'拖动转向 · 松手停火':player.hero==='vendetta'&&i===3?'手动瞄准 · 再按劈下':player.hero==='anran'&&i===3&&player.v22State?.asc?'拖动选落点 · 松手俯冲':'拖动瞄准 · 松手释放';mechanics.core.cancelInput(player,'attack')});
  b.addEventListener('pointermove',e=>{if(!aim||aim.i!==i||!b.hasPointerCapture(e.pointerId))return;let dx=e.clientX-aim.startX,dy=e.clientY-aim.startY,d=Math.hypot(dx,dy);if(d>8){aim.dragged=true;aim.inspect=false;clearTimeout(aim.timer);hideSkillDescription()}let cancel=$('cancelCast').getBoundingClientRect();aim.canceled=Math.hypot(e.clientX-cancel.left-cancel.width/2,e.clientY-cancel.top-cancel.height/2)<cancel.width*.8;$('cancelCast').classList.toggle('canceling',aim.canceled);$('aimHint').textContent=aim.canceled?'松手取消':aim.charge==='zarya'?'拖动转向 · 松手停火':player.skills[i].target==='unit'?'拖动选中目标 · 松手释放':'拖动瞄准 · 松手释放';if(d>0){let range=chainRecast(i)?C.heroParams.chainbreaker.E.range:player.skills[i].range||650,amount=Math.min(1,d/85);aim.offset={x:dx/d*range*amount,y:dy/d*range*amount};aim.point={x:player.x+aim.offset.x,y:player.y+aim.offset.y,dragged:aim.dragged}}});
  b.addEventListener('pointerup',e=>{if(!aim||aim.i!==i)return;e.preventDefault();let gesture=aim;
+ if(gesture.dragged&&gesture.offset)gesture.point={x:player.x+gesture.offset.x,y:player.y+gesture.offset.y,dragged:true};
  if(gesture.dragged&&gesture.offset&&i===3&&['light_bowgun','vendetta','anran','kyo'].includes(player.skills[i].stolenFrom||player.hero))gesture.point=manualUltAim(player)||gesture.point;
  clearTimeout(gesture.timer);hideSkillDescription();aim=null;lastGesture=performance.now();$('cancelCast').classList.add('hidden');$('aimHint').classList.add('hidden');if(gesture.charge){releaseAnvilCharge(gesture);return}if(!gesture.canceled&&!gesture.inspect&&!(performance.now()-gesture.started>=450&&!gesture.dragged))cast(player,i,gesture.dragged?gesture.point:autoAim(i))});
  for(let event of ['pointercancel','lostpointercapture'])b.addEventListener(event,()=>{if(aim?.i===i&&aim.charge==='zarya'){releaseAnvilCharge(aim);return}if(aim?.i===i&&aim.charge){return}if(aim?.i===i){if(aim.charge&&aim.released)return;if(aim.charge){releaseAnvilCharge(aim);return}clearTimeout(aim.timer);hideSkillDescription();aim=null;$('cancelCast').classList.add('hidden');$('aimHint').classList.add('hidden')}});
@@ -1141,16 +1255,15 @@ function bindSkillGesture(b){b.addEventListener('contextmenu',e=>e.preventDefaul
 }
 function aimRGB(hex){let h=String(hex||'#76f6da').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');let n=parseInt(h.slice(0,6),16);if(!Number.isFinite(n))return '118,246,218';return ((n>>16)&255)+','+((n>>8)&255)+','+(n&255)}
 function drawAim(){
- if(aim?.dragged&&aim.offset&&(aim.charge==='zarya'||aim.i===3&&['light_bowgun','vendetta','anran','kyo'].includes(player.skills[3]?.stolenFrom||player.hero))){
-   aim.point={x:player.x+aim.offset.x,y:player.y+aim.offset.y,dragged:true};
- }
+ drawFocus();
+ if(aim?.dragged&&aim.offset&&alive(player))aim.point={x:player.x+aim.offset.x,y:player.y+aim.offset.y,dragged:true};
  if(!aim||!alive(player))return;if(player.hero==='xuefeng'&&mechanics.xuefeng.aim(ctx,player,aim.i,aim.point))return;if(player.hero==='anvil'&&mechanics.anvil?.aim(ctx,player,aim.i,aim.point))return;if(player.hero==='great_sword'&&mechanics.greatsword?.aim(ctx,player,aim.i,aim.point))return;if(player.hero==='tracer'&&mechanics.tracer?.aim?.(ctx,player,aim.i,aim.point))return;if(player.hero==='cassidy'&&mechanics.cassidy?.aim?.(ctx,player,aim.i,aim.point))return;if(player.hero==='herrscher_of_the_void'&&mechanics.hov.aim(ctx,player,aim.i,{...aim.point,dragged:aim.dragged}))return;if(player.hero==='chainbreaker'&&mechanics.chainbreaker?.aim){let sk0=player.skills[aim.i];ctx.strokeStyle='rgba(235,255,250,.6)';ctx.lineWidth=1.5;ctx.setLineDash([]);ctx.beginPath();ctx.arc(player.x,player.y,chainRecast(aim.i)?C.heroParams.chainbreaker.E.range:sk0.range||100,0,TAU);ctx.stroke();ctx.setLineDash([]);if(mechanics.chainbreaker.aim(ctx,player,aim.i,{...aim.point,dragged:aim.dragged}))return}let skill=player.skills[aim.i],range=player.hero==='yasuo'&&aim.i===0&&(player.championState?.qStacks||0)>=2?skill.tornadoRange:skill.range||100,p=aim.point,base=aim.canceled?'#ef8490':(player.color||'#76f6da'),rgb=aimRGB(base),A=a=>'rgba('+rgb+','+a+')',T=performance.now()/1000;
  // V21 指示器统一样式：英雄主色；射程虚线圈 + 淡底
  ctx.save();ctx.fillStyle=A(.05);ctx.beginPath();ctx.arc(player.x,player.y,range,0,TAU);ctx.fill();ctx.strokeStyle=A(.55);ctx.lineWidth=2;ctx.setLineDash([12,9]);ctx.lineDashOffset=-T*20;ctx.beginPath();ctx.arc(player.x,player.y,range,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.restore();
  let color=base;ctx.strokeStyle=A(.9);ctx.lineWidth=2.5;
  if(player.hero==='darius'&&aim.i===0){let q=C.heroParams.darius.Q;ctx.fillStyle='#30323899';ctx.strokeStyle='#d1d1d1';ctx.beginPath();ctx.arc(player.x,player.y,q.outer_radius,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle='#77777788';ctx.beginPath();ctx.arc(player.x,player.y,q.inner_radius,0,TAU);ctx.fill();ctx.stroke();return}
  if(skill.target==='self'){let r=skill.radius||80,pulse=.5+.5*Math.sin(T*4);ctx.fillStyle=A(.12);ctx.beginPath();ctx.arc(player.x,player.y,r,0,TAU);ctx.fill();ctx.strokeStyle=A(.85);ctx.beginPath();ctx.arc(player.x,player.y,r,0,TAU);ctx.stroke();ctx.strokeStyle=A(.35*pulse);ctx.beginPath();ctx.arc(player.x,player.y,r*(.6+.3*pulse),0,TAU);ctx.stroke();return}
- if(skill.target==='unit'){let t=skill.ally?allyForSkill(skill,p):targetFor(player,range,skill.heroOnly?'hero':'unit',p,aim.dragged);if(t){let r=(t.radius||22)+14;ctx.save();ctx.translate(t.x,t.y);ctx.fillStyle=A(.12);ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();ctx.rotate(T*1.5);ctx.lineWidth=3.5;ctx.strokeStyle=A(.95);for(let q=0;q<4;q++){ctx.beginPath();ctx.arc(0,0,r,q*Math.PI/2+.25,q*Math.PI/2+Math.PI/2-.25);ctx.stroke()}ctx.restore();ctx.setLineDash([10,7]);ctx.lineDashOffset=-T*40;ctx.strokeStyle=A(.8);ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(player.x,player.y);ctx.lineTo(t.x,t.y);ctx.stroke();ctx.setLineDash([])}return}
+ if(skill.target==='unit'){let t=aim.dragged?(skill.ally?allyForSkill(skill,p):targetFor(player,range,skill.heroOnly?'hero':'unit',p,true)):autoAim(aim.i).target;if(t){let r=(t.radius||22)+14;ctx.save();ctx.translate(t.x,t.y);ctx.fillStyle=A(.12);ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();ctx.rotate(T*1.5);ctx.lineWidth=3.5;ctx.strokeStyle=A(.95);for(let q=0;q<4;q++){ctx.beginPath();ctx.arc(0,0,r,q*Math.PI/2+.25,q*Math.PI/2+Math.PI/2-.25);ctx.stroke()}ctx.restore();ctx.setLineDash([10,7]);ctx.lineDashOffset=-T*40;ctx.strokeStyle=A(.8);ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(player.x,player.y);ctx.lineTo(t.x,t.y);ctx.stroke();ctx.setLineDash([])}return}
  if(skill.target==='direction'){let angle=Math.atan2(p.y-player.y,p.x-player.x);ctx.save();ctx.translate(player.x,player.y);ctx.rotate(angle);ctx.fillStyle=A(.18);
   if(player.hero==='dva'&&aim.i===1&&C.heroParams.dva?.W?.width){let W=C.heroParams.dva.W,st=W.start||18;ctx.fillRect(st,-W.width/2,W.range-st,W.width);ctx.strokeRect(st,-W.width/2,W.range-st,W.width)}
   else if(skill.cone){let cone=ChampionRules.rank(skill.cone,player.skillRanks[aim.i]||1),g=ctx.createRadialGradient?ctx.createRadialGradient(0,0,0,0,0,range):null;if(g){g.addColorStop(0,A(.05));g.addColorStop(1,A(.3));ctx.fillStyle=g}ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,range,-cone/2,cone/2);ctx.closePath();ctx.fill();ctx.stroke()}
@@ -1167,7 +1280,18 @@ function drawAim(){
   let g=ctx.createRadialGradient?ctx.createRadialGradient(cx,cy,0,cx,cy,r):null;if(g){g.addColorStop(0,A(.08));g.addColorStop(1,A(.32));ctx.fillStyle=g}else ctx.fillStyle=A(.2);ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.fill();ctx.strokeStyle=A(.95);ctx.lineWidth=2.5;ctx.stroke();
   ctx.strokeStyle=A(.4*pulse+.2);ctx.beginPath();ctx.arc(cx,cy,r*(.45+.25*pulse),0,TAU);ctx.stroke();ctx.strokeStyle=A(.9);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx-9,cy);ctx.lineTo(cx+9,cy);ctx.moveTo(cx,cy-9);ctx.lineTo(cx,cy+9);ctx.stroke()}
 }
-function updateTargetPortraits(){let enemies=units.filter(u=>u.type==='hero'&&(u.team!==player.team||player.hero==='ana')&&u!==player&&visibleTo(player,u)&&dist(player,u)<1100);let signature=enemies.map(u=>u.id+':'+(player.target===u)).join(',');if(signature===targetCache)return;targetCache=signature;$('targetPortraits').innerHTML=enemies.map(u=>'<button data-lock="'+u.id+'" class="'+(player.target===u?'locked':'')+'" title="'+(u.team===player.team?'治疗 ':'锁定 ')+u.name+'" aria-label="选择 '+u.name+'">'+portrait(u.hero)+'</button>').join('');document.querySelectorAll('[data-lock]').forEach(b=>b.onclick=()=>{let t=units.find(u=>u.id===+b.dataset.lock);if(t&&canBeTarget(player,t)){player.manualTarget=t;player.target=t;toast('已锁定 '+t.name);updateTargetPortraits()}})}
+function updateTargetPortraits(){
+ const focus=lockedUnit(player),enemies=alive(player)?units.filter(u=>u.type==='hero'&&(u.team!==player.team||player.hero==='ana')&&u!==player&&dist(player,u)<=focusRange&&canBeTarget(player,u)):[];
+ const signature=enemies.map(u=>u.id+':'+u.hero+':'+u.team+':'+(focus===u)).join(',')+'|'+(focus?.id??'');
+ if(signature===targetCache)return;targetCache=signature;
+ const box=$('targetPortraits');
+ box.innerHTML=enemies.map(u=>'<button data-lock="'+u.id+'" aria-pressed="'+(focus===u)+'" class="'+(u.team===player.team?'friend':'foe')+(focus===u?' locked':'')+'" title="'+(focus===u?'解除锁定 ':u.team===player.team?'治疗 ':'锁定 ')+u.name+'" aria-label="'+(focus===u?'解除锁定 ':u.team===player.team?'锁定友方 ':'锁定敌方 ')+u.name+'">'+portrait(u.hero)+'</button>').join('')+(focus?'<button data-clear-lock aria-label="解除锁定" title="解除锁定">×</button>':'');
+ for(const b of document.querySelectorAll('[data-lock]'))b.onclick=()=>{
+  const t=units.find(u=>u.id===+b.dataset.lock);
+  if(t)setFocus(lockedUnit(player)===t?null:t)
+ };
+ if(focus)box.querySelector('[data-clear-lock]').onclick=()=>setFocus(null)
+}
 function renderHeroInfo(){let u=player;$('infoTitle').textContent=u.name+' · '+u.role;$('heroInfoContent').innerHTML='<div class="info-stats">'+[['攻击力',u.attack],['法强',u.ap],['移速',u.speed*(['zero','yasuo','ashe'].includes(u.hero)?1:C.heroMovementMultiplier)],['护甲',u.armor],['魔抗',u.mr],['生命值',u.maxHp],['法力值',u.maxMana],['攻速',u.attackSpeed],['攻击距离',u.range],['基础攻速',u.stats.baseAS],['基础攻速（含成长）',u.levelAS??u.stats.baseAS],['攻速收益系数',u.asRatio??u.stats.asRatio],['站立实际攻速',mechanics.effectiveAS(u)],['护甲穿透',(u.armorPenPct||0)*100,'%']].map(([k,v,unit=''])=>'<div><span>'+k+'</span><b>'+Number(v.toFixed(3))+unit+'</b></div>').join('')+'</div><div class="passive-info">'+SkillText.html(u,'P')+'</div>'+u.skills.map((skill,i)=>'<article class="info-skill">'+SkillText.html(u,i)+'</article>').join('')+'<p class="growth-info">统一成长系数：(等级 − 1) × [0.7025 + 0.0175 × (等级 − 1)]。当前系数 '+ChampionRules.growthFactor(u.level).toFixed(4)+'。诺手 Q 挥斧期间可以移动，其他动作遵循各自前后摇。</p>'}
 function showHeroInfo(){renderHeroInfo();$('heroInfo').classList.remove('hidden')}
 
@@ -1190,7 +1314,19 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])joy.addEve
 });
 
 function saveCheckpoint(){if(state!=='playing'&&state!=='paused')return false;return MatchCheckpoint.save({modeId:selectedMode,modeState:modeRuntime.exportState(),configVersion:window.ConfigRuntime?.version,configSnapshot:window.ConfigRuntime?.snapshot,trainingState:trainingActive()?{...training}:null,selected,difficulty,units,shots,fx,floating,feed,kills,playerId:player.id,uid,time,wave,rngSeed,firstBlood,mechanics:mechanics.exportState(),runes:runeEffects?.exportState(),jungle:jungle?.exportState(),clockTick:simulationClock.tick})}
-function resumeCheckpoint(){let saved=MatchCheckpoint.load();if(saved&&saved.units?.some(u=>typeof u.hp!=='number'||!Number.isFinite(u.hp)||!Number.isFinite(u.maxHp))){console.error('[CombatValidation] Rejected corrupt checkpoint health');toast('上次对局含无效生命数据，请开始新对局');return}if(saved&&window.ConfigRuntime&&!ConfigRuntime.resume(saved))return;if(!saved||!C.heroes[saved.selected]||!Array.isArray(saved.units)||!Number.isFinite(saved.time))return;selectedMode=saved.modeId||'SR';if(saved.trainingState)Object.assign(training,saved.trainingState);selected=saved.selected;difficulty=saved.difficulty;setup();units=saved.units;shots=saved.shots;fx=saved.fx;floating=saved.floating;feed=saved.feed;kills=saved.kills;player=units.find(u=>u.id===saved.playerId);if(!player){lobby();return}uid=saved.uid;time=saved.time;wave=saved.wave;rngSeed=saved.rngSeed;firstBlood=saved.firstBlood;simulationClock.tick=saved.clockTick;simulationClock.time=time;simulationClock.accumulator=0;for(let u of units)if(u.type==='tower'&&u.tier<3)Object.assign(u,C.map.towerPoint(u.lane,u.team,u.tier));if(trainingActive())for(let u of units)if(u.type==='tower')u.range=C.tower.range;else if(u.type==='nexus')Object.assign(u,C.map.nexusPoint(u.team));/* 旧存档：单挑场的塔和水晶按现在的位置和射程摆 */modeRuntime.restore(saved.modeState);mechanics.restoreState(saved.mechanics);runeEffects?.restoreState(saved.runes);jungle?.restore(saved.jungle);for(let u of units)if(u.type==='hero'){trackGold(u);u.bounty??=C.bounty.initial;let h=C.heroes[u.hero];u.stats=h.stats;u.passive=h.passive;u.skills=h.skills.map(s=>({...s}));if(u.hero==='chainbreaker')mechanics.chainbreaker.restore(u);u.maxLevel=18;if(u.hero==='khazix'){if(u.championState?.evolutions?.[0])u.skills[0].range+=C.heroParams.khazix.Q.evolve_range_bonus;if(u.championState?.evolutions?.[2])u.skills[2].range+=C.heroParams.khazix.E.evolve_range_bonus}mechanics.recalc(u);if(u.hero==='zero')ZeroGrowth.sync(u)}state='paused';checkpointAt=time;camera={x:player.x,y:player.y};$('lobby').classList.add('hidden');$('pause').classList.remove('hidden');updateHUD();toast('对局已恢复 · 熵增、进化、冷却及飞行技能已还原')}
+// 兼容旧战斗存档。保留剩余生命比例，已越过的阈值不能在重建或回复后重复领奖。
+function restoreTowerPlates(t){
+ const data=towerData(t.tier);
+ if(GameModes.isARAM()){
+  Object.assign(t,GameModes.toWorld(C.aram.tower_positions[t.team][t.tier]));
+  if(t.maxHp!==data.hp){t.hp=t.hp/t.maxHp*data.hp;t.maxHp=data.hp}
+  delete t.crystalAt
+ }else if(t.tier<3)Object.assign(t,C.map.towerPoint(t.lane,t.team,t.tier));
+ t.hasPlates=true;t.plates??=[];
+ C.plateThresholds.forEach((v,i)=>{if((t.paid||t.hp<=t.maxHp*v)&&!t.plates.includes(i))t.plates.push(i)});
+ towerStats(t)
+}
+function resumeCheckpoint(){let saved=MatchCheckpoint.load();if(saved&&saved.units?.some(u=>typeof u.hp!=='number'||!Number.isFinite(u.hp)||!Number.isFinite(u.maxHp))){console.error('[CombatValidation] Rejected corrupt checkpoint health');toast('上次对局含无效生命数据，请开始新对局');return}if(saved&&window.ConfigRuntime&&!ConfigRuntime.resume(saved))return;if(!saved||!C.heroes[saved.selected]||!Array.isArray(saved.units)||!Number.isFinite(saved.time))return;selectedMode=saved.modeId||'SR';if(saved.trainingState)Object.assign(training,saved.trainingState);selected=saved.selected;difficulty=saved.difficulty;setup();units=saved.units;shots=saved.shots;fx=saved.fx;floating=saved.floating;feed=saved.feed;kills=saved.kills;player=units.find(u=>u.id===saved.playerId);if(!player){lobby();return}uid=saved.uid;time=saved.time;wave=saved.wave;rngSeed=saved.rngSeed;firstBlood=saved.firstBlood;simulationClock.tick=saved.clockTick;simulationClock.time=time;simulationClock.accumulator=0;for(let u of units)if(u.type==='tower')restoreTowerPlates(u);if(trainingActive())for(let u of units)if(u.type==='tower')u.range=C.tower.range;else if(u.type==='nexus')Object.assign(u,C.map.nexusPoint(u.team));/* 旧存档：单挑场的塔和水晶按现在的位置和射程摆 */modeRuntime.restore(saved.modeState);mechanics.restoreState(saved.mechanics);runeEffects?.restoreState(saved.runes);jungle?.restore(saved.jungle);for(let u of units)if(u.type==='hero'){trackGold(u);u.bounty??=C.bounty.initial;let h=C.heroes[u.hero];u.stats=h.stats;u.passive=h.passive;u.skills=h.skills.map(s=>({...s}));if(u.hero==='chainbreaker')mechanics.chainbreaker.restore(u);u.maxLevel=18;if(u.hero==='khazix'){if(u.championState?.evolutions?.[0])u.skills[0].range+=C.heroParams.khazix.Q.evolve_range_bonus;if(u.championState?.evolutions?.[2])u.skills[2].range+=C.heroParams.khazix.E.evolve_range_bonus}mechanics.recalc(u);if(u.hero==='zero')ZeroGrowth.sync(u)}state='paused';checkpointAt=time;camera={x:player.x,y:player.y};$('lobby').classList.add('hidden');$('pause').classList.remove('hidden');updateHUD();toast('对局已恢复 · 熵增、进化、冷却及飞行技能已还原')}
 window.addEventListener('pagehide',saveCheckpoint);document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing')saveCheckpoint()});
 window.addEventListener('pagehide',()=>{mechanics.temporal?.cleanup();saveCheckpoint()});
 function frame(stamp){perfSample139(stamp);if(!frameMetrics.windowStart)frameMetrics.windowStart=stamp;frameMetrics.frames++;if(stamp-frameMetrics.windowStart>=1000){frameMetrics.fps=frameMetrics.frames*1000/(stamp-frameMetrics.windowStart);canvas.dataset.diagnostics=JSON.stringify({...performanceSummary139(),targetFps:120,fps:Number(frameMetrics.fps.toFixed(1)),logicHz:120,meanLogicMs:frameMetrics.logicSteps?Number((frameMetrics.logicMs/frameMetrics.logicSteps).toFixed(3)):0,units:units.length,draw:render3d?.stats(),engine:mechanics.core.stats()});$('fpsStatus').textContent=Math.round(frameMetrics.fps)+' FPS';$('fpsStatus').style.color=frameMetrics.fps>=110?'#a7e4c4':frameMetrics.fps>=80?'#e2c389':'#ee8d8d';frameMetrics.frames=0;frameMetrics.windowStart=stamp;frameMetrics.logicMs=frameMetrics.logicSteps=0}let dt=last?Math.max(0,(stamp-last)/1000):0;last=stamp;const t0=performance.now();let t1=t0;/* V21：任何一帧的逻辑/绘制异常只记录一次，不能让整个游戏卡死 */try{if(state==='playing'){update(dt);refreshRecasts()}else simulationClock.accumulator=0;heroAudio?.tick(state==='playing')}catch(err){if(window.RiftReport)window.RiftReport.error('推进',err);else if(!frame._upErr){frame._upErr=1;console.error('update error',err)}}t1=performance.now();if(performance.now()>toastUntil)$('toast').classList.remove('show');try{draw()}catch(err){if(window.RiftReport)window.RiftReport.error('画面',err);else if(!frame._drawErr){frame._drawErr=1;console.error('draw error',err)}try{ctx.restore?.();ctx.setTransform?.(1,0,0,1,0,0)}catch(e){}}window.RiftReport?.frame(stamp,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
