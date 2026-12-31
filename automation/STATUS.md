@@ -15,3 +15,4 @@
 | 20261203-1239-resources-production-rollout | feature | urgent | done | 2026-12-03 12:55 | [回执](receipts/20261203-1239-resources-production-rollout.md) |
 | 20261208-0632-private-handoff | review | urgent | pending | 2026-12-08 06:32 | — |
 | 20270101-0352-lesson-desk-delta-review | review | normal | pending | 2027-01-01 03:52 | — |
+| 20270101-0425-lesson-desk-network-review | review | normal | pending | 2027-01-01 04:25 | — |
