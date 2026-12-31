@@ -1,6 +1,6 @@
 /* 地火法（远程法师）：土系铺油和毒，火系点燃和引爆。写法同 plant-heroes-v28.js，由 heroes-v22.js 接入引擎，必须排在它前面。
  * 玩法来自《神界：原罪2》土系 + 火系的地表反应，数值是按本作法师的水平自拟的：
- *   油：减速；碰到火就爆炸，炸完原地烧成火焰。油和毒的爆炸伤害一样。
+ *   油：按《神界：原罪2》的迟缓做：移动慢一半，站在油里一直刷新，离开（或油烧掉、到时间消失）后再留 1 回合，折成 2 秒。标 65% 是因为移速有下限，实际走路正好慢五成左右；碰到火就爆炸，炸完原地烧成火焰。油和毒的爆炸伤害一样。
  *   毒：持续伤害；碰到火就爆炸。
  *   油和毒的爆炸各算各的：同一种短时间内只算一次，两种一起炸时两下都吃。爆炸只伤到站在那片地表上的人，范围和油、毒本身一样。
  *   火：持续伤害；会顺着碰到的油和毒继续蔓延，所以先铺后点、先点后铺都行。每蔓延一次，连在一起的火焰都重新计时。
@@ -16,7 +16,7 @@ const ID='geopyro';
 const DEF={
 geopyro:{name:'地火法',title:'岩油与余烬',role:'远程法师',kind:'MAGE',res:'MANA',color:'#ff8a3a',tag:'铺油洒毒 · 一点即燃 · 靠爆炸打伤害',ranged:true,magic:true,hit:'magic',
  stats:[580,100,470,26,53,3,21,4.2,30,1.1,.681,.02,5.5,.55,8,.8,211,0],asRatio:.625,attack:[550,.1875,2000],
- P:{cap:6,oil_slow:[.3,.45],poison:[10,35],poison_ap:.05,linger:1.5,tick:.5,burn:[10,40],burn_ap:.05,burn_time:4,blast:[40,240],blast_ap:.35,blast_gap:.6,spread:.15},
+ P:{cap:6,oil_slow:.65,oil_slow_time:2,poison:[10,35],poison_ap:.05,linger:1.5,tick:.5,burn:[10,40],burn_ap:.05,burn_time:4,blast:[40,240],blast_ap:.35,blast_gap:.6,spread:.15},
  Q:{cooldown:[7,6.5,6,5.5,5],mana:[45,50,55,60,65],range:620,width:66,speed:1050,damage:[15,20,25,30,40],ap_ratio:.1,pool:134,pool_time:6},
  W:{cooldown:[.8,.8,.8,.8,.8],charges:2,recharge:[13,12.25,11.5,10.75,10],mana:[60,65,70,75,80],range:520,radius:212,core:108,delay:.6,damage:[15,30,35,50,55],ap_ratio:.1,stun_near:1,stun_far:2.5,again:4,again_ratio:.5,pool:212,pool_time:7},
  E:{cooldown:[8,7.5,7,6.5,6],mana:[55,60,65,70,75],range:1000,width:120,speed:700,damage:[15,30,35,50,55],ap_ratio:.1,trail_time:2},
@@ -67,6 +67,7 @@ window.GeopyroV28={meteors(p,a=0){const key=[a,p.radius,p.waves,p.count].join();
     while(b.next<=T+EPS&&b.next<=b.until+EPS){b.next+=p.tick;m.deal(t,rate*p.tick,u,'magic',{delayed:true,abilityId:index,burn:true});if(!alive(t))break}if(b.until<=T+EPS)delete rec[id]}},
   // 画面用：身上记着中毒 / 燃烧目标的地火法
   casters(){const T=now();if(this._at!==T){this._at=T;const any=o=>o&&Object.keys(o).length;this._list=units().filter(u=>u.type==='hero'&&(any(u.v22State?.sick)||any(u.v22State?.burns)))}return this._list},
+  oiled:(u,t)=>m.core.statuses(t,'SLOW').some(s=>s.uniqueKey==='geopyro-oil:'+u.id),
   poisoned:(u,t)=>(u.v22State?.sick?.[t.id]?.until||0)>now(),
   burning:(u,t)=>(u.v22State?.burns?.[t.id]?.until||0)>now(),
   ground(u){const s=u.v22State,p=PP().P,T=now();
@@ -74,7 +75,7 @@ window.GeopyroV28={meteors(p,a=0){const key=[a,p.radius,p.waves,p.count].join();
    // 火顺着碰到的油和毒蔓延
    for(const b of s.zones)if(b.kind==='blaze'&&!b.done)for(const z of s.zones)if(!z.done&&SOIL[z.kind]&&dist(b,z)<b.r+z.r-10)this.fuse(z,b.event);
    for(const z of[...s.zones])if(!z.done&&z.fuse!==undefined&&T>=z.fuse-EPS)this.light(u,z,z.spark);
-   for(const z of[...s.zones]){if(z.done||!SURFACE[z.kind])continue;for(const t of foes(u,z,z.r)){/* 身上着火的人把脚下的油和毒点着 */if(SOIL[z.kind]&&this.burning(u,t))this.fuse(z,z.event);if(z.kind==='oil')m.slow(t,lvl(u,p.oil_slow),.2,u,null,'geopyro-oil:'+u.id);else if(z.kind==='venom')this.taint(u,'sick',t,p.tick);else this.taint(u,'burns',t,0)}}
+   for(const z of[...s.zones]){if(z.done||!SURFACE[z.kind])continue;for(const t of foes(u,z,z.r)){/* 身上着火的人把脚下的油和毒点着 */if(SOIL[z.kind]&&this.burning(u,t))this.fuse(z,z.event);if(z.kind==='oil')m.slow(t,p.oil_slow,p.oil_slow_time,u,null,'geopyro-oil:'+u.id);else if(z.kind==='venom')this.taint(u,'sick',t,p.tick);else this.taint(u,'burns',t,0)}}
    // 射线留下的火放在最后结算：同时站在普通的火里时，按普通的火算
    for(const z of[...s.zones])if(z.kind==='gp-trail'&&!z.done)this.trail(u,z)},
   // ───── 射线留下的火 ─────
