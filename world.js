@@ -35,11 +35,10 @@
      {name:'水晶守卫塔',hp:4200,attack:195,maxAttack:375,peak:540,armor:75,mr:75,teamGold:150,teamXp:120}
    ],plateThresholds:[...C.riftTowers.plateThresholds],plateGold:C.riftTowers.plateGold,towerKillGold:0,outerTowerBonus:0
  };
- // 用实际塔射程和最偏的守卫塔算桥面，给英雄碰撞半径留出通行余量。
+ // 桥面以普通塔射程为半宽，水晶旁两座偏置守卫塔不再撑宽全图。
  if(C.aram){
   const a=C.aram,cy=a.bridge_center_y;
-  const reach=Math.max(...a.tower_positions.flat().map(t=>Math.abs(t.y-cy)+C.aramTowers.tower.range));
-  const width=2*Math.ceil((reach+80)/50)*50;
+  const width=2*C.aramTowers.tower.range;
   for(const q of [...a.relic_positions,...a.portal_positions])q.y=cy+(q.y-cy)*width/a.bridge_width;
   a.bridge_width=width;
  }
