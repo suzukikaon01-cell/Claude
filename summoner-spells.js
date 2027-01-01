@@ -13,7 +13,7 @@ const config=window.SUMMONER_CONFIG={
 };
 window.createSummonerSpells=function(env,m){
  const core=m.core,now=env.time,units=env.units,alive=u=>u&&u.hp>0&&!(u.death>0),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),scaled=(u,a,b)=>a+(b-a)*Math.max(0,Math.min(17,(u.level||1)-1))/17;
- const whitelist=new Set(['STUN','ROOT','SILENCE','SLOW']);
+ const whitelist=new Set(['STUN','FEAR','ROOT','SILENCE','SLOW']);
  const lookup=id=>units().find(u=>u.id===id);
  function init(u,ids=['flash','heal']){let chosen=Array.isArray(ids)?ids:[];if(chosen.length!==2||chosen[0]===chosen[1]||chosen.some(id=>!config[id]))return false;u.summoners=chosen.slice();u.summonerCooldowns??={};u.summonerState??={cooldownEnds:{},smite:{charges:2,nextCharge:0,lastUse:-Infinity,ecology:0}};u.summonerState.cooldownEnds??={};u.summonerState.smite??={charges:2,nextCharge:0,lastUse:-Infinity,ecology:0};return true}
  function ensure(u){if(!u.summonerState)init(u,u.summoners||['flash','heal']);return u.summonerState}
@@ -24,6 +24,7 @@ window.createSummonerSpells=function(env,m){
  function restricted(u,target){if(env.teleportRestricted)return env.teleportRestricted(u,target);return units().some(v=>v.type==='nexus'&&v.team!==u.team&&distance(v,target)<config.teleport.restrictedRadius)}
  const smallMonster=t=>t?.type==='monster'&&['MURK_WOLF','RAPTOR','KRUG','MINI_KRUG','VOIDMITE'].includes(t.monsterId);
  function cast(u,slotOrId,point={}){
+  if(u.duel)return false;
   if(!alive(u)||env.state&&env.state()!=='playing')return false;let state=ensure(u),id=typeof slotOrId==='number'?u.summoners[slotOrId]:slotOrId,s=config[id];if(!s||!u.summoners.includes(id))return false;
   if(core.chainCasting?.(u)||u.hero==='zero'&&u.invisible>0)return false;if((u.yasuoUltLockUntil||0)>now())return deny(u,'当前状态无法释放');if((u.groundedUntil||0)>now()&&['flash','teleport','mark'].includes(id))return deny(u,'被闪光弹命中：无法使用位移类召唤师技能');if(id!=='cleanse'&&(core.hardLocked(u)||u.silence>0||u.untargetable>0))return deny(u,'当前状态无法释放');if(id==='cleanse'&&(u.suppression>0||u.airborne>0))return false;
   if(cooldown(u,id)>1e-9)return deny(u,'召唤师技能冷却中');let target=point?.target||(point?.type?point:null);

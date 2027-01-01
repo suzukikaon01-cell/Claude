@@ -68,6 +68,7 @@ const V={
  anran:{f:246,s:1.19,b:.26,r:.04,a:['hia:.1','sei:.1','ha:.1'],sk:['hiaa:.17','lia:.17','heia:.18'],u:'sio liaaa:.54',h:['ia:.13','aix:.13'],d:'iaa oo:.42',k:'hi hii:.15',p:'lia:.2'},
  hydroaero:{f:188,s:1.1,b:.32,r:.04,a:['ha:.12','xu:.12','he:.11'],sk:['hua:.17','xia:.17','ho:.09 ha:.13'],u:'huo xiaa:.5',h:['xn:.14','oi:.14'],d:'ao xuu:.42',k:'hn ha:.17',p:'xoa:.22'},
  orochi:{f:138,s:.98,b:.34,r:.08,a:['hn:.12','ha:.11','sa:.11'],sk:['haa:.18','hoo:.2','sua:.18'],u:'huu oaaaa:.7',h:['nn:.14','ha:.13'],d:'haa uuu:.6',k:'hu hu:.22',p:'hnn:.32'},
+ hajimi:{f:238,s:1.21,b:.12,r:.19,a:['mi:.09','nia:.12','mao:.1'],sk:['ha:.12','miao:.18','sha:.16'],u:'lnaao:.21 u:.22',h:['ao:.14','ou:.11'],d:'miaou:.38',k:'miaou:.3',p:'miao:.25'},
  iori:{f:112,s:.97,b:.34,r:.5,a:['hxa:.1','sa:.1','gea:.11'],sk:['doea:.18','haa:.16','sxa:.16'],u:'huo rraa:.6',h:['gx:.13','kx:.12'],d:'gua oxx:.46',k:'hxn:.26',p:'hen:.22'},
  kyo:{f:146,s:1.05,b:.14,r:.16,a:['ha:.11','sei:.12','ho:.11'],sk:['haa:.17','o:.07 raa:.17','sei ha:.12'],u:'ooo raaaa:.56',h:['ux:.13','gu:.14'],d:'uaa aa:.44',k:'he hea:.17',p:'hoo:.22'},
  geopyro:{f:182,s:1.08,b:.24,r:.08,a:['ha:.1','ta:.09','he:.11'],sk:['haa:.18','gou:.2','tao:.18'],u:'oo haaao:.6',h:['ux:.13','gx:.13'],d:'ao uuu:.44',k:'hn ha:.17',p:'hnn:.24'},
@@ -80,6 +81,11 @@ const CURVE={a:[1.18,1.3,.92],s:[1.1,1.42,1],u:[.95,1.45,1.22],h:[1.5,1.2,.82],d
 const line=(v,text,kind,g)=>{const syl=parse(text,.13),d=syl.reduce((s,x)=>s+x.d+.08,.06),one={k:'v',t:0,d,g,syl,f:v.f,s:v.s,b:v.b,r:v.r,m:v.m||0,c:CURVE[kind]};
  return v.low?[{...one,g:g*.75},{...one,g:g*.5,f:v.f*.5,s:v.s*.9,r:Math.min(1,v.r+.1)}]:[one]};
 const recipes=id=>{const v=V[id],o={};if(!v)return o;v.a.forEach((t,i)=>o['va'+i]=()=>line(v,t,'a',.5));v.sk.forEach((t,i)=>o['vs'+i]=()=>line(v,t,'s',.6));v.h.forEach((t,i)=>o['vh'+i]=()=>line(v,t,'h',.55));
+ // 两只猫的「老吴」叫声，前半音下沉再抬起，第二声压低音高作回应。
+ if(id==='hajimi'){
+  const call=(f,s,r)=>()=>line({...v,f,s,r},'lnaao:.21 u:.22','u',1).map(x=>({...x,c:[1.08,.83,1.46]}));
+  o.laowu=call(242,1.2,.2);o.answer=call(173,1.02,.32)
+ }
  o.vu=()=>line(v,v.u,'u',.8);o.vd=()=>line(v,v.d,'d',.7);o.vk=()=>line(v,v.k,'k',.6);o.vp=()=>line(v,v.p,'p',.55);return o};
 
 // ═════════ 台词（自己写的，只以文字显示）：[大招, 击杀, 开局] ═════════
@@ -97,6 +103,7 @@ const LINES={
  vendetta:['站稳了，这一剑算总账！','账清了，下一位。','剑很沉，路很直。'],anran:['灯灭了，也能再点上！','别急，火会慢慢烧。','点灯，开门，迎客。'],
  hydroaero:['云到了，雷也到了！','湿着身子别碰电。','今天，局部有雷阵雨。'],
  orochi:['万象，归于一白。','终于安静了。','凡世的声音，太吵。'],
+ hajimi:['老吴！','喵，下一位。','谁是这条街的王？'],
  iori:['抓住你了，别想再站起来！','烧干净，省得我回头。','少废话，速战速决。'],
  kyo:['离火远点，要烧起来了！','下次记得带把伞。','手热了，开始吧。'],
  geopyro:['天火，把这片地翻一遍！','踩着油，就别怪火太旺。','地是我的，火也是我的。'],
