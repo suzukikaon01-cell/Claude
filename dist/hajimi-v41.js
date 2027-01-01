@@ -137,7 +137,7 @@ const id='hajimi',def={
     for(const t of foes(u,u,q.range))if(inCone(u,t,c.angle,q.range,q.cone)){
      const scare=t.hp*max<=hp*t.maxHp;
      if(strike(u,t,power(u,0,q),0,e,'hiss')&&scare&&alive(t)&&!t.epic&&
-      m.control(t,'fear',q.fear,u,{abilityId:0,fleeSpeed:q.fleeSpeed}))m.slow(t,q.slow,q.slowTime,u)
+      m.control(t,'fear',q.fear,u,{abilityId:0,fleeSpeed:q.fleeSpeed,softFlee:true}))m.slow(t,q.slow,q.slowTime,u)
     }
    }
    if(c.i===1)ridge(u);

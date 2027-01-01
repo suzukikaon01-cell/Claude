@@ -13,7 +13,7 @@ play('Q compares fractions before damage, cone excludes rear, cleanse stops fear
  u.hp=u.maxHp*.75;t.hp=2850;const equal=add(145,45),high=add(140,-40),rear=add(-100);
  equal.hp=3000;high.hp=3020;rear.hp=400;
  assert(go(0));step(.15);assert(t.fear>0&&t.stun>0);assert(equal.fear&&!high.fear);assert(high.hp<3000);assert.equal(rear.hp,400);
- const x=t.x;step(.12);assert(t.x>x&&t.x-x<2);assert.equal(equal.slowAmount,.9);assert(!high.slow);m.core.cleanse(t);assert(!t.fear&&!t.stun&&!t.slow)
+ const x=t.x;step(.5);assert(Math.abs(t.x-x-78.25*.5)<.01);assert.equal(equal.slowAmount,.9);assert(!high.slow);m.core.cleanse(t);assert(!t.fear&&!t.stun&&!t.slow)
 });
 for(const rank of [1,2,3,4,5])play('Q fear 1.75 seconds at rank '+rank,({u,t,go,step,m})=>{
  u.skillRanks[0]=rank;t.hp=2000;assert(go(0));step(.2);
