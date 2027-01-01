@@ -24,64 +24,114 @@ const build={hajimi(b,K,P){
  // 在同一只猫身上复用圆润的体块几何和材质，尾节、前爪、下颌单独绑定。
  const geo=new Box(2,2,2,5,5,5),v=geo.attributes.position;
  for(let i=0;i<v.count;i++){const x=v.getX(i),y=v.getY(i),z=v.getZ(i),r=Math.hypot(x,y,z);v.setXYZ(i,x/r,y/r,z/r)}
- geo.computeVertexNormals?.();
+ // 球面法线在各面的接缝处保持连续。耳朵从宽耳根逐渐收尖。
+ const normals=geo.attributes.normal;
+ for(let i=0;i<v.count;i++)normals.setXYZ(i,v.getX(i),v.getY(i),v.getZ(i));
+ const wedge=geo.clone(),wv=wedge.attributes.position;
+ for(let i=0;i<wv.count;i++){
+  const y=wv.getY(i),t=(y+1)/2;
+  wv.setXYZ(i,wv.getX(i)*(1.38-t*1.17),y,wv.getZ(i)*(1.2-t*.8))
+ }
+ wedge.computeVertexNormals();
  function oval(g,x,y,z,w,h,l,c,tilt=0){
   if(!coat.has(c))coat.set(c,mat(c));
   const o=new Mesh(geo,coat.get(c));g.add(o);o.position.set(x,y,z);o.scale.set(w,h,l);o.rotation.z=tilt;return o
  }
  const root=P.cat=joint(base,0,0,0),spine=P.back=joint(root,0,24,2);
- oval(spine,0,0,0,19,18,30,fur);oval(spine,0,-2,-15,16,17,17,cream);
- const head=P.head=joint(root,0,40,-21);head.rotation.x=.55;
- oval(head,0,0,0,24,21,19,fur);oval(head,0,-6,-7,23,14,14,cream);
- P.legs=[];P.ears=[];
+ root.scale.set(.77,.78,.8);
+ oval(spine,0,0,0,12,12,36,fur);
+ P.hips=joint(spine,0,0,22);
+ oval(P.hips,0,0,0,13,13,16,fur);
+ oval(spine,0,1,-19,13,14,17,fur);
+ for(let i=-2;i<=2;i++){
+  const mark=oval(spine,0,12-Math.abs(i)*.25,i*9,8-Math.abs(i),1.55,1.55,stripe);
+  mark.rotation.y=.1*Math.sin(i*2)
+ }oval(spine,0,-2,-19,12.7,13,17,cream);
+ const head=P.head=joint(root,0,38,-30);head.rotation.x=.55;
+ oval(head,0,0,0,21,18,18,fur);oval(head,0,-6,-7,20,12,14,cream);
+ P.legs=[];P.ears=[];P.eyes=[];
  for(const s of [-1,1]){
   const ear=joint(head,s*15,13,0);P.ears.push(ear);
-  box(15,18,9,stripe,0,3,0,ear,0,0,-s*.55);box(11,15,9,fur,s,4,-1,ear,0,0,-s*.55);
-  box(7,10,2,'#fc977b',s,4,-6,ear,0,0,-s*.55);
-  oval(head,s*10,1,-16,5.6,6,3,dark);oval(head,s*10,.7,-18.5,3.7,4.4,1.1,'#54c693');
-  oval(head,s*10,1,-19.6,1.5,4,.7,'#151526');oval(head,s*10-1,3,-20,1.25,1.3,.6,'#fffefa');
-  box(12,2,2,dark,s*11,6,-16,head,0,0,s*.32);
+  for(const [z,w,h,c] of [[0,9,12,stripe],[-1,8.4,11,fur],[-4,5.5,8,'#f58d82']]){
+   oval(ear,0,4,z,w,h,3.6,c).geometry=wedge
+  }
+  const eye=joint(head,s*9,1,-15);P.eyes.push(eye);
+  oval(eye,0,0,0,5.4,5.7,3,dark);oval(eye,0,0,-2.5,4.4,4.8,1.4,'#50d3ac');
+  oval(eye,0,0,-3.7,2,4.2,.8,'#121828');oval(eye,-1.4,2,-4.4,1.3,1.3,.6,'#fffefa');
+  oval(head,s*10,6,-15,5.8,1,1.4,dark,s*.25);
+  oval(head,s*14,-5,-10,7,6,6,cream);
   oval(head,s*6,-7,-18,7,6,5,cream);
   for(let i=0;i<2;i++)box(13,.7,1,cream,s*19,-6-i*3,-18,head,0,s*.3,s*(.1-i*.22));
   for(let i=0;i<2;i++)oval(head,s*20,2+i*5,-7,3.5,1.65-i*.3,5,stripe,s*.38);
   oval(head,s*7,14,-11,2,5.7,2,stripe,-s*.35);
   for(const front of [true,false]){
-   const leg=joint(root,s*11,21,front?-15:19);P.legs.push({s,front,leg});
-   oval(leg,0,-5,0,front?6:8,12,8,fur);oval(leg,0,-15,-3,7,6.7,9,cream);
-   for(let j=-1;j<=1;j++)oval(leg,j*3.5,-15,-10,1.3,1.6,3,cream)
+   const leg=joint(root,s*8,23,front?-21:24),shin=joint(leg,0,-10,0),paw=joint(shin,0,-10,0);
+   P.legs.push({s,front,leg,shin,paw});
+   oval(leg,0,-3,0,front?5.6:7,10,front?6:9,fur);
+   oval(shin,0,-3,0,4.8,8,5.2,fur);oval(shin,0,-7,0,4.9,5.4,5,cream);
+   oval(paw,0,1,-2,6,4.1,7,cream);
+   oval(paw,0,-2,-3,3.4,1.15,3,'#d67763');
+   for(let j=-1;j<=1;j++)oval(paw,j*3.2,.5,-7+Math.abs(j),2.2,3,3.7,cream)
   }
  }
  oval(head,0,14,-12,2.3,6,2.6,stripe);oval(head,0,-4,-22,3.1,2.1,1.8,'#803333');
  P.jaw=oval(head,0,-11,-17,5,2.6,3,dark);
- oval(root,0,27,-16,20,6,18,jade);oval(root,0,24,-32,5.6,6,5,gold);
- const tail=P.segments=[];let g=joint(spine,0,1,23);
- for(let k=0;k<7;k++){const w=6.4-.26*k;tail.push(g);oval(g,0,3,0,w,7,w,k===6?cream:k%2?stripe:fur);g=joint(g,0,7,0)}
- P.ridge=joint(spine,0,12,0);
+ oval(root,0,28,-23,15,5,15,jade);oval(root,0,24,-37,5.6,6,5,gold);
+ const tail=P.segments=[];let g=joint(P.hips,0,2,11);
+ for(let k=0;k<10;k++){const w=5.7-.2*k;tail.push(g);oval(g,0,3,0,w,5.8,w,k>=8?cream:k%3===1?stripe:fur);g=joint(g,0,5,0)}
+ P.ridge=joint(spine,0,10,0);
  for(let k=-2;k<=2;k++){
   const y=6-1.7*Math.abs(k);
   box(7,14,14,stripe,0,y,k*9,P.ridge,.785);
   box(5,10,10,gold,0,y+5,k*9,P.ridge,.785,0,0,'#ff792a');
-  for(const s of [-1,1])oval(spine,s*10,11-1.2*Math.abs(k),9*k,3.6,5,2.5,stripe,s*.75)
+  for(const s of [-1,1])oval(spine,s*8,8.5-.5*Math.abs(k),10*k,3.6,5,2.5,stripe,s*.75)
  }
 }};
 function pose(h,P,p,s,T,u){
- const rise=s.ridge>T,run=u.moving||u.dest,leap=u.displacement?.type==='LEAP',face=u.duel?.phase==='face';
- const an=s.anim,f=an?bell((T-an.at)/an.dur):0,hiss=an?.kind==='hiss'?f:0;
+ const rise=s.ridge>T,face=u.duel?.phase==='face',roll=u.duel?.phase==='fight',d=u.displacement;
+ const leap=d?.type==='LEAP',back=leap&&d.abilityId==='duelExit';
+ const arc=leap?Math.sin(Math.PI*c01((T-d.startTime)/(d.endTime-d.startTime))):0;
+ // 步相跟随实际移动距离，避免原地踏步或速度变化时滑脚。
+ const dt=Math.min(.08,Math.max(0,T-(P.last??T))),ds=Math.hypot(u.x-(P.x??u.x),u.y-(P.y??u.y));
+ P.x=u.x;P.y=u.y;P.last=T;
+ const travel=!d&&!u.duel&&ds<70&&ds>.01?ds:0;
+ P.phase=((P.phase||0)+travel*TAU/104)%TAU;
+ P.run=travel?1:Math.max(0,(P.run||0)-dt*8);
+ const run=P.run,phase=P.phase,breath=Math.sin(T*3),stride=Math.sin(phase*2)*run;
+ const an=s.anim,f=an?bell(c01((T-an.at)/an.dur)):0,hiss=an?.kind==='hiss'?f:0;
  const swing=u.attackTimeline,elapsed=T-swing?.started,wind=swing?.windup||.2;
- const hit=elapsed>=0&&elapsed<=wind+.15?Math.max(0,1-Math.abs(elapsed-wind)/.15):0;
- const pulse=an?.kind==='catLeft'||an?.kind==='catRight'?f:0,rear=face?.62:Math.max(hit,pulse),foot=run?Math.sin(T*16):0;
- P.cat.rotation.x=rear*.38+(leap?-.18:0);
- P.cat.position.set(0,(rise?3:0)+Math.abs(foot)*2+rear*5,-rear*12);
- P.back.scale.y=rise?1.43:1;P.back.position.y=rise?29:24+Math.sin(T*3)*.8;P.ridge.visible=rise;
- P.head.position.y=40+(rise?2:0)+hiss*4+Math.abs(foot);
- P.head.rotation.x=.56-rear*.24-hiss*.47;P.jaw.scale.y=2+hiss*4+(face?5*bell((T-u.duel.land)*1.8):0);
- P.ears.forEach((o,i)=>o.rotation.z=(i?1:-1)*(rise||face?-.7:-.12+Math.sin(T*2.5)*.08));
- for(const {leg,s:sign,front} of P.legs){
-  const paw=sign===(pulse?(an.kind==='catLeft'?-1:1):P.flip?-1:1)?Math.max(hit,pulse):0;
-  leg.rotation.x=leap?(front?1.08:-.78):foot*sign*(front?.55:-.55)+(front?.9*rear+.82*paw:0);
-  leg.position.z=front?-15-23*paw:19;leg.position.y=21+(front?9*rear:0)
+ const hit=elapsed>=0?Math.max(0,1-Math.abs(elapsed-wind)/(elapsed<wind?wind*.65:.16)):0;
+ const pulse=an?.kind==='catLeft'||an?.kind==='catRight'?f:0,rear=face?.5:Math.max(hit,pulse);
+ P.cat.rotation.x=rear*.31+arc*(back?.31:-.13);
+ P.cat.rotation.y=(P.flip?-1:1)*hit*.16;
+ P.cat.position.set(0,Math.abs(stride)*1.7+rear*3,-rear*11);
+ P.back.scale.y=rise?1.34:1+.025*breath;P.back.position.y=rise?28:24+breath*.55;P.ridge.visible=rise;
+ P.hips.position.y=-stride*1.8;P.hips.position.x=run*Math.cos(phase)*1.6;
+ P.head.position.y=36+(rise?2:0)+hiss*3+stride*.8;
+ P.head.rotation.x=.57-rear*.23-hiss*.42-arc*.16;
+ P.head.rotation.y=face||roll?0:Math.sin(T*1.9)*.13*(1-run);
+ P.jaw.scale.y=2+hiss*5+(face?5*bell(c01((T-u.duel.land)*1.8)):0);
+ const blink=Math.max(0,1-Math.abs(T%3.76-1.57)/.09);
+ for(let i=0;i<2;i++){
+  P.eyes[i].scale.y=1-.95*blink;
+  P.ears[i].rotation.z=(i?1:-1)*(-.32-(rise||face?.43:0)-hiss*.4+.22*Math.pow(Math.max(0,Math.sin(T*4+i)),18))
  }
- P.segments.forEach((o,i)=>{o.rotation.x=i?-.23:rise?.08:1.12;o.rotation.z=Math.sin(T*3-i*.42)*.16+(i===0?.42:.1)})
+ for(const {leg,shin,paw,s:sign,front} of P.legs){
+  const swipe=front&&sign===(pulse?(an.kind==='catLeft'?-1:1):P.flip?-1:1)?Math.max(hit,pulse):0;
+  const phaseLeg=phase+(sign===1?Math.PI:0)+(front?0:Math.PI+.24);
+  const lift=Math.max(0,Math.sin(phaseLeg))*run;
+  const bend=(front?1:-1)*(.19+lift*.57+arc*.29);
+  const stretch=arc*(front?1.22:-.96)*(back?-.65:1);
+  leg.rotation.x=-bend+run*Math.cos(phaseLeg)*.68+stretch+(front?.55*rear:0)+swipe*1.45;
+  leg.position.y=23+(front?6*rear:0)-run*3*Math.cos(phaseLeg)**2;
+  leg.position.z=(front?-21:24)-swipe*14;
+  shin.rotation.x=bend*2-swipe*.44;
+  paw.rotation.x=-(leg.rotation.x+shin.rotation.x)*.76+lift*.6
+ }
+ P.segments.forEach((o,i)=>{
+  o.rotation.x=i?-.16+.075*Math.sin(T*3-i*.5):rise?.55:.93+run*.59;
+  o.rotation.z=(i?.09:.29)*Math.sin(T*3.2-i*.38)+.055*Math.cos(phase-i*.36)*run
+ })
 }
 
 const fx={
