@@ -29,7 +29,7 @@ server.once('error',err=>{
 });
 server.once('listening',()=>{
  const url='http://127.0.0.1:'+server.address().port+'/';
- console.log('Rift Arena V39  '+url);
+ console.log('Rift Arena V41  '+url);
  if(open&&process.platform==='win32')require('node:child_process').execFile('explorer.exe',[url],{windowsHide:true},()=>{});
 });
 server.listen(port,'127.0.0.1');

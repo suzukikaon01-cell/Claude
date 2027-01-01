@@ -21,11 +21,13 @@
   nearest(p,r,predicate=()=>true){let found=null,best=r*r,x1=Math.floor((p.x+r)/this.size),y0=Math.floor((p.y-r)/this.size),y1=Math.floor((p.y+r)/this.size);for(let x=Math.floor((p.x-r)/this.size);x<=x1;x++)for(let y=y0;y<=y1;y++){let list=this.cells.get(x*65536+y)||NO_UNITS;for(let i=0;i<list.length;i++){let u=list[i];this.visited++;let dx=u.x-p.x,dy=u.y-p.y,d=dx*dx+dy*dy;if(d<best&&predicate(u)){found=u;best=d}}}return found}
   circle(p,r,predicate=()=>true){let result=[];if(!Number.isFinite(r)||r<0)return result;let x1=Math.floor((p.x+r)/this.size),y0=Math.floor((p.y-r)/this.size),y1=Math.floor((p.y+r)/this.size);for(let x=Math.floor((p.x-r)/this.size);x<=x1;x++)for(let y=y0;y<=y1;y++){let list=this.cells.get(x*65536+y)||NO_UNITS;for(let i=0;i<list.length;i++){let u=list[i];this.visited++;if((u.x-p.x)*(u.x-p.x)+(u.y-p.y)*(u.y-p.y)<=r*r&&predicate(u))result.push(u)}}return result}
  }
- const fields={SLEEP:'sleep',STUN:'stun',ROOT:'root',SILENCE:'silence',AIRBORNE:'airborne',SUPPRESSION:'suppression',STEALTH:'invisible',UNTARGETABLE:'untargetable',DAMAGE_IMMUNITY:'invulnerable',CC_IMMUNITY:'ccImmune',SLOW:'slow',HEAL_REDUCTION:'healReduction',MOVE_SPEED_BUFF:'boost',ATTACK_SPEED_BUFF:'asBuff'};
+ const fields={SLEEP:'sleep',STUN:'stun',FEAR:'fear',TAUNT:'taunt',ROOT:'root',SILENCE:'silence',AIRBORNE:'airborne',SUPPRESSION:'suppression',STEALTH:'invisible',UNTARGETABLE:'untargetable',DAMAGE_IMMUNITY:'invulnerable',CC_IMMUNITY:'ccImmune',SLOW:'slow',HEAL_REDUCTION:'healReduction',MOVE_SPEED_BUFF:'boost',ATTACK_SPEED_BUFF:'asBuff'};
  const typeNames=new Map,typeName=t=>{let n=typeNames.get(t);if(!n)typeNames.set(t,n=Object.keys(fields).find(k=>fields[k]===t)||t.toUpperCase());return n};
  // V19 结算节奏：逐帧的持续效果先累计，按固定间隔一次结算（持续伤害0.25秒，持续治疗0.1秒）。
  window.settleOverTime=function(u,key,amount,time,interval,apply){if(!u)return;let s=(u._settle??={})[key]??={acc:0,next:time+interval};if(time<s.next-interval-1e-9)s.next=time+interval;s.acc+=amount>0?amount:0;if(time+1e-9>=s.next){s.next=time+interval;let v=s.acc;s.acc=0;if(v>0)apply(v)}};
  window.CombatClock=CombatClock;window.CombatObjectPool=ObjectPool;window.CombatSpatialIndex=SpatialIndex;
+ // 只有同一个擂台的双方能互相影响。无擂台时走普通路径，允许自己触发装备和治疗。
+ window.sameDuel=(a,b)=>a===b||a?.duel?.key===b?.duel?.key;
  window.createCombatRuntime=function(env){
   const now=env.time,live=u=>u&&u.hp>0&&!(u.death>0);let id=0,cast=0,effect=0,queue=[],history=[],head=0,listeners=new Map,errors=0,inputs=new Map;
   const spatial=new SpatialIndex,pool=new ObjectPool,interceptors=new Map,solids=new Map;
@@ -36,15 +38,16 @@
   function claim(e,target,hitIndex=0){if(!e)return true;e.hitKeys??=new Set;let key=target.id+':'+hitIndex;if(e.hitKeys.has(key))return false;e.hitKeys.add(key);return true}
   const dodged=(u,source)=>u.untargetable>0&&!!source&&source!==u&&source.team!==u.team;
   function collection(u){return u.statuses??=new Map}
-  function sync(u){let managed=u.managedStatusFields??=new Set;for(let k of managed)u[k]=0;let slows=[],buffs=[];for(let s of collection(u).values()){if(s.endTime<=now())continue;let k=fields[s.type];if(k){managed.add(k);u[k]=Math.max(u[k]||0,s.endTime-now())}if(s.type==='SLOW')slows.push(s);if(s.type==='MOVE_SPEED_BUFF')buffs.push(s)}u.slowAmount=slows.reduce((n,s)=>Math.max(n,s.decay?s.amount+(s.decay.to-s.amount)*Math.min(1,(now()-s.startTime)/s.decay.duration):s.amount||0),0);if(buffs.length)u.boostAmount=Math.max(...buffs.map(s=>s.decay?s.amount+(s.decay.to-s.amount)*Math.min(1,(now()-s.startTime)/s.decay.duration):s.amount||0));let z=[...collection(u).values()].filter(s=>s.tag==='ZERO_W_ROOT'&&s.endTime>now()).sort((a,b)=>b.endTime-a.endTime)[0];u.zeroRoot=z?{type:z.tag,source:z.source,until:z.endTime}:null}
+  function sync(u){let managed=u.managedStatusFields??=new Set;for(let k of managed)u[k]=0;let slows=[],buffs=[];for(let s of collection(u).values()){if(s.endTime<=now())continue;let k=fields[s.type];if(k){managed.add(k);u[k]=Math.max(u[k]||0,s.endTime-now())}if(s.type==='FEAR'){managed.add('stun');u.stun=Math.max(u.stun||0,s.endTime-now())}if(s.type==='SLOW')slows.push(s);if(s.type==='MOVE_SPEED_BUFF')buffs.push(s)}u.slowAmount=slows.reduce((n,s)=>Math.max(n,s.decay?s.amount+(s.decay.to-s.amount)*Math.min(1,(now()-s.startTime)/s.decay.duration):s.amount||0),0);if(buffs.length)u.boostAmount=Math.max(...buffs.map(s=>s.decay?s.amount+(s.decay.to-s.amount)*Math.min(1,(now()-s.startTime)/s.decay.duration):s.amount||0));let z=[...collection(u).values()].filter(s=>s.tag==='ZERO_W_ROOT'&&s.endTime>now()).sort((a,b)=>b.endTime-a.endTime)[0];u.zeroRoot=z?{type:z.tag,source:z.source,until:z.endTime}:null}
   function remove(u,predicate,reason='expired'){for(let [key,s] of collection(u)){if(predicate(s)){collection(u).delete(key);emit('StatusExpired',s.source,u,{abilityId:s.sourceAbilityId,castId:s.castId,effectId:s.uniqueEffectId,status:s.type,reason})}}sync(u)}
   function statuses(u,type){const out=[],all=collection(u);if(!all.size)return out;const t=now(),want=type&&typeName(type);for(const s of all.values())if(s.endTime>t&&(!type||s.type===want))out.push(s);return out}
   function apply(u,type,duration,source=null,options={}){
+   if(source&&!window.sameDuel(source,u))return null;
    if(!live(u)||!Number.isFinite(duration)||duration<=0)return null;type=typeName(type);
    // 不可选定的英雄吃不到新的控制和减速；之前已经中的照常计时
-   if(dodged(u,source)&&['SLEEP','STUN','ROOT','SILENCE','SLOW','AIRBORNE','SUPPRESSION'].includes(type))return null;if(source&&source!==u&&source.team!==u.team&&['SLEEP','STUN','ROOT','SILENCE','SLOW','AIRBORNE','SUPPRESSION','HEAL_REDUCTION'].includes(type)&&env.blockAbility?.(source,u,{event:source.activeCastEvent,abilityId:options.abilityId??source.activeCastEvent?.index}))return null;
-   if(env.beforeControl?.(u,type,duration,source,options))return null;if(['SLEEP','STUN','ROOT','SILENCE','SLOW','AIRBORNE','SUPPRESSION'].includes(type)&&statuses(u,'CC_IMMUNITY').length)return null;
-   if(['SLEEP','STUN','ROOT','SILENCE','SLOW'].includes(type)&&statuses(u,'CLEANSE_IMMUNITY').length)return null;
+   if(dodged(u,source)&&['SLEEP','STUN','FEAR','TAUNT','ROOT','SILENCE','SLOW','AIRBORNE','SUPPRESSION'].includes(type))return null;if(source&&source!==u&&source.team!==u.team&&['SLEEP','STUN','FEAR','TAUNT','ROOT','SILENCE','SLOW','AIRBORNE','SUPPRESSION','HEAL_REDUCTION'].includes(type)&&env.blockAbility?.(source,u,{event:source.activeCastEvent,abilityId:options.abilityId??source.activeCastEvent?.index}))return null;
+   if(env.beforeControl?.(u,type,duration,source,options))return null;if(['SLEEP','STUN','FEAR','TAUNT','ROOT','SILENCE','SLOW','AIRBORNE','SUPPRESSION'].includes(type)&&statuses(u,'CC_IMMUNITY').length)return null;
+   if(['SLEEP','STUN','FEAR','ROOT','SILENCE','SLOW'].includes(type)&&statuses(u,'CLEANSE_IMMUNITY').length)return null;
    if(type==='SLOW'&&u.hero==='masteryi'&&u.championState?.highlanderUntil>now())return null;
    if(type==='SLOW'&&u.slowResistance>0)options={...options,amount:(options.amount||0)*(1-Math.min(1,u.slowResistance))};
    let reduced=!['AIRBORNE','SUPPRESSION','HEAL_REDUCTION'].includes(type)&&options.tenacity!==false,durationActual=duration*(reduced&&u.tenacityTime>0?Math.max(0,1-u.tenacity):1)*(reduced?Math.max(0,1-(u.itemTenacity||0)):1);
@@ -52,7 +55,7 @@
    let key=options.uniqueKey??type+':'+(source?.id??'world')+':'+(sourceAbilityId??'generic')+':'+(options.tag??'');
    let prior=collection(u).get(key),record={type,sourceId:source?.id??null,sourceAbilityId,targetId:u.id,startTime:prior?.startTime??now(),endTime:now()+durationActual,duration:durationActual,stacks:options.stacks??1,dispelCategory:options.dispelCategory??(type==='SUPPRESSION'?'suppression':type==='AIRBORNE'?'airborne':'normal'),priority:options.priority??0,uniqueEffectId:prior?.uniqueEffectId??++effect,source,...options};
    if(prior&&!options.refresh)record.endTime=Math.max(prior.endTime,record.endTime);collection(u).set(key,record);sync(u);if(!prior)emit('StatusApplied',source,u,{abilityId:sourceAbilityId,castId:record.castId,effectId:record.uniqueEffectId,status:type});
-   if(['SLEEP','STUN','SILENCE','AIRBORNE','SUPPRESSION'].includes(type))env.interrupt?.(u,type);return record;
+   if(['SLEEP','STUN','FEAR','SILENCE','AIRBORNE','SUPPRESSION'].includes(type))env.interrupt?.(u,type);return record;
   }
   function tickStatuses(u){if(!u.statuses?.size){if(u.managedStatusFields?.size)sync(u);return}remove(u,s=>s.endTime<=now())}
   function cleanse(u,type=null,sourceId=null,{suppression=false,airborne=false}={}){let wanted=type&&typeName(type);remove(u,s=>(!wanted||s.type===wanted)&&(sourceId===null||s.sourceId===sourceId)&&(s.dispelCategory!=='suppression'||suppression)&&(s.dispelCategory!=='airborne'||airborne),'cleansed')}
@@ -63,7 +66,7 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
   function chainCasting(u){
    return !!u.chainState&&((u.pendingCast?.i===0&&!u.pendingCast.loan)||u.chainState.q?.some(q=>!q.landed))
   }
-  function canMove(u){return live(u)&&!u.committedDash&&!chainCasting(u)&&!u.hovState?.judgement&&!hardLocked(u)&&!(u.root>0)}
+  function canMove(u){return live(u)&&!u.duel&&!u.committedDash&&!chainCasting(u)&&!u.hovState?.judgement&&!hardLocked(u)&&!(u.root>0)}
   // 每名玩家保留下一招和至多一个后续技能。重复按键只更新瞄准，按住普攻不占用技能位。
   function setInput(u,c){
    if(c)inputs.set(u.id,c);else inputs.delete(u.id);
@@ -123,7 +126,11 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
   function settle(u,fallback=null){if(!isHero(u))return false;let q=nearestStand(u,bodyRadius(u))||fallback;if(!q||q.x===u.x&&q.y===u.y)return false;u.x=q.x;u.y=q.y;u.navKey=null;u.navPath=null;spatial.update(u);return true}
   // 水晶（主水晶、召唤水晶）挡走路，不挡位移技能：冲刺、跳跃、闪现照直穿过去，终点压在水晶上时挪到最近的可站位置。
   // forced：被别人击退、牵引，水晶照旧挡住。transit：只算途中的一步，停在水晶里也不挪，等位移结束再确认落脚点
-  function safePoint(from,to,radius=22,{crossWalls=false,forced=false,transit=false}={}){const ghost=!forced;if(!to||!Number.isFinite(to.x)||!Number.isFinite(to.y))return{x:from.x,y:from.y};if(isHero(from)&&radius>=20){radius=Math.max(radius,bodyRadius(from));if(env.blocked(from.x,from.y,radius,ghost))from=nearestStand(from,radius)||from/* 起点已经在墙里：先算到墙外再走 */}let end={x:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.x)),y:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.y))};const out=p=>ghost&&!transit&&env.blocked(p.x,p.y,radius)&&nearestStand(p,radius)||p;let length=Math.hypot(end.x-from.x,end.y-from.y),steps=Math.max(1,Math.ceil(length/8)),last={x:from.x,y:from.y};if(crossWalls){if(!env.blocked(end.x,end.y,radius,ghost))return out(end);/* 机甲：普通体型能落的地方，挪到旁边机甲站得下的位置，不因为体型大就翻不过去 */if(isHero(from)&&radius>22){let slim=env.blocked(end.x,end.y,22,ghost)?crossThrough(from,end,22,ghost):end,q=slim&&nearestStand(slim,radius,80);if(q)return q}let through=crossThrough(from,end,radius,ghost);if(through)return out(through)}for(let i=1;i<=steps;i++){let p={x:from.x+(end.x-from.x)*i/steps,y:from.y+(end.y-from.y)*i/steps};if(env.blocked(p.x,p.y,radius,ghost))break;last=p}return out(last)}
+  function safePoint(from,to,radius=22,{crossWalls=false,forced=false,transit=false}={}){if(from.duel&&to){
+    const q=from.duel,dx=to.x-q.x,dy=to.y-q.y,len=Math.hypot(dx,dy),limit=q.radius-(from.radius||radius);
+    if(len>limit)to={x:q.x+dx*limit/len,y:q.y+dy*limit/len}
+   }
+   const ghost=!forced;if(!to||!Number.isFinite(to.x)||!Number.isFinite(to.y))return{x:from.x,y:from.y};if(isHero(from)&&radius>=20){radius=Math.max(radius,bodyRadius(from));if(env.blocked(from.x,from.y,radius,ghost))from=nearestStand(from,radius)||from/* 起点已经在墙里：先算到墙外再走 */}let end={x:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.x)),y:Math.max(radius,Math.min(GAME_CONFIG.world-radius,to.y))};const out=p=>ghost&&!transit&&env.blocked(p.x,p.y,radius)&&nearestStand(p,radius)||p;let length=Math.hypot(end.x-from.x,end.y-from.y),steps=Math.max(1,Math.ceil(length/8)),last={x:from.x,y:from.y};if(crossWalls){if(!env.blocked(end.x,end.y,radius,ghost))return out(end);/* 机甲：普通体型能落的地方，挪到旁边机甲站得下的位置，不因为体型大就翻不过去 */if(isHero(from)&&radius>22){let slim=env.blocked(end.x,end.y,22,ghost)?crossThrough(from,end,22,ghost):end,q=slim&&nearestStand(slim,radius,80);if(q)return q}let through=crossThrough(from,end,radius,ghost);if(through)return out(through)}for(let i=1;i<=steps;i++){let p={x:from.x+(end.x-from.x)*i/steps,y:from.y+(end.y-from.y)*i/steps};if(env.blocked(p.x,p.y,radius,ghost))break;last=p}return out(last)}
   function wallOffset(w,at=now()){let t=w.travel,age=Math.max(0,Math.min(t.duration,t.duration-(w.until-at)));return age<t.fast?t.far*age/t.fast:t.far+t.drift*(age-t.fast)/Math.max(.001,t.duration-t.fast)}
    // 会移动的拦截墙（亚索W）：碰撞和绘制都用这里算出的位置
    function placeWall(w){if(!w.travel)return w;let t=w.travel,o=wallOffset(w),x=t.ox+Math.cos(t.angle)*o,y=t.oy+Math.sin(t.angle)*o,dx=-Math.sin(t.angle)*t.half,dy=Math.cos(t.angle)*t.half;w.a={x:x-dx,y:y-dy};w.b={x:x+dx,y:y+dy};return w}
@@ -142,24 +149,33 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
    function around(u,to){for(const o of solids.values()){if(o.until<now()||!bodied(o,u))continue;const r=u.radius||22,R=o.r+r;if(lineGap(o,u,to)>=R-1||Math.hypot(to.x-o.x,to.y-o.y)<R)continue;const dx=to.x-u.x,dy=to.y-u.y,l=Math.hypot(dx,dy)||1;if((o.x-u.x)*dx+(o.y-u.y)*dy<=0)continue;const side=(o.x-u.x)*dy-(o.y-u.y)*dx>=0?1:-1;for(const s of[side,-side]){const q={x:o.x-dy/l*s*(R+12),y:o.y+dx/l*s*(R+12)};if(!env.blocked(q.x,q.y,r))return q}}return to}
    function intercept(projectile,from,b){if(projectile.blockable===false)return false;for(const[key,o]of solids){if(o.until<now()){solids.delete(key);continue}if(o.team===projectile.source?.team||lineGap(o,from,b)>o.r+Math.min(10,projectile.radius||0))continue;o.onBlock?.(projectile);return true}for(let [key,w] of interceptors){if(w.until<=now()){interceptors.delete(key);continue}if(w.team===projectile.source?.team)continue;let a=from;if(w.travel){placeWall(w);/* 以墙为参照：补上这一步里墙自己的位移，迎面相遇也不会漏判 */let step=Math.min(.1,Math.hypot(b.x-from.x,b.y-from.y)/(projectile.speed>0?projectile.speed:1200)),shift=wallOffset(w)-wallOffset(w,now()-step);a={x:from.x+Math.cos(w.travel.angle)*shift,y:from.y+Math.sin(w.travel.angle)*shift}}let cross=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);if(cross(a,b,w.a)*cross(a,b,w.b)<=0&&cross(w.a,w.b,a)*cross(w.a,w.b,b)<=0&&Math.max(Math.min(a.x,b.x),Math.min(w.a.x,w.b.x))<=Math.min(Math.max(a.x,b.x),Math.max(w.a.x,w.b.x))&&Math.max(Math.min(a.y,b.y),Math.min(w.a.y,w.b.y))<=Math.min(Math.max(a.y,b.y),Math.max(w.a.y,w.b.y)))return true}return false}
   function startDisplacement(u,to,{type='DASH',duration=.2,source=u,abilityId=null}={}){
-   if(!live(u)||u.committedDash||!['DASH','BLINK','LEAP','KNOCKBACK','PULL','FORCED_MOVEMENT'].includes(type))return false;
+   if(!window.sameDuel(source,u)||!live(u)||u.committedDash||!['DASH','BLINK','LEAP','KNOCKBACK','PULL','FORCED_MOVEMENT'].includes(type))return false;
    let voluntary=['DASH','BLINK','LEAP'].includes(type);if(!voluntary&&dodged(u,source))return false;if(!voluntary&&(u.hero==='longsword_hunter'||source!==u&&source?.team!==u.team)&&(statuses(u,'CC_IMMUNITY').length||u.ccImmune>0))return false;if(!voluntary&&source!==u&&source?.team!==u.team&&env.blockAbility?.(source,u,{event:source.activeCastEvent,abilityId}))return false;if(voluntary&&(chainCasting(u)||u.hovState?.judgement||hardLocked(u)||u.root>0&&!(type==='BLINK'&&onlyGravityRoot(u))))return false;if(voluntary&&(u.groundedUntil||0)>now())return false;/* V21：被闪光弹命中后禁止一切主动位移（技能、闪现、传送、雪球、装备/符文位移） */
    let end=safePoint(u,to,22,{crossWalls:type==='BLINK'||type==='LEAP',forced:!voluntary});
    if(type==='BLINK'||duration<=0){u.x=end.x;u.y=end.y;spatial.update(u);settle(u);return true}
    u.displacement={type,sourceId:source?.id,abilityId,startTime:now(),endTime:now()+duration,from:{x:u.x,y:u.y},to:end};return true;
   }
   // 已命中的牵引单独保存。普通位移可能被其他技能清空，但牵引必须走完，控制状态照常计时。
-  function commitDash(u,to,duration,abilityId){
+  function commitDash(u,to,duration,abilityId,type='DASH'){
    if(!live(u)||u.committedDash||!(duration>0))return null;
    const startTime=now();
    return u.displacement=u.committedDash={
-    type:'DASH',sourceId:u.id,abilityId,startTime,endTime:startTime+duration,
-    from:{x:u.x,y:u.y},to:safePoint(u,to,22)
+    type,sourceId:u.id,abilityId,startTime,endTime:startTime+duration,
+    from:{x:u.x,y:u.y},to:safePoint(u,to,22,{forced:type==='LEAP'})
    }
   }
-  function tickDisplacement(u){
+  function tickDisplacement(u,dt=1/60){
    if(u._temporalStopId)return;
    const locked=u.committedDash,m=locked||u.displacement;
+   // 恐惧可被净化，受韧性影响。只在没有更强的控制或位移时背对施法者逃跑。
+   if(!m&&u.fear>0&&live(u)&&!u.airborne&&!u.suppression&&!u.sleep&&!u.root&&!has(u,'STUN')){
+    const f=statuses(u,'FEAR').at(-1);
+    if(f?.source&&window.sameDuel(u,f.source)){
+     const a=Math.atan2(u.y-f.source.y,u.x-f.source.x),step=f.fleeSpeed*dt;
+     const pos=safePoint(u,{x:u.x+Math.cos(a)*step,y:u.y+Math.sin(a)*step},u.radius||22,{forced:true});
+     u.angle=a;u.x=pos.x;u.y=pos.y;spatial.update(u)
+    }
+   }
    // 位移刚结束或被任何技能清掉、体型变化（驾驶员上机甲）时，确认脚下站得住
    if(!m){if(isHero(u)&&live(u)&&(u.offGround||(u.stoodRadius??=bodyRadius(u))!==bodyRadius(u))){settle(u,u.offGround?.from);u.offGround=null;u.stoodRadius=bodyRadius(u)}return}
    if(isHero(u))u.offGround=m;

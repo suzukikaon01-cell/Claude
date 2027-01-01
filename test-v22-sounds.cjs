@@ -20,7 +20,7 @@ function live(id,{level=16}={}){const h=make(),u=h.a.reset(id);u.level=level;u.s
  const A=w.createHeroAudio({enabled:()=>on,listener:()=>u,units:()=>h.a.units,time:()=>h.a.time,seen:()=>true,say:(v,s)=>said.push(s)});A.attach(h.a.m);
  const o={h,u,t,log,said,A,mute(){on=false},run(s){for(let k=0;k<s*40;k++){h.step(.025,.025);A.tick()}},cast:i=>h.a.m.requestCast(u,i,{x:t.x,y:t.y,target:t}),heard:k=>log.includes(id+'/'+k)||log.includes(k)};A.tick();return o}
 test('普攻、技能、人声都会响；大招显示台词；静音后不再播放',()=>{for(const id of ids){const o=live(id);o.h.a.attack(o.u,o.t);o.run(.6);assert(o.log.some(k=>k.startsWith(id+'/a')),id+' 普攻 '+o.log);/* 连射和腕豪左拳不喊 */if(!['dva','tracer','sett'].includes(id))assert(o.log.some(k=>k.startsWith(id+'/va')),id+' 普攻喝声');
-  o.log.length=0;if(!o.cast(3))continue;o.run(2.4);assert(o.log.length,id+' 大招');if(id!=='chainbreaker'){assert(o.heard('vu'),id+' 大招喊声 '+o.log);assert(o.said.includes(HS.LINES[id][0]),id+' 台词 '+o.said)}
+  o.log.length=0;if(!o.cast(3))continue;o.run(2.4);assert(o.log.length,id+' 大招');if(id==='hajimi'){assert(o.heard('laowu')&&o.heard('answer'),id+' 对峙双方各喊一声 '+o.log);assert.equal(o.log.filter(k=>/\/(laowu|answer)$/.test(k)).length,2)}else if(id!=='chainbreaker'){assert(o.heard('vu'),id+' 大招喊声 '+o.log);assert(o.said.includes(HS.LINES[id][0]),id+' 台词 '+o.said)}
   o.mute();o.log.length=0;o.h.a.attack(o.u,o.t);o.run(.6);assert.equal(o.log.length,0,id+' 静音')}});
 test('二段、蓄力、落地和爆炸：没有出手事件的瞬间也有声音',()=>{
  let o=live('great_sword');o.cast(0);o.run(.2);assert(o.heard('charge'));o.h.a.m.releaseCast?.(o.u,0);o.run(3.2);assert(o.heard('0'),'大剑出刀 '+o.log);

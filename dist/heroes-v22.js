@@ -39,7 +39,7 @@ window.installHeroesV22=function(m,env){
  const lvl=(u,[a,b])=>a+(b-a)*(Math.min(18,u.level||1)-1)/17;
  const S=u=>u.v22State??={zones:[],fx:[],anim:null,sweep:null};
  const rootOK=u=>!(u.root>0)&&!((u.groundedUntil||0)>now());
- const foe=(u,t)=>alive(t)&&t.team!==u.team&&['hero','minion','monster'].includes(t.type)&&!(t.untargetable>0)&&!t.tentacle&&!t.spiritOwner;
+ const foe=(u,t)=>alive(t)&&window.sameDuel(u,t)&&t.team!==u.team&&['hero','minion','monster'].includes(t.type)&&!(t.untargetable>0)&&!t.tentacle&&!t.spiritOwner;
  const foes=(u,p,r)=>units().filter(t=>foe(u,t)&&dist(t,p)<=r+(t.radius||20));
  const hero=t=>t?.type==='hero';
  // 大招的额外 AD 走公共口径，缚链者借去施放时才能按比例附带 AP

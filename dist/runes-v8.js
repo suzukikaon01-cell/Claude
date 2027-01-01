@@ -49,6 +49,7 @@ const PRESETS=window.RUNE_PRESETS_V22={
  vendetta:['Conqueror','Triumph','LegendHaste','LastStand','BonePlating','Overgrowth',AD],
  hydroaero:['ArcaneComet','ManaflowBand','Transcendence','GatheringStorm','PresenceOfMind','CutDown',CD],
  orochi:['ArcaneComet','ManaflowBand','Transcendence','Scorch','PresenceOfMind','CoupDeGrace',AD],
+ hajimi:['Conqueror','Triumph','LegendHaste','LastStand','BonePlating','Overgrowth',AD],
  iori:['Conqueror','Triumph','LegendHaste','LastStand','SuddenImpact','TreasureHunter',AD],
  kyo:['Conqueror','Triumph','LegendHaste','LastStand','BonePlating','Overgrowth',AD],
  geopyro:['ArcaneComet','ManaflowBand','Transcendence','Scorch','PresenceOfMind','CoupDeGrace',AD],
