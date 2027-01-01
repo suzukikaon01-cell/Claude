@@ -171,7 +171,9 @@ function hardLocked(u){return !!u._temporalStopId||u.sleep>0||u.stun>0||u.airbor
    if(!m&&u.fear>0&&live(u)&&!u.airborne&&!u.suppression&&!u.sleep&&!u.root&&!has(u,'STUN')){
     const f=statuses(u,'FEAR').at(-1);
     if(f?.source&&window.sameDuel(u,f.source)){
-     const a=Math.atan2(u.y-f.source.y,u.x-f.source.x),step=f.fleeSpeed*Math.max(0,1-(u.slowAmount||0))*dt;
+     const a=Math.atan2(u.y-f.source.y,u.x-f.source.x),raw=f.fleeSpeed*Math.max(0,1-(u.slowAmount||0));
+     // 哈气按逃跑基础速度结算减速，再套用与步行相同的分段公式。
+     const step=(f.softFlee&&f.fleeSpeed>0?GAME_CONFIG.lolFeelV21.softSpeed(Math.max(Number.EPSILON,raw)):raw)*dt;
      const pos=safePoint(u,{x:u.x+Math.cos(a)*step,y:u.y+Math.sin(a)*step},u.radius||22,{forced:true});
      u.angle=a;u.x=pos.x;u.y=pos.y;spatial.update(u)
     }
