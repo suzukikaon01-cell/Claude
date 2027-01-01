@@ -32,10 +32,10 @@ play('E lands at aimed point with one area hit and slow',({u,t,go,step,o})=>{
  assert(u.x>x&&t.hp<4000&&t.slow>0)
 });
 play('R face, pull, automatic mutual attacks, exact release',({m,u,t,step,go,o,a})=>{
- t.x=o+700;const as=u.attackSpeed;assert(go(3));assert.equal(u.duel.phase,'jump');assert(u.taunt>0&&t.taunt>0);
+ t.x=o+600;assert(!go(3));assert.equal(u.cd[3],0);t.x=o+500;const as=u.attackSpeed;assert(go(3));assert.equal(u.duel.phase,'jump');assert(u.taunt>0&&t.taunt>0);
  assert(u.shield>0&&u.attackSpeed>as);assert.equal(u.cd[1],0);assert(!m.attack(u,t));assert(!go(2));
- t.skillRanks[0]=1;assert(!a.cast(t,0,u));step(.12);assert(u.x>o&&u.x<o+650);assert(!go(0));step(.16);assert.equal(u.duel.phase,'face');assert(Math.abs(t.x-u.x)<100);step(1.2);assert.equal(t.hp,4000);assert.equal(t.x,o+700);step(.08);
- assert.equal(u.duel.phase,'fight');assert(!go(1,u));assert(t.x<o+700&&Math.abs(u.x-t.x)<80);
+ t.skillRanks[0]=1;assert(!a.cast(t,0,u));step(.12);assert(u.x>o&&u.x<o+500);assert(!go(0));step(.16);assert.equal(u.duel.phase,'face');assert(Math.abs(t.x-u.x)<100);step(1.2);assert.equal(t.hp,4000);assert.equal(t.x,o+500);step(.08);
+ assert.equal(u.duel.phase,'fight');assert(!go(1,u));assert(t.x<o+500&&Math.abs(u.x-t.x)<80);
  step(2.65);assert(u.duel);const dmg=m.core.history().filter(e=>e.type==='DamageApplied'&&e.basic);
  assert(dmg.some(e=>e.sourceId===u.id)&&dmg.some(e=>e.sourceId===t.id));step(.08);assert(!u.duel&&!t.duel&&!u.taunt&&!t.taunt);assert(go(0))
 });

@@ -8,7 +8,7 @@ const id='hajimi',def={
  Q:{mana:0,cooldown:[7,6.5,6,5.5,5],range:240,cone:Math.PI*.6,damage:[65,100,135,170,205],bonus_ad_ratio:.85,fear:[.65,.75,.85,.95,1.05],fleeSpeed:135},
  W:{wait:4,interval:.5,rate:[.01,.0125,.015,.0175,.02],mana:0,cooldown:[16,15,14,13,12],duration:4,shield:[65,90,115,140,165],bonusHp:.08,as:[.25,.325,.4,.475,.55]},
  E:{mana:0,cooldown:[13,12,11,10,9],range:330,radius:115,flight:.27,damage:[55,85,115,145,175],bonus_ad_ratio:.65,slow:.35,slowTime:1.25},
- R:{mana:0,cooldown:[110,95,80],range:725,radius:170,face:1.25,flight:.25,duration:2.75,haste:.5,pull:24,gap:89,retreat:150,retreatTime:.26},
+ R:{mana:0,cooldown:[110,95,80],range:500,radius:170,face:1.25,flight:.25,duration:2.75,haste:.5,pull:24,gap:89,retreat:150,retreatTime:.26},
  passive:['吴一把！','连续普攻同一目标三次，追加两次快速拍击。'],
  skills:[['哈气','哈','direction',{range:'range',cone:'cone',windup:.08}],['脊背龙形态','脊','self',{}],
   ['空降突袭','扑','area',{range:'range',radius:'radius',windup:.09}],['王不见王','王','unit',{heroOnly:true,range:'range'}]],dashes:[2,3]
