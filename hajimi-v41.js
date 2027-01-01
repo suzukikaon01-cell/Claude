@@ -5,7 +5,7 @@ const id='hajimi',def={
  name:'哈吉米',title:'街巷擂主',role:'近战战士',kind:'FIGHTER',res:'NONE',color:'#ffa03a',tag:'连环猫拳 · 脊背龙 · 单挑擂台',hit:'claw',
  stats:[635,105,0,0,64,3.5,34,4.5,32,2.05,.68,.035,8,.8,0,0,223,0],attack:[150,.17],
  P:{count:3,window:4,hits:2,gap:.13,ad:.2,maxHp:.01,per100:.005},
- Q:{mana:0,cooldown:[7,6.5,6,5.5,5],range:240,cone:Math.PI*.6,damage:[65,100,135,170,205],bonus_ad_ratio:.85,fear:1.75,fleeSpeed:135},
+ Q:{mana:0,cooldown:[14,13,12,11,10],range:240,cone:Math.PI*.6,damage:[65,100,135,170,205],bonus_ad_ratio:.85,fear:1.75,slow:.9,slowTime:1.75,fleeSpeed:135},
  W:{onHit:[.01,.0125,.015,.0175,.02],wait:4,interval:.5,rate:[.01,.0125,.015,.0175,.02],mana:0,cooldown:[16,15,14,13,12],duration:4,shield:[65,90,115,140,165],bonusHp:.08,as:[.25,.325,.4,.475,.55]},
  E:{mana:0,cooldown:[13,12,11,10,9],range:330,radius:115,flight:.27,damage:[55,85,115,145,175],bonus_ad_ratio:.65,slow:.35,slowTime:1.25},
  R:{mana:0,cooldown:[110,95,80],range:500,radius:170,reduction:[.2,.25,.3],face:1.25,flight:.25,duration:2.75,haste:.5,pull:24,gap:89,retreat:150,retreatTime:.26},
@@ -136,8 +136,8 @@ const id='hajimi',def={
     const hp=u.hp,max=u.maxHp;
     for(const t of foes(u,u,q.range))if(inCone(u,t,c.angle,q.range,q.cone)){
      const scare=t.hp*max<=hp*t.maxHp;
-     if(strike(u,t,power(u,0,q),0,e,'hiss')&&scare&&alive(t)&&!t.epic)
-      m.control(t,'fear',q.fear,u,{abilityId:0,fleeSpeed:q.fleeSpeed})
+     if(strike(u,t,power(u,0,q),0,e,'hiss')&&scare&&alive(t)&&!t.epic&&
+      m.control(t,'fear',q.fear,u,{abilityId:0,fleeSpeed:q.fleeSpeed}))m.slow(t,q.slow,q.slowTime,u)
     }
    }
    if(c.i===1)ridge(u);
