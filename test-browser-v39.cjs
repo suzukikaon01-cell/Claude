@@ -58,7 +58,20 @@ test('所有在册英雄的近远程判定和大乱斗专属修正，峡谷不�
  }
  console.log('ARAM hero count',Object.keys(C.heroes).length);
  const towers=a.units.filter(t=>t.type==='tower');assert.equal(towers.length,8);
- for(const t of towers)for(let i=0;i<64;i++){const k=Math.PI*i/32;assert(!env.GameModes.blocked(t.x+t.range*Math.cos(k),t.y+t.range*Math.sin(k),40))}
+ // 普通塔覆盖全桥宽，偏置的水晶守卫塔允许部分射程超出桥面。
+ let centered=0;
+ for(const t of towers){
+  const pos=env.GameModes.toLocal(t),cy=C.aram.bridge_center_y;
+  assert(!env.GameModes.blocked(t.x,t.y,40));
+  if(Math.abs(pos.y-cy)>1)continue;
+  centered++;
+  for(const side of [-1,1]){
+   const edge=d=>env.GameModes.toWorld({x:pos.x,y:cy+side*d});
+   const inner=edge(t.range-41),outer=edge(t.range-39);
+   assert(!env.GameModes.blocked(inner.x,inner.y,40));assert(env.GameModes.blocked(outer.x,outer.y,40))
+  }
+ }
+ assert(centered>=4);
  a.reset('ashe');for(const hero of Object.keys(C.heroes))for(const key of ['damage_dealt_multiplier','damage_taken_multiplier'])near(env.GameModes.balance({hero},key),1)
 });
 test('双方法师和战士使用实际物理、魔法伤害结算',()=>{

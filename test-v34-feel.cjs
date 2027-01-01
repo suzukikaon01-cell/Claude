@@ -25,6 +25,16 @@ test('打不断的强化普攻：起手后被眩晕、推摇杆都照样打出�
  const prep={garen:u=>H.a.cast(u,0,u),darius:u=>H.a.cast(u,1,u),illaoi:u=>H.a.cast(u,1,u),fizz:u=>H.a.cast(u,1,u),chainbreaker:u=>{const s=H.a.m.chainbreaker.state(u);s.charges=1;s.charged=H.a.time+4}};
  for(const id of Object.keys(prep)){for(const how of ['stun','walk']){const{h,a,u,t}=duel(id,60);prep[id](u);h.step(DT,DT);u.attackCd=0;assert(a.m.attack(u,t,{buffer:false}),id);assert(u.pendingAttack.snapshot.locked,id+' locked');const hp=t.hp;h.step(DT*2,DT);if(how==='stun')a.m.control(u,'stun',1,t);else a.walk(0,.9);h.step(.6,DT);a.walk(0,0);assert(t.hp<hp,id+' '+how+' 没打出去')}}
  const{h,a,u,t}=duel('garen',60);a.m.attack(u,t,{buffer:false});h.step(DT*2,DT);const hp=t.hp;a.m.control(u,'stun',1,t);h.step(.6,DT);assert.equal(t.hp,hp)});
+test('英雄步行、属性面板和技能倍率使用同一分段',()=>{
+ const {a,u,h}=duel('garen',900);
+ u.speed=350*.65;u.boost=3;u.boostAmount=1;
+ near(a.walkSpeed(u),580*.65,1e-6,'haste');
+ near(a.walkSpeed(u,.5),350*.65,1e-6,'skill before caps');
+ u.slow=2;u.slowAmount=.9;near(a.walkSpeed(u),145*.65,1e-6,'slow');
+ u.slowAmount=1;near(a.walkSpeed(u),110*.65,1e-6,'floor');
+ u.slow=0;const x=u.x;a.walk(1,0);h.step(.2,DT);a.walk(0,0);
+ near(u.x-x,580*.65*.2,.2,'distance')
+});
 test('移速软上限和减速下限（端游公式）',()=>{const s=v=>L.softSpeed(v*.65)/.65;near(s(340),340,1e-9,'340');near(s(415),415,1e-9,'415');near(s(450),443,1e-9,'450');near(s(490),475,1e-9,'490');near(s(700),580,1e-9,'700');near(s(100),160,1e-9,'100');near(s(220),220,1e-9,'220');assert.equal(L.softSpeed(0),0);
  const{h,a,u}=duel('jinx',900);u.speed=600*.65;a.walk(0,.999);h.step(DT*2,DT);const y=u.y;h.step(.5,DT);near((u.y-y)/.5,530*.65,3,'实际速度');a.walk(0,0)});
 test('非端游英雄放完技能马上能动：不再有通用收招',()=>{for(const id of ['zero','genji','ana','zarya','dio','herrscher_of_the_void','xuefeng','anvil','great_sword','claude'])C.heroes[id].skills.forEach((s,i)=>assert.equal(s.recovery,0,id+i));

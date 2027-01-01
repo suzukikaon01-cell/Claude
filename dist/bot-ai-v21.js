@@ -98,7 +98,7 @@ window.createBotAI=function(m,env){
  // skillTimer 大于 100 表示该单位的技能被锁定（练习用假人）：只走路和普攻，不放技能也不躲避
  const locked0=u=>(u.skillTimer||0)>100;
  function noticed(u,b){if(locked0(u))return[];let k=level(u),T=now(),list=threats(u);for(let[id,s]of b.seen)if(T-s.last>1)b.seen.delete(id);return list.filter(h=>{let s=b.seen.get(h.key);if(!s){let was=h.src&&b.src?.get(h.src.id+':'+h.idx);/* 已经看到对方抬手，弹道出来后不用重新反应 */s=was&&T-was.last<.4?{at:was.at,last:T,ok:was.ok}:{at:T,last:T,ok:env.rand()<k.dodge};b.seen.set(h.key,s);if(h.src&&h.idx!==undefined)(b.src??=new Map).set(h.src.id+':'+h.idx,s)}s.last=T;return s.ok&&T-s.at>=k.react})}
- function speedOf(u){return Math.max(60,(u.speed||215)*(C.heroMovementMultiplier||1)*(u.slow>0?1-(u.slowAmount||0):1))}
+ function speedOf(u){return Math.max(1,env.walkSpeed(u))}
  // 找最近的安全落脚点：返回方向；走不出去时 late=true，交给保命技能
  function escapeStep(u,list,prefer){let b0=brain(u),keep=b0.esc&&now()-b0.esc.t<.25?b0.esc.a:null;let R=(u.radius||22)+6,bad=list.filter(h=>h.kind!=='homing'&&inside(h,u.x,u.y,R));if(!bad.length)return null;let sp=speedOf(u),t=Math.min(...bad.map(h=>h.field?1:h.t)),best=null;
   for(let n=0;n<20;n++){let a=n*TAU/20;for(let r of [25,40,55,70,85,100,120,150,190,240,300,380]){let x=u.x+Math.cos(a)*r,y=u.y+Math.sin(a)*r;if(env.blocked(x,y,u.radius||22))break;if(list.some(h=>h.kind!=='homing'&&inside(h,x,y,R)))continue;if(env.towerAt(u,{x,y}))break;let cost=r+(prefer==null?0:14*(1-Math.cos(wrap(a-prefer))))+(keep==null?0:45*(1-Math.cos(wrap(a-keep))));if(!best||cost<best.cost)best={x,y,a,r,cost};break}}
