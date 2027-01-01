@@ -16,3 +16,4 @@
 | 20261208-0632-private-handoff | review | urgent | pending | 2026-12-08 06:32 | — |
 | 20270101-0352-lesson-desk-delta-review | review | normal | done | 2027-01-01 04:55 | [回执](receipts/20270101-0352-lesson-desk-delta-review.md) |
 | 20270101-0425-lesson-desk-network-review | review | normal | done | 2027-01-01 05:52 | [回执](receipts/20270101-0425-lesson-desk-network-review.md) |
+| 20270102-0210-desk-study-duet-review | review | normal | done | 2027-01-02 02:17 | [回执](receipts/20270102-0210-desk-study-duet-review.md) |
