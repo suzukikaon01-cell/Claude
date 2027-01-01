@@ -12,7 +12,7 @@ function play(name,f,hero='hajimi',enemy='ashe'){
 play('Q compares fractions before damage, cone excludes rear, cleanse stops fear',({m,u,t,add,step,go})=>{
  u.hp=u.maxHp*.75;t.hp=2850;const equal=add(145,45),high=add(140,-40),rear=add(-100);
  equal.hp=3000;high.hp=3020;rear.hp=400;
- assert(go(0));step(.15);assert(t.fear>0&&t.stun>0);assert(!equal.fear&&!high.fear);assert(high.hp<3000);assert.equal(rear.hp,400);
+ assert(go(0));step(.15);assert(t.fear>0&&t.stun>0);assert(equal.fear&&!high.fear);assert(high.hp<3000);assert.equal(rear.hp,400);
  const x=t.x;step(.12);assert(t.x>x);m.core.cleanse(t);assert(!t.fear&&!t.stun)
 });
 for(const rank of [1,2,3,4,5])play('Q fear 1.75 seconds at rank '+rank,({u,t,go,step,m})=>{
@@ -99,3 +99,17 @@ for(const id of ['ashe','ana'])play('R multiplier and real attack intervals for 
  }
  step(2.67);assert(!u.duel&&!t.duel);near(m.effectiveAS(t),speeds[1])
 },'hajimi',id);
+play('W heals once on a basic hit and P snapshots bonus AD and victim health',({u,t,m,go,step,o})=>{
+ t.x=o+70;t.stun=999;u.hp-=600;assert(go(1,u));step(.1);
+ u.hpRegen=0;const heals=()=>m.core.history().filter(e=>e.type==='HealingApplied'&&Math.abs(e.amount-u.maxHp*.02)<.01).length;u.attack=u.baseAttack+100;
+ assert(m.attack(u,t));step(.45);assert.equal(heals(),1);
+ for(let i=0;i<2;i++){u.attackCd=0;assert(m.attack(u,t));step(.25)}
+ const f=u.v22State.flurry;assert(Math.abs(f.value-u.attack*.2-60)<.01);step(.42);
+ assert.equal(heals(),3)
+});
+play('R only protects caster against non-true damage',({u,t,m,go,step})=>{
+ assert(go(3));step(.4);u.shields=[];u.shield=0;u.armor=0;
+ const hp=u.hp;assert.equal(t.duel.reduction,0);
+ m.deal(u,100,t,'physical');assert(Math.abs(hp-u.hp-75)<.01);
+ m.deal(u,100,t,'true');assert(Math.abs(hp-u.hp-175)<.01)
+});

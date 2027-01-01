@@ -4,11 +4,11 @@
 const id='hajimi',def={
  name:'哈吉米',title:'街巷擂主',role:'近战战士',kind:'FIGHTER',res:'NONE',color:'#ffa03a',tag:'连环猫拳 · 脊背龙 · 单挑擂台',hit:'claw',
  stats:[635,105,0,0,64,3.5,34,4.5,32,2.05,.68,.035,8,.8,0,0,223,0],attack:[150,.17],
- P:{count:3,window:4,hits:2,gap:.13,ad:.36},
+ P:{count:3,window:4,hits:2,gap:.13,ad:.2,maxHp:.01,per100:.005},
  Q:{mana:0,cooldown:[7,6.5,6,5.5,5],range:240,cone:Math.PI*.6,damage:[65,100,135,170,205],bonus_ad_ratio:.85,fear:1.75,fleeSpeed:135},
- W:{wait:4,interval:.5,rate:[.01,.0125,.015,.0175,.02],mana:0,cooldown:[16,15,14,13,12],duration:4,shield:[65,90,115,140,165],bonusHp:.08,as:[.25,.325,.4,.475,.55]},
+ W:{onHit:[.01,.0125,.015,.0175,.02],wait:4,interval:.5,rate:[.01,.0125,.015,.0175,.02],mana:0,cooldown:[16,15,14,13,12],duration:4,shield:[65,90,115,140,165],bonusHp:.08,as:[.25,.325,.4,.475,.55]},
  E:{mana:0,cooldown:[13,12,11,10,9],range:330,radius:115,flight:.27,damage:[55,85,115,145,175],bonus_ad_ratio:.65,slow:.35,slowTime:1.25},
- R:{mana:0,cooldown:[110,95,80],range:500,radius:170,face:1.25,flight:.25,duration:2.75,haste:.5,pull:24,gap:89,retreat:150,retreatTime:.26},
+ R:{mana:0,cooldown:[110,95,80],range:500,radius:170,reduction:[.2,.25,.3],face:1.25,flight:.25,duration:2.75,haste:.5,pull:24,gap:89,retreat:150,retreatTime:.26},
  passive:['吴一把！','连续普攻同一目标三次，追加两次快速拍击。'],
  skills:[['哈气','哈','direction',{range:'range',cone:'cone',windup:.08}],['脊背龙形态','脊','self',{}],
   ['空降突袭','扑','area',{range:'range',radius:'radius',windup:.09}],['王不见王','王','unit',{heroOnly:true,range:'range'}]],dashes:[2,3]
@@ -92,7 +92,7 @@ const id='hajimi',def={
   core.apply(u,'TAUNT',end-T,u,opts);
   const to=approach(u,t),center={x:(to.x+t.x)/2,y:(to.y+t.y)/2};
   for(const [who,other] of [[u,t],[t,u]]){
-   who.duel={key,owner:u.id,opponent:other.id,...center,radius:q.radius,haste:q.haste,phase:'jump',start:T,land,fight,end,hold:{x:who.x,y:who.y}};
+   who.duel={key,owner:u.id,reduction:who===u?at(q.reduction,u,3):0,opponent:other.id,...center,radius:q.radius,haste:q.haste,phase:'jump',start:T,land,fight,end,hold:{x:who.x,y:who.y}};
    who.recall=0;who.dest=null;who.manualTarget=null;who.target=null;who.angle=ang(who,other);
    if(who.displacement){who.displacement=null;core.settle(who)}
    if(who!==u)m.interrupt(who,'TAUNT');
@@ -109,13 +109,16 @@ const id='hajimi',def={
   hooks:{afterDamage(u){combat(u)},dealtDamage(u){combat(u)}},
   attackStart(u){combat(u)},castStart(u){if(u.hero===id&&!m.chainbreaker?.inRole(u))combat(u)},
   attackHit(u,t){
+   // 普攻命中才回血。追加拍击、攻击建筑均不触发。
+   if(S(u).ridge>now()&&['hero','minion','monster'].includes(t.type)&&!t.spiritOwner&&!t.tentacle&&t.team!==u.team)
+    m.heal(u,u.maxHp*at(cfg().W.onHit,u,1),u,{abilityId:1});
    if(!foe(u,t))return;
    fx(u,{kind:'rake',x:t.x,y:t.y,a:ang(u,t),r:48,life:.18});
    const s=S(u),p=cfg().P,T=now();
    if(s.victim!==t.id||T>=s.keepUntil)s.paws=0;
    s.victim=t.id;s.keepUntil=T+p.window;
    if(++s.paws>=p.count){
-    s.paws=0;s.flurry={target:t.id,n:0,next:T+p.gap,value:u.attack*p.ad,event:m.event(u,'passive')}
+    s.paws=0;s.flurry={target:t.id,n:0,next:T+p.gap,value:u.attack*p.ad+t.maxHp*(p.maxHp+p.per100*Math.max(0,u.attack-(u.baseAttack??u.attack))/100),event:m.event(u,'passive')}
    }
   },
   validate(u,i,p){if(i===3){const t=p.target;return !!(rootOK(u)&&!u.duel&&!u.committedDash&&hero(t)&&foe(u,t)&&!t.duel&&!t.committedDash&&!t._temporalStopId&&!core.statuses(t,'CC_IMMUNITY').length&&!(t.ccImmune>0))}},
@@ -132,7 +135,7 @@ const id='hajimi',def={
     // 同一声哈气按命中前血量比较。不能让这一击的掉血或吸血反过来满足条件。
     const hp=u.hp,max=u.maxHp;
     for(const t of foes(u,u,q.range))if(inCone(u,t,c.angle,q.range,q.cone)){
-     const scare=t.hp*max<hp*t.maxHp;
+     const scare=t.hp*max<=hp*t.maxHp;
      if(strike(u,t,power(u,0,q),0,e,'hiss')&&scare&&alive(t)&&!t.epic)
       m.control(t,'fear',q.fear,u,{abilityId:0,fleeSpeed:q.fleeSpeed})
     }
