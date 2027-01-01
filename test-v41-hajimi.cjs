@@ -15,6 +15,11 @@ play('Q compares fractions before damage, cone excludes rear, cleanse stops fear
  assert(go(0));step(.15);assert(t.fear>0&&t.stun>0);assert(!equal.fear&&!high.fear);assert(high.hp<3000);assert.equal(rear.hp,400);
  const x=t.x;step(.12);assert(t.x>x);m.core.cleanse(t);assert(!t.fear&&!t.stun)
 });
+for(const rank of [1,2,3,4,5])play('Q fear 1.75 seconds at rank '+rank,({u,t,go,step,m})=>{
+ u.skillRanks[0]=rank;t.hp=2000;assert(go(0));step(.2);
+ const f=m.core.statuses(t,'FEAR')[0];assert(f);assert(Math.abs(f.endTime-f.startTime-1.75)<.0001);
+ step(1.58);assert(t.fear>0);step(.1);assert(!t.fear)
+});
 play('W healing requires a rank, restarts after damage, active expires',({m,u,t,step,go})=>{
  t.stun=999;u.skillRanks[1]=0;u.hp-=500;const before=u.hp;step(4.6);assert.equal(u.hp,before);
  u.skillRanks[1]=5;step(.1);assert(u.hp>before);m.deal(u,5,t,'true');const hurt=u.hp;
@@ -65,7 +70,7 @@ play('R retreat stops at the first wall while the other survivor jumps the full 
 });
 play('R automatic W does not consume or double a shield, late Q denies attacks until fear expires',({u,t,m,go,step})=>{
  t.hp=2000;assert(go(3));const amount=u.shield;step(.3);assert(go(1,u));assert.equal(u.shield,amount);
- step(.8);assert(go(0));step(.7);assert(t.fear>0&&!t.pendingAttack&&!t.attackCd);step(.55);assert(!t.fear&&t.attackCd>0)
+ step(.8);assert(go(0));step(.7);assert(t.fear>0&&!t.pendingAttack&&!t.attackCd);step(1.35);assert(!t.fear&&t.attackCd>0)
 });
 play('R ignores third-party damage, control, healing, shields, targeting and returns on death',({m,u,t,a,go,step,add})=>{
  const v=add(70);t.hp=3000;assert(go(3));assert(!a.canBeTarget(u,v));assert(!m.attack(v,u));
